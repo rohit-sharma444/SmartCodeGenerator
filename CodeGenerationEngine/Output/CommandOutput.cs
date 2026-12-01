@@ -21,8 +21,16 @@ public sealed class CommandOutput
     private readonly List<OutputBlock> _blocks = [];
     private readonly Lock _gate = new();
 
-    /// <summary>The collector <see cref="Output"/> writes to on this flow, or null.</summary>
-    public static CommandOutput? Current => Active.Value;
+    /// <summary>
+    /// The collector <see cref="Output"/> writes to on this flow, or null - also once its scope has
+    /// been disposed. Work started inside a scope copies the collector with its ExecutionContext;
+    /// if it writes after the command has finished, nobody reads that collector, so the text goes
+    /// to the console rather than vanishing.
+    /// </summary>
+    public static CommandOutput? Current => Active.Value is { _closed: false } output ? output : null;
+
+    /// <summary>Set when this collector's scope is disposed.</summary>
+    private volatile bool _closed;
 
     /// <summary>
     /// Raised after each block is added, on the thread that added it — for a host that shows a long
@@ -56,7 +64,7 @@ public sealed class CommandOutput
     public static IDisposable Capture(out CommandOutput output)
     {
         output = new CommandOutput();
-        var scope = new Scope(Active.Value);
+        var scope = new Scope(Active.Value, output);
         Active.Value = output;
         return scope;
     }
@@ -92,7 +100,13 @@ public sealed class CommandOutput
 
     public void List(string heading, IReadOnlyList<string> items) => Add(new ListBlock(heading, items));
 
-    private sealed class Scope(CommandOutput? previous) : IDisposable
+    /// <remarks>
+    /// Dispose scopes in the reverse order they were opened (a <c>using</c> does): disposing an
+    /// outer scope first restores the wrong collector. And open one in the method that runs the
+    /// command, not in an <c>async</c> helper - an AsyncLocal set inside an async method is undone
+    /// when that method returns.
+    /// </remarks>
+    private sealed class Scope(CommandOutput? previous, CommandOutput own) : IDisposable
     {
         private bool _disposed;
 
@@ -102,6 +116,7 @@ public sealed class CommandOutput
                 return;
 
             _disposed = true;
+            own._closed = true;
             Active.Value = previous;
         }
     }

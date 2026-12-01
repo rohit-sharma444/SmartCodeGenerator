@@ -225,6 +225,36 @@ public sealed class CommandOutputTests
     }
 
     [TestMethod]
+    public void Work_that_outlives_its_scope_writes_to_the_console_not_a_dead_collector()
+    {
+        // Work started inside a scope copies the collector with its ExecutionContext. If it writes
+        // after the command has finished, nobody reads that collector any more: the text must
+        // reach the console instead of vanishing.
+        var later = new ManualResetEventSlim();
+        Thread? worker;
+        CommandOutput output;
+
+        using (CommandOutput.Capture(out output))
+        {
+            worker = new Thread(() =>
+            {
+                later.Wait();
+                Output.Line("written after the command");
+            });
+            worker.Start();
+        }
+
+        var console = Console_(() =>
+        {
+            later.Set();
+            worker.Join();
+        });
+
+        Assert.AreEqual("written after the command" + NL, console);
+        Assert.IsEmpty(output.Blocks);
+    }
+
+    [TestMethod]
     public void BlockAdded_reports_each_block_as_it_is_written()
     {
         var seen = new List<OutputBlock>();

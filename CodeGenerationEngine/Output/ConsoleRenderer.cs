@@ -8,8 +8,10 @@ namespace CodeGenerationEngine.Results;
 /// <remarks>
 /// Always writes to the console, even inside a <see cref="CommandOutput.Capture"/> scope — it is
 /// the way captured output gets back to a terminal. Each <see cref="MessageBlock"/> is written in
-/// its own role's colour, through the same path <see cref="Output"/> uses, so a rendered capture is
-/// byte-for-byte what the command would have printed directly.
+/// its own role's colour, through the same path <see cref="Output"/> uses, so a rendered capture
+/// prints what the command would have printed directly. One known byte difference, invisible on
+/// screen: a coloured <see cref="Output.Block"/> of several lines under ANSI closes its colour
+/// before the final line break instead of after it (and a block with no final break gains one).
 /// <para>
 /// The code, table and list layouts are the console layouts of <c>show class</c>,
 /// <c>list properties</c> and <c>list classes</c>, which the web page's parser reads back today.
