@@ -27,10 +27,14 @@ public class FontSizeScaleTests
         return Regex.Replace(css, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
     }
 
-    /// <summary>Every font-size declaration, with the selector of the rule it is in.</summary>
+    /// <summary>
+    /// Every font-size declaration, with the selector of the rule it is in. The last declaration
+    /// in a rule may have no semicolon. Sizes inside a <c>font:</c> shorthand are not read: the
+    /// page bases (15px, the 13px code face) live there on purpose.
+    /// </summary>
     private static List<(string Selector, string Value)> FontSizes(string css)
         => Regex.Matches(css, @"([^{}]+)\{([^{}]*)\}")
-            .SelectMany(rule => Regex.Matches(rule.Groups[2].Value, @"(?<![-\w])font-size\s*:\s*([^;]+);")
+            .SelectMany(rule => Regex.Matches(rule.Groups[2].Value, @"(?<![-\w])font-size\s*:\s*([^;]+?)\s*(?:;|$)")
                 .Select(d => (
                     Selector: Regex.Replace(rule.Groups[1].Value.Trim(), @"\s+", " "),
                     Value: d.Groups[1].Value.Trim())))

@@ -792,7 +792,7 @@ body {
 }
 
 .entry-template-name {
-    font: 600 0.9em/1.2 var(--sans);
+    font: 600 var(--fs-base)/1.2 var(--sans);
     color: var(--ink);
     text-transform: capitalize;
 }
@@ -1456,7 +1456,7 @@ body {
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--muted);
-    font: 600 0.76em/1 var(--sans);
+    font: 600 var(--fs-xs)/1 var(--sans);
     cursor: pointer;
 }
 
