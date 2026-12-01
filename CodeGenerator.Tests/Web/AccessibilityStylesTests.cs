@@ -44,6 +44,23 @@ public class AccessibilityStylesTests
     }
 
     /// <remarks>
+    /// The build panel is tabindex="-1" and takes focus by script when a step opens; a ring round
+    /// it showed on every page load. Only things Tab reaches get the ring.
+    /// </remarks>
+    [TestMethod]
+    [DataRow("workflow.css", "main.workflow :is(a")]
+    [DataRow("chat.css", ":is(.chat, .val-page, .tree-menu) :is(a")]
+    public void Script_focused_holders_get_no_ring(string file, string selectorStart)
+    {
+        var selector = string.Join(", ", Rules(Stylesheet(file)).Single(
+            r => string.Join(", ", r.Selectors).StartsWith(selectorStart, StringComparison.Ordinal)).Selectors);
+
+        StringAssert.Contains(selector, """[tabindex]:not([tabindex="-1"])""");
+        Assert.IsFalse(Regex.IsMatch(selector, @"\[tabindex\](?!:not)"),
+            $"the focus rule in {file} still rings every [tabindex], tabindex=\"-1\" included");
+    }
+
+    /// <remarks>
     /// --faint was #8a94a1, 3.07:1 on white and 2.67:1 on the page ground; warm's was 3.18:1. It
     /// carries real words - placeholders, provenance, hints - so it is held to the 4.5:1 that WCAG
     /// AA asks of body text, on every ground a theme paints it on.

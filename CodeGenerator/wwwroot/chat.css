@@ -840,10 +840,9 @@
     letter-spacing: 0.05em;
     cursor: pointer;
 
-    /* Quiet until the row is under the pointer: one of these at full strength on every project
-       turns the tree into a column of buttons. Faint rather than invisible, so it can be found
-       without first hovering every row. */
-    opacity: 0.4;
+    /* Quiet by colour, not by opacity: the faint ink with no border keeps the tree from turning
+       into a column of buttons, and still reads at 4.5:1. Opacity under that made an enabled
+       button's text too light to read. */
     transition: opacity 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
@@ -1617,7 +1616,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 /* Keyboard focus. The composer's ring was a 3px --accent-soft wash, 1.17:1 on white: present, but
    not visible. Every control on the chat, validation and menu surfaces gets a solid accent ring.
    The composer's textarea has no border of its own, so its ring goes on the box around it. */
-:is(.chat, .val-page, .tree-menu) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+:is(.chat, .val-page, .tree-menu) :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--accent, #1e5fa8);
     outline-offset: 2px;
 }

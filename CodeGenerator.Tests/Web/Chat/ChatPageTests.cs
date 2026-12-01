@@ -132,6 +132,20 @@ public class ChatPageTests
     }
 
     [TestMethod]
+    public void The_live_region_is_on_the_page_before_the_first_reply()
+    {
+        // Screen readers do not read content that arrives inside a live region created with it.
+        // The transcript only exists once there is a turn, so the first reply was never heard.
+        using var context = NewContext(out var session);
+        var page = context.Render<ChatPage>();
+
+        var live = page.Find(".chat-scroll");
+        Assert.AreEqual("log", live.GetAttribute("role"));
+        Assert.AreEqual("polite", live.GetAttribute("aria-live"));
+        Assert.IsEmpty(session.Turns, "the region must exist while the welcome is showing");
+    }
+
+    [TestMethod]
     public void Exit_replaces_the_composer_with_a_closing_view()
     {
         // `exit` left every tab on "Reconnecting to SmartCodeGenerator..." for two minutes, with

@@ -201,18 +201,18 @@ public class ChatChromeTests
         }
     }
 
-    /// <summary>Each reply lands in the transcript, not where the focus is: without a live region
-    /// a screen reader user typed a command and heard nothing come back.</summary>
+    /// <summary>The live region is the page's scroll area (see ChatPageTests). A second one on the
+    /// transcript inside it would make a screen reader read each reply twice.</summary>
     [TestMethod]
-    public void The_transcript_announces_new_replies()
+    public void The_transcript_is_not_a_second_live_region()
     {
         using var context = new BunitContext();
 
         var rendered = context.Render<ChatTranscript>(p => p.Add(c => c.Turns, new List<ChatTurn>()));
 
         var transcript = rendered.Find(".transcript");
-        Assert.AreEqual("log", transcript.GetAttribute("role"));
-        Assert.AreEqual("polite", transcript.GetAttribute("aria-live"));
+        Assert.IsNull(transcript.GetAttribute("aria-live"));
+        Assert.IsNull(transcript.GetAttribute("role"));
     }
 
     /// <summary>The rail's colour is not readable to everyone, and Declined and Unrecognized draw
