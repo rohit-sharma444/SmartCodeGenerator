@@ -188,7 +188,7 @@ public sealed class NothingFoundOutcomeTests
         };
         ProjectMetaData? project = null;
 
-        Assert.IsTrue(CommandHandlingService.Execute(command, ref project, [], _workspace, _ => { }));
+        Assert.IsTrue(CommandHandlingService.Run(command, ref project, [], _workspace, _ => { }).Ok);
     }
 
     [TestMethod]

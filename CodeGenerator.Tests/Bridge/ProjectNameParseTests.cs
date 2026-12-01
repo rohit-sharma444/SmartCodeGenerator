@@ -93,8 +93,8 @@ public class ProjectNameParseTests
         try
         {
             ProjectMetaData? project = null;
-            var ok = CommandHandlingService.Execute(
-                CommandFront.Parse("create project", workspace), ref project, [], workspace, _ => { });
+            var ok = CommandHandlingService.Run(
+                CommandFront.Parse("create project", workspace), ref project, [], workspace, _ => { }).Ok;
 
             Assert.IsFalse(ok);
             Assert.IsFalse(Directory.Exists(Path.Combine(workspace, "NewProject")));
@@ -120,9 +120,9 @@ public class ProjectNameParseTests
         try
         {
             ProjectMetaData? project = null;
-            var ok = CommandHandlingService.Execute(
+            var ok = CommandHandlingService.Run(
                 CommandFront.Parse(@"create classlib project Tools in 'sub\toolsdir'", workspace),
-                ref project, [], workspace, _ => { });
+                ref project, [], workspace, _ => { }).Ok;
 
             Assert.IsTrue(ok, output.ToString());
             var expected = Path.Combine(workspace, "sub", "toolsdir", "Tools.csproj");

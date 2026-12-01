@@ -428,7 +428,7 @@ public class SourceFidelityEditTests
         bool ok;
         try
         {
-            ok = CodeGenerationEngine.Service.CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+            ok = CodeGenerationEngine.Service.CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
         }
         finally
         {

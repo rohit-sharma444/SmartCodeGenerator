@@ -14,18 +14,6 @@ namespace CodeGenerationEngine.Service;
 public static class CommandHandlingService
 {
     /// <summary>
-    /// Executes an already-parsed command and says whether it did not fail - nothing found counts
-    /// as not failing (<see cref="CommandResult.Ok"/>). See <see cref="Run"/>.
-    /// </summary>
-    public static bool Execute(
-        ParsedCommand command,
-        ref ProjectMetaData? currentProject,
-        List<PropertyRule> configuredRules,
-        string workspaceRoot,
-        Action<ProjectMetaData?> setLastCreatedProject)
-        => Run(command, ref currentProject, configuredRules, workspaceRoot, setLastCreatedProject).Ok;
-
-    /// <summary>
     /// Executes an already-parsed command. This is the seam: the bridge is the
     /// producer of <see cref="ParsedCommand"/>; CodeGenerationEngine only executes.
     /// </summary>
