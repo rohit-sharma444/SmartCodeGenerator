@@ -169,22 +169,24 @@ public static class CommandHandlingService
     }
 
     // Shared by GenerateDocumentation and GenerateDesignDocument (identical behavior).
-    private static bool HandleGenerateDocument(CommandExecutionContext ctx)
-    {
-        Console.WriteLine(DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
-        return true;
-    }
+    private static bool HandleGenerateDocument(CommandExecutionContext ctx) =>
+        Print(DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
 
-    private static bool HandleAnalyzeClass(CommandExecutionContext ctx)
-    {
-        Console.WriteLine(AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
-        return true;
-    }
+    private static bool HandleAnalyzeClass(CommandExecutionContext ctx) =>
+        Print(AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
 
-    private static bool HandleAnalyzeProject(CommandExecutionContext ctx)
+    private static bool HandleAnalyzeProject(CommandExecutionContext ctx) =>
+        Print(AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
+
+    // A failure is a failure to the caller too: a batch rolls back on it and learning does not
+    // reinforce the reading that produced it.
+    private static bool Print(CommandReport report)
     {
-        Console.WriteLine(AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
-        return true;
+        if (report.Ok)
+            Console.WriteLine(report.Text);
+        else
+            Output.Warning(report.Text);
+        return report.Ok;
     }
 
     /// <summary>
@@ -671,7 +673,7 @@ public static class CommandHandlingService
     {
         // ShowClass prints the class, or the warning that says why not; its return value is a
         // status, and echoing it printed "Class 'Nope' not found." and then "Class not found.".
-        return ClassValidator.ShowClass(ctx.Command.ClassName) == ClassValidator.ClassShown;
+        return ClassValidator.ShowClass(ctx.WorkspaceRoot, ctx.Command.ClassName) == ClassValidator.ClassShown;
     }
 
     private static bool HandleRenameClass(CommandExecutionContext ctx)
@@ -904,7 +906,12 @@ public static class CommandHandlingService
         // A rule on a class or property that is not there was accepted and reported as added, and
         // generate validator later skipped it with only a source comment to show for it.
         var className = ctx.Command.ClassName;
-        var classFile = EntityExtractor.FindClassFile(ctx.WorkspaceRoot, className);
+        if (!ClassFiles.TryFind(ctx.WorkspaceRoot, className, out var classFile, out var ambiguous))
+        {
+            Output.Error(ambiguous);
+            return false;
+        }
+
         if (classFile == null)
         {
             Output.Error($"Class '{className}' not found, so the rule was not added."
@@ -1092,14 +1099,18 @@ public static class CommandHandlingService
 
     private static bool HandleListProperties(CommandExecutionContext ctx)
     {
-        // Locate the class by name anywhere in the workspace (the old code built
-        // a path from the selected project without a ".cs" extension, so it never
-        // found the file).
-        var file = FindClassFile(ctx.WorkspaceRoot, ctx.Command.ClassName);
+        // Found the way the edit commands find it: the selected project's class, and a name two
+        // files share refused.
+        if (!ClassFiles.TryFindToRead(ctx.WorkspaceRoot, ctx.Command.ClassName, out var file, out var ambiguous))
+        {
+            Output.Error(ambiguous);
+            return false;
+        }
+
         if (file == null)
         {
-            Console.WriteLine($"Class '{ctx.Command.ClassName}' not found.");
-            return true;
+            Output.Warning($"Class '{ctx.Command.ClassName}' not found.");
+            return false;
         }
 
         // The class's own properties, in its other partial files as well (a property in
@@ -1120,16 +1131,6 @@ public static class CommandHandlingService
         foreach (var (type, name) in properties)
             Console.WriteLine($"  {type} {name}");
         return true;
-    }
-
-    private static string? FindClassFile(string workspaceRoot, string className)
-    {
-        if (string.IsNullOrWhiteSpace(className))
-            return null;
-
-        return Directory.GetFiles(workspaceRoot, "*.cs", SearchOption.AllDirectories)
-            .FirstOrDefault(f => Path.GetFileNameWithoutExtension(f)
-                .Equals(className, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool HandleCreateProperty(CommandExecutionContext ctx)
@@ -1284,11 +1285,17 @@ public static class CommandHandlingService
         if (rules.Count == 0)
         {
             // "No validation rules for 'Nope'" read as though Nope were a class with none.
-            if (EntityExtractor.FindClassFile(workspaceRoot, className) == null)
+            if (!ClassFiles.TryFindToRead(workspaceRoot, className, out var classFile, out var ambiguous))
+            {
+                Output.Error(ambiguous);
+                return false;
+            }
+
+            if (classFile == null)
             {
                 Output.Warning($"Class '{className}' not found."
                     + CloseNames.Hint(className, EntityExtractor.ClassNames(workspaceRoot)));
-                return true;
+                return false;
             }
 
             Console.WriteLine($"No {heading.ToLowerInvariant()} for '{className}'.");
@@ -1464,39 +1471,30 @@ public static class CommandHandlingService
     }
 
     /// <summary>
-    /// Generates code for the current command, runs semantic/compile checks,
-    /// and persists the result. Shared by CreateClass, CreateEnum and CreateInterface.
+    /// Generates the type for the current command, completes and checks it beside the rest of its
+    /// project, and saves it. Shared by CreateClass, CreateEnum and CreateInterface, its only callers.
     /// </summary>
     private static bool GenerateAndSave(CommandExecutionContext ctx)
     {
-        var code = NaturalLanguageCodeEngine.ExecuteCommand(ctx.Command, ctx.WorkspaceRoot);
+        var code = Core.CodeGenerationEngine.Generate(ctx.Command);
         if (string.IsNullOrWhiteSpace(code))
             return false;
 
-        if (ctx.Command.Intent is IntentType.CreateClass or IntentType.CreateEnum or IntentType.CreateInterface)
-        {
-            // Checked beside the rest of its project, which also fills in the members of the
-            // interfaces it implements: compiled alone, a project interface was "CS0246 not found".
-            var target = ProjectLocator.Resolve(ctx.Command, ctx.CurrentProject, ctx.WorkspaceRoot);
-            var completed = NewClassCompletion.Complete(code, target);
+        // Checked beside the rest of its project, which also fills in the members of the
+        // interfaces it implements: compiled alone, a project interface was "CS0246 not found".
+        var target = ProjectLocator.Resolve(ctx.Command, ctx.CurrentProject, ctx.WorkspaceRoot);
+        var completed = NewClassCompletion.Complete(code, target);
 
-            // Checked with its project's files, an error is the class's own: saved, it made the
-            // project fail dotnet build while create class reported success.
-            if (completed.Errors.Count > 0 && !string.IsNullOrWhiteSpace(target.ProjectFile))
-            {
-                NewClassCompletion.ReportRefused(completed);
-                return false;
-            }
-
-            NewClassCompletion.Report(completed);
-            code = completed.Code;
-        }
-        else
+        // Checked with its project's files, an error is the class's own: saved, it made the
+        // project fail dotnet build while create class reported success.
+        if (completed.Errors.Count > 0 && !string.IsNullOrWhiteSpace(target.ProjectFile))
         {
-            SemanticCompilerRunner.RunSemanticAndCompile(ctx.Command, code, ctx.ConfiguredRules);
+            NewClassCompletion.ReportRefused(completed);
+            return false;
         }
 
-        GeneratedCodeService.Save(ctx.Command, code, ctx.CurrentProject, ctx.WorkspaceRoot);
+        NewClassCompletion.Report(completed);
+        GeneratedCodeService.Save(ctx.Command, completed.Code, ctx.CurrentProject, ctx.WorkspaceRoot);
         return true;
     }
 

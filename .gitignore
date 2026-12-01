@@ -48,8 +48,9 @@ Thumbs.db
 
 # Smart Code Generator
 .codegen_history
-# In-progress build state. The FOLDER is deliberately not ignored: .codegen/learned.json is
-# committed, so ignoring .codegen/ wholesale would untrack it.
+# Learned command usage - local to each machine, never committed.
+.codegen/learned.json
+# In-progress build state.
 .codegen/build-in-progress.json
 # The workflow page's Light/Dark choice - a personal preference, not project state.
 .codegen/workflow-theme.json

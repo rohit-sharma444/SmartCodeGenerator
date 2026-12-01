@@ -25,6 +25,7 @@ public static class ClassRestoreService
 
         if (entries.Count == 0)
         {
+            // The whole workspace on purpose: only explains why there is nothing to restore.
             var live = ClassFiles.FileOf(workspaceRoot, className);
             return (false, live != null
                 ? $"Class '{className}' already exists ({Path.GetRelativePath(workspaceRoot, live)}) and has no deleted copy to restore."

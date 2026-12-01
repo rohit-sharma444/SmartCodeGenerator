@@ -4,18 +4,13 @@ using CodeGenerationEngine.Models;
 namespace CodeGenerationEngine.Core;
 
 /// <summary>
-/// A separate, usage-driven memory that associates a coarse command signature
-/// with the intents that have succeeded for it. It only ever nudges intent
-/// scoring (see <see cref="BonusCap"/>); it never mutates the base rules.
+/// A separate, usage-driven record that associates a coarse command signature with
+/// the intents that succeeded or failed for it. It is kept in learned.json and shown
+/// by <c>show learning</c>; it does not take part in recognizing a command, and it
+/// never changes the base rules.
 /// </summary>
 public sealed class LearnedIntentMemory
 {
-    /// <summary>Maximum score bonus a learned suggestion may contribute.</summary>
-    public const int BonusCap = 35;
-
-    /// <summary>Minimum confidence before a suggestion is applied at all.</summary>
-    public const double SuggestThreshold = 0.5;
-
     private readonly Dictionary<(string Signature, IntentType Intent), LearnedIntentEntry> _entries = new();
 
     public IReadOnlyCollection<LearnedIntentEntry> Entries => _entries.Values;
@@ -50,32 +45,6 @@ public sealed class LearnedIntentMemory
     public void Weaken(string sentence, IntentType intent)
         => Record(sentence, intent, success: false);
 
-    public IntentType? Suggest(string sentence, out double confidence)
-    {
-        confidence = 0d;
-
-        var signature = Signature(sentence);
-        if (string.IsNullOrEmpty(signature))
-            return null;
-
-        LearnedIntentEntry? best = null;
-
-        foreach (var entry in _entries.Values)
-        {
-            if (!entry.Signature.Equals(signature, StringComparison.Ordinal))
-                continue;
-
-            if (best == null || entry.Confidence > best.Confidence)
-                best = entry;
-        }
-
-        if (best == null || best.Confidence < SuggestThreshold)
-            return null;
-
-        confidence = best.Confidence;
-        return best.Intent;
-    }
-
     public void Reset() => _entries.Clear();
 
     public const int DecayAfterDays = 30;
@@ -86,9 +55,7 @@ public sealed class LearnedIntentMemory
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        var json = JsonSerializer.Serialize(
-            _entries.Values.ToList(),
-            new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(_entries.Values.ToList(), IntentJson.Options);
 
         File.WriteAllText(filePath, json);
     }
@@ -100,14 +67,27 @@ public sealed class LearnedIntentMemory
         if (!File.Exists(filePath))
             return;
 
-        List<LearnedIntentEntry>? entries;
+        var entries = new List<LearnedIntentEntry>();
         try
         {
             var json = File.ReadAllText(filePath);
             if (string.IsNullOrWhiteSpace(json))
                 return;
 
-            entries = JsonSerializer.Deserialize<List<LearnedIntentEntry>>(json);
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                return;
+
+            foreach (var row in document.RootElement.EnumerateArray())
+            {
+                // A number was written by an older build, whose enum order is unknown, and a name
+                // the enum no longer declares has nothing to map to: both are dropped.
+                if (IntentJson.Classify(row) != IntentJson.Stored.Name)
+                    continue;
+
+                if (row.Deserialize<LearnedIntentEntry>(IntentJson.Options) is { } entry)
+                    entries.Add(entry);
+            }
         }
         catch (Exception)
         {
@@ -115,9 +95,6 @@ public sealed class LearnedIntentMemory
             // startup - treat it as no learned state.
             return;
         }
-
-        if (entries == null)
-            return;
 
         foreach (var entry in entries)
         {

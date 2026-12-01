@@ -56,32 +56,15 @@ public static class ClassValidator
     /// <summary>What <see cref="ShowClass"/> returns when it printed the class.</summary>
     public const string ClassShown = "Class details displayed.";
 
-    public static string ShowClass(string className)
+    public static string ShowClass(string workspaceRoot, string className)
     {
-        var project = ProjectManager.CurrentProject;
-
-        if (project == null)
+        // Found the way the edit commands find it: the selected project's class (this searched the
+        // folder above it, and so saw every sibling project), and a name two files share refused.
+        if (!ClassFiles.TryFindToRead(workspaceRoot, className, out var classFile, out var ambiguous))
         {
-            Output.Warning("No project selected.");
-            return "No project selected.";
+            Output.Error(ambiguous);
+            return "Class name is ambiguous.";
         }
-
-        var projectFolder = Path.GetDirectoryName(project.ProjectPath);
-
-        if (string.IsNullOrWhiteSpace(projectFolder))
-            return "Project folder not found.";
-
-        // Rest of the method remains the same
-        // ...
-
-        var classFile = Directory
-            .GetFiles(projectFolder, "*.cs", SearchOption.AllDirectories)
-            .FirstOrDefault(x =>
-                Path.GetFileNameWithoutExtension(x)
-                    .Equals(className, StringComparison.OrdinalIgnoreCase) &&
-                !x.Contains("\\bin\\") &&
-                !x.Contains("\\obj\\") &&
-                !x.Contains("DeletedClasses", StringComparison.OrdinalIgnoreCase));
 
         if (classFile == null)
         {

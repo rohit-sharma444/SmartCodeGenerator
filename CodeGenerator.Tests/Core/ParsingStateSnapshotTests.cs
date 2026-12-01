@@ -38,19 +38,16 @@ public class ParsingStateSnapshotTests
     [TestMethod]
     public void Restore_PutsSessionContextFieldsBack()
     {
-        SessionContext.CurrentProject = "P";
         SessionContext.CurrentClass = "C";
         SessionContext.CurrentNamespace = "N";
 
         var snapshot = ParsingStateSnapshot.Capture();
 
-        SessionContext.CurrentProject = "changed";
         SessionContext.CurrentClass = "changed";
         SessionContext.CurrentNamespace = "changed";
 
         snapshot.Restore();
 
-        Assert.AreEqual("P", SessionContext.CurrentProject);
         Assert.AreEqual("C", SessionContext.CurrentClass);
         Assert.AreEqual("N", SessionContext.CurrentNamespace);
     }

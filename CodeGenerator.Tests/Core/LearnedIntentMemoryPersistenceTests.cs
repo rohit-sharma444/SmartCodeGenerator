@@ -22,8 +22,10 @@ public sealed class LearnedIntentMemoryPersistenceTests
         var loaded = new LearnedIntentMemory();
         loaded.Load(file);
 
-        var intent = loaded.Suggest("show my widgets", out _);
-        Assert.AreEqual(IntentType.ListClasses, intent);
+        var entry = loaded.Entries.Single();
+        Assert.AreEqual(LearnedIntentMemory.Signature("show my widgets"), entry.Signature);
+        Assert.AreEqual(IntentType.ListClasses, entry.Intent);
+        Assert.AreEqual(2, entry.SuccessCount);
     }
 
     [TestMethod]

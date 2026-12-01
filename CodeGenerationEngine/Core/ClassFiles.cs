@@ -38,6 +38,8 @@ public static class ClassFiles
     /// By declaration, not by file name: <c>create class OrderLine</c> made a second OrderLine
     /// beside the record declared in Order.cs, and <c>create class IAuditable</c> a second
     /// IAuditable beside the interface in EntityBase.cs.
+    /// Deliberately by declaration and not by file name: it answers "is this name taken" for a
+    /// type about to be created, not "which file did the user mean".
     /// </remarks>
     public static string? DeclaringFile(string searchRoot, string typeName)
     {
@@ -73,6 +75,9 @@ public static class ClassFiles
 
     /// <summary>The file a class lives in, or null. Matched by filename, which is the convention
     /// the whole tool works on: a class is a <c>.cs</c> file with its name.</summary>
+    /// <remarks>First match under any root the caller names, with no ambiguity refusal: for callers
+    /// that already chose one project folder (the chat tree, restore). A command that reads or edits
+    /// a class the user named goes through <see cref="TryFind(string, string, out string?, out string)"/>.</remarks>
     public static string? FileOf(string searchRoot, string className) =>
         Under(searchRoot).FirstOrDefault(f => Path.GetFileNameWithoutExtension(f)
             .Equals(className, StringComparison.OrdinalIgnoreCase));
@@ -101,10 +106,30 @@ public static class ClassFiles
     /// there is none. False, with a message naming them, when more than one file has the name:
     /// which one was meant cannot be told, so nothing is to be changed.
     /// </summary>
-    public static bool TryFind(string workspaceRoot, string className, out string? file, out string message)
+    public static bool TryFind(string workspaceRoot, string className, out string? file, out string message) =>
+        TryFind(workspaceRoot, className, " Nothing was changed.", out file, out message);
+
+    /// <summary>
+    /// <see cref="TryFind(string, string, out string?, out string)"/> for a command that only reads
+    /// (list properties, list methods, show class, analyze class, show validation): the same file
+    /// the edit commands would change, and the same refusal of a name two files share.
+    /// </summary>
+    /// <remarks>
+    /// Each read command had its own search - the whole workspace, the workspace root, or the
+    /// folder above the selected project - so with Alpha and Beta both holding a Customer and Beta
+    /// selected, they showed Alpha's while the edits changed Beta's.
+    /// </remarks>
+    public static bool TryFindToRead(string workspaceRoot, string className, out string? file, out string message) =>
+        TryFind(workspaceRoot, className, string.Empty, out file, out message);
+
+    private static bool TryFind(
+        string workspaceRoot, string className, string refused, out string? file, out string message)
     {
         file = null;
         message = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(className))
+            return true;
 
         var root = SearchRoot(workspaceRoot);
         var matches = Under(root)
@@ -115,7 +140,7 @@ public static class ClassFiles
         {
             message = $"{matches.Count} files hold a class called '{className}': "
                 + string.Join(", ", matches.Select(f => Path.GetRelativePath(workspaceRoot, f)))
-                + ". Nothing was changed."
+                + "." + refused
                 + (ReferenceEquals(root, workspaceRoot) ? " Select the project with 'use project <name>' and try again." : string.Empty);
             return false;
         }

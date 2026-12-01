@@ -23,8 +23,9 @@ public sealed class LearnedIntentStoreTests
 
         // Re-initialize from the same workspace: data survives.
         LearnedIntentStore.Initialize(workspace);
-        Assert.AreEqual(IntentType.ListClasses,
-            LearnedIntentStore.Current.Suggest("show my widgets", out _));
+        var entry = LearnedIntentStore.Current.Entries.Single();
+        Assert.AreEqual(IntentType.ListClasses, entry.Intent);
+        Assert.AreEqual(4, entry.SuccessCount);
     }
 
     [TestMethod]

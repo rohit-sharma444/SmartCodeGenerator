@@ -80,9 +80,13 @@ public static class ClassMethodLister
 
     public static bool ListMethods(string workspaceRoot, string className)
     {
-        // Through the same lookup the tree uses. Two answers to "which file is Customer" that
-        // could differ would defeat the point of sharing MethodsIn below.
-        var file = FileOf(workspaceRoot, className);
+        // Through the lookup the edit commands use: the selected project's class, and a name two
+        // files share refused. The tree draws one project folder at a time through FileOf.
+        if (!ClassFiles.TryFindToRead(workspaceRoot, className, out var file, out var ambiguous))
+        {
+            Output.Error(ambiguous);
+            return false;
+        }
 
         if (file == null)
         {

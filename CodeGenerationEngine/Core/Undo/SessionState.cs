@@ -11,7 +11,7 @@ namespace CodeGenerationEngine.Core.Undo;
 public sealed class SessionState : ISessionState
 {
     private readonly ParsingStateSnapshot _parsing;
-    private readonly (string?, string?, string?, string?, string?, string?, string?, string?) _parsingValues;
+    private readonly (string?, string?, string?, string?, string?, string?, string?) _parsingValues;
     private readonly ProjectMetaData? _project;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<IValidationRule>> _rules;
 
@@ -78,11 +78,11 @@ public sealed class SessionState : ISessionState
         new(StringComparer.OrdinalIgnoreCase) { [name] = rules.TryGetValue(name, out var r) ? r : [] };
 
     // The same fields ParsingStateSnapshot keeps, which it holds privately.
-    private static (string?, string?, string?, string?, string?, string?, string?, string?) ParsingValues()
+    private static (string?, string?, string?, string?, string?, string?, string?) ParsingValues()
     {
         var context = ContextManager.Current;
         return (context.CurrentProject, context.CurrentClass, context.CurrentNamespace, context.CurrentFile,
-            context.LastEntity, SessionContext.CurrentProject, SessionContext.CurrentClass,
+            context.LastEntity, SessionContext.CurrentClass,
             SessionContext.CurrentNamespace);
     }
 

@@ -8,7 +8,7 @@ namespace CodeGenerationEngine.Core;
 
 public static class AnalyzeProjectCommand
 {
-    public static string Execute(ParsedCommand command, string workspace)
+    public static CommandReport Execute(ParsedCommand command, string workspace)
     {
         var projectName = command.ProjectName;
 
@@ -16,7 +16,7 @@ public static class AnalyzeProjectCommand
             projectName = ProjectManager.CurrentProject?.ProjectName;
 
         if (string.IsNullOrWhiteSpace(projectName))
-            return "No project selected.";
+            return CommandReport.Failed("No project selected.");
 
         var projectPath = Directory
             .GetDirectories(workspace)
@@ -26,11 +26,13 @@ public static class AnalyzeProjectCommand
                         StringComparison.OrdinalIgnoreCase));
 
         if (projectPath == null)
-            return $"Project '{projectName}' not found.";
+            return CommandReport.Failed($"Project '{projectName}' not found.");
 
         // The project's own source: build output under obj (and kept copies of deleted classes) were
         // counted too, and the file count was printed as "Classes: 2" above the real "Classes: 1".
         var csFiles = ClassFiles.Under(projectPath).ToArray();
+        if (csFiles.Length == 0)
+            return CommandReport.Failed($"Project '{projectName}' has no source files to analyze.");
 
         var sb = new StringBuilder();
 
@@ -72,7 +74,7 @@ public static class AnalyzeProjectCommand
 
         sb.AppendLine($"Folders: {folders}");
 
-        return sb.ToString();
+        return CommandReport.Done(sb.ToString());
     }
 
     private static int CountProperties(string code)

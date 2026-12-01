@@ -33,6 +33,23 @@ public sealed class ReachableIntentGateTests
             + string.Join(", ", missing));
     }
 
+    // The built-in intent rules feed the AI corpus. A rule for an intent with no handler taught the
+    // AI to offer a command that only prints "not supported yet".
+    [TestMethod]
+    public void Every_built_in_intent_rule_has_a_handler()
+    {
+        var defaults = CodeGenerationEngine.Core.IntentRepository.ReadFile(
+            Path.Combine(Path.GetTempPath(), "no-such-" + Guid.NewGuid().ToString("N") + ".json"), out _);
+
+        Assert.IsNotEmpty(defaults);
+        var missing = defaults.Select(r => r.Intent)
+            .Where(i => !CommandHandlingService.IsSupported(i))
+            .ToList();
+
+        Assert.IsEmpty(missing,
+            "Built-in intent rules with no handler: " + string.Join(", ", missing));
+    }
+
     // A source that returns an empty collection would make the gate above pass
     // vacuously, which is the one way this test can rot without failing.
     [TestMethod]

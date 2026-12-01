@@ -50,8 +50,9 @@ public static class StaleValidators
     /// </summary>
     public static string? Regenerate(string workspaceRoot, string className)
     {
-        var classFile = EntityExtractor.FindClassFile(workspaceRoot, className);
-        if (classFile == null)
+        // The class the edit changed, found the way the edit found it; a name two files share was
+        // refused by the edit, so there is nothing to refresh.
+        if (!ClassFiles.TryFind(workspaceRoot, className, out var classFile, out _) || classFile == null)
             return null;
 
         className = EntityExtractor.DeclaredName(classFile, className);

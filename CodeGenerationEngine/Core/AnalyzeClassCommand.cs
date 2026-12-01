@@ -7,40 +7,46 @@ namespace CodeGenerationEngine.Core;
 
 public static class AnalyzeClassCommand
 {
-    public static string Execute(
+    public static CommandReport Execute(
         ParsedCommand command,
         string workspace)
     {
         if (string.IsNullOrWhiteSpace(command.ClassName))
-            return "Please specify a class name.";
+            return CommandReport.Failed("Please specify a class name.");
 
-        var file = Directory
-            .GetFiles(workspace, $"{command.ClassName}.cs",
-                SearchOption.AllDirectories)
-            .FirstOrDefault();
+        // Found the way the edit commands find it: the selected project's class (this searched the
+        // whole workspace and took the first file), and a name two files share refused.
+        if (!ClassFiles.TryFindToRead(workspace, command.ClassName, out var file, out var ambiguous))
+            return CommandReport.Failed(ambiguous);
 
         if (file == null)
-            return $"Class '{command.ClassName}' not found.";
+            return CommandReport.Failed($"Class '{command.ClassName}' not found.");
 
         var code = File.ReadAllText(file);
 
         var tree = CSharpSyntaxTree.ParseText(code);
         var root = tree.GetRoot();
 
-        var classNode = root
+        // The declaration with the name asked for, not the first in the file: a Customer.cs that
+        // declared CustomerNote first was reported as CustomerNote. Exact case first, as the file
+        // was matched without case.
+        var declarations = root
             .DescendantNodes()
-            .OfType<ClassDeclarationSyntax>()
-            .FirstOrDefault();
+            .OfType<TypeDeclarationSyntax>()
+            .ToList();
+        var classNode =
+            declarations.FirstOrDefault(d => d.Identifier.Text.Equals(command.ClassName, StringComparison.Ordinal))
+            ?? declarations.FirstOrDefault(d => d.Identifier.Text.Equals(command.ClassName, StringComparison.OrdinalIgnoreCase));
 
         if (classNode == null)
-            return "No class found in file.";
+            return CommandReport.Failed($"{Path.GetFileName(file)} does not declare '{command.ClassName}'.");
 
-        return BuildReport(file, classNode, code);
+        return CommandReport.Done(BuildReport(file, classNode, code));
     }
 
     private static string BuildReport(
         string file,
-        ClassDeclarationSyntax classNode,
+        TypeDeclarationSyntax classNode,
         string code)
     {
         var sb = new StringBuilder();
@@ -99,7 +105,7 @@ public static class AnalyzeClassCommand
 
     private static void AnalyzeWarnings(
         StringBuilder sb,
-        ClassDeclarationSyntax classNode,
+        TypeDeclarationSyntax classNode,
         List<MethodDeclarationSyntax> methods,
         List<PropertyDeclarationSyntax> properties,
         string code)

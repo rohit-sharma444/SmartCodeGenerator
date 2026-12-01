@@ -41,7 +41,11 @@ public static class EntityExtractor
         // the workspace root. This keeps `generate validator` working on a fresh
         // checkout, or when the current project was cleared for sitting outside the
         // open folder.
-        var classFile = FindClassFile(workspaceRoot, command.ClassName);
+        if (!ClassFiles.TryFind(workspaceRoot, command.ClassName, out var classFile, out var ambiguous))
+        {
+            Output.Error(ambiguous);
+            return false;
+        }
 
         if (classFile == null)
         {
@@ -66,45 +70,16 @@ public static class EntityExtractor
     }
 
     /// <summary>
-    /// The class file <c>generate validator</c> writes beside: under the selected project when there
-    /// is one, otherwise under <paramref name="workspaceRoot"/>.
+    /// The class names under the folder <see cref="ClassFiles.TryFind(string, string, out string?, out string)"/>
+    /// searches, from the file names: for suggesting one when a name is not found.
     /// </summary>
-    internal static string? FindClassFile(string workspaceRoot, string className)
-    {
-        var searchRoot = ProjectManager.CurrentProject?.ProjectPath;
-        if (string.IsNullOrWhiteSpace(searchRoot))
-            searchRoot = workspaceRoot;
-
-        if (string.IsNullOrWhiteSpace(searchRoot) || !Directory.Exists(searchRoot))
-            return null;
-
-        return Directory
-            .EnumerateFiles(searchRoot, $"{className}.cs", SearchOption.AllDirectories)
-            .FirstOrDefault();
-    }
-
-    /// <summary>
-    /// The class names <see cref="FindClassFile"/> could find, from the file names under the same
-    /// root: for suggesting one when a name is not found.
-    /// </summary>
-    internal static IReadOnlyList<string> ClassNames(string workspaceRoot)
-    {
-        var searchRoot = ProjectManager.CurrentProject?.ProjectPath;
-        if (string.IsNullOrWhiteSpace(searchRoot))
-            searchRoot = workspaceRoot;
-
-        if (string.IsNullOrWhiteSpace(searchRoot) || !Directory.Exists(searchRoot))
-            return [];
-
-        var separator = Path.DirectorySeparatorChar;
-        return Directory.EnumerateFiles(searchRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{separator}bin{separator}") && !f.Contains($"{separator}obj{separator}"))
+    internal static IReadOnlyList<string> ClassNames(string workspaceRoot) =>
+        ClassFiles.Under(ClassFiles.SearchRoot(workspaceRoot))
             .Select(Path.GetFileNameWithoutExtension)
             .OfType<string>()
             .Where(n => !n.Contains('.'))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
 
     internal static string ValidatorPathFor(string classFile, string className) =>
         Path.Combine(Path.GetDirectoryName(classFile)!, $"{className}.Validation.cs");
