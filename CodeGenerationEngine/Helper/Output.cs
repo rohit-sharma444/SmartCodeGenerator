@@ -172,6 +172,38 @@ public static class Output
     /// </remarks>
     public static void Line(string? text = "") => WriteLine(text ?? string.Empty, OutputRole.Plain);
 
+    /// <summary>A source file under a heading: what <c>show class</c> prints.</summary>
+    /// <remarks>
+    /// Inside a <see cref="CommandOutput.Capture"/> scope it is one <see cref="CodeBlock"/>, which
+    /// a host can draw as code; without one, <see cref="ConsoleRenderer"/> prints it, exactly as
+    /// the plain lines it replaces.
+    /// </remarks>
+    public static void Code(string heading, string code) => Write(new CodeBlock(heading, code));
+
+    /// <summary>
+    /// Rows under a heading: what <c>list properties</c> prints. On the console each row is its
+    /// cells joined by a space, under <c>heading:</c>; <paramref name="headers"/> are for a host
+    /// that draws a table.
+    /// </summary>
+    public static void Table(
+        string heading, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+        => Write(new TableBlock(heading, headers, rows));
+
+    /// <summary>Names under a heading, in <paramref name="layout"/> on the console.</summary>
+    public static void List(string heading, IReadOnlyList<string> items, ListLayout layout = ListLayout.Classes)
+        => Write(new ListBlock(heading, items, layout));
+
+    private static void Write(OutputBlock block)
+    {
+        if (CommandOutput.Current is { } output)
+        {
+            output.Add(block);
+            return;
+        }
+
+        ConsoleRenderer.Render(block);
+    }
+
     /// <summary>
     /// A message whose colour follows an outcome the caller already knows.
     /// </summary>
