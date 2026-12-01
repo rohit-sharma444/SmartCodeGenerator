@@ -63,4 +63,10 @@ public sealed record CommandDefinition(IntentType Intent)
 
     /// <summary>Not shown in help: the only kind of definition allowed to have no help entry.</summary>
     public bool Hidden { get; init; }
+
+    /// <summary>
+    /// The text the batch review list shows after the intent's name, such as the class name, or
+    /// null when the intent's name alone says enough. An empty text also shows the name alone.
+    /// </summary>
+    public Func<ParsedCommand, string>? Preview { get; init; }
 }

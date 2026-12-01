@@ -24,6 +24,7 @@ public static class ProjectCommands
         },
         new(IntentType.UseProject)
         {
+            Preview = CommandPreviews.Project,
             VerbTargets = new(["use", "select", "switch", "open", "activate"], ["project"], Priority: 100),
             RecognisedByGuard = true,
             Help =
@@ -55,6 +56,7 @@ public static class ProjectCommands
         },
         new(IntentType.CreateProject)
         {
+            Preview = CommandPreviews.Project,
             VerbTargets = new(
                 ["create", "new", "generate"],
                 ["project", "console project", "webapi project", "class library", "worker service", "blazor project", "wpf project"],

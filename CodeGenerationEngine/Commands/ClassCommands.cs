@@ -9,6 +9,7 @@ public static class ClassCommands
     [
         new(IntentType.CreateClass)
         {
+            Preview = CommandPreviews.Class,
             VerbTargets = new(["create", "add", "generate"], ["class"], Priority: 100),
             RecognisedByGuard = true,
             Help =
@@ -51,6 +52,7 @@ public static class ClassCommands
         // AI only: a CommandFront guard recognises inheritance; the mapper has no row for it.
         new(IntentType.ClassInherit)
         {
+            Preview = CommandPreviews.Class,
             VerbTargets = new(["inherit", "extend", "derive"], ["class"], Priority: 90) { AiOnly = true },
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -78,6 +80,7 @@ public static class ClassCommands
         },
         new(IntentType.ShowClass)
         {
+            Preview = CommandPreviews.Class,
             VerbTargets = new(["show", "view", "display", "open"], ["class"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -127,6 +130,7 @@ public static class ClassCommands
         },
         new(IntentType.DeleteClass)
         {
+            Preview = CommandPreviews.Class,
             VerbTargets = new(["delete", "remove"], ["class"], Priority: 100),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -153,6 +157,7 @@ public static class ClassCommands
         },
         new(IntentType.RestoreClass)
         {
+            Preview = CommandPreviews.Class,
             VerbTargets = new(["restore", "recover"], ["class"], Priority: 100),
             RecognisedByGuard = true,
             Help =
@@ -215,6 +220,7 @@ public static class ClassCommands
         },
         new(IntentType.RenameClass)
         {
+            Preview = command => $"{command.ClassName} -> {command.NewClassName}",
             VerbTargets = new(["rename"], ["class"], Priority: 100),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -234,6 +240,7 @@ public static class ClassCommands
         },
         new(IntentType.AddConstructor)
         {
+            Preview = CommandPreviews.Class,
             RecognisedByGuard = true,
             Help =
             [

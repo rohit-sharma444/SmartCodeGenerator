@@ -9,6 +9,7 @@ public static class AnalysisCommands
     [
         new(IntentType.AnalyzeProject)
         {
+            Preview = CommandPreviews.Project,
             VerbTargets = new(["analyze"], ["project"], Priority: 90),
             Help =
             [
@@ -24,6 +25,7 @@ public static class AnalysisCommands
         },
         new(IntentType.AnalyzeClass)
         {
+            Preview = CommandPreviews.Class,
             VerbTargets = new(["analyze"], ["class"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
