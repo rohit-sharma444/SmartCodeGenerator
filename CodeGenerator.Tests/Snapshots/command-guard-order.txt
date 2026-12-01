@@ -1,4 +1,4 @@
-# CommandFront.Parse: phrase, then the fields it fills (75 phrases)
+# CommandFront.Parse: phrase, then the fields it fills (77 phrases)
 help
     Intent=Help
 show validation
@@ -89,6 +89,10 @@ add method Ship with parameters address string returns bool to Order
     Intent=CreateMethod | Class=Order | Method=Ship | Returns=bool | Parameters=address:string
 add method save to Circle
     Intent=CreateMethod | Class=Circle | Method=Save
+add static method Area(double radius) returns double to Shape
+    Intent=CreateMethod | Class=Shape | Modifier=Static | Method=Area | Returns=double | Parameters=radius:double
+add abstract static method Area to Shape
+    Intent=CreateMethod | Class=Shape | Method=Area | KindError=A method cannot be both abstract and static.
 add property note string to Circle
     Intent=CreateProperty | Class=Circle | Property=Note
 add field Count int to Circle

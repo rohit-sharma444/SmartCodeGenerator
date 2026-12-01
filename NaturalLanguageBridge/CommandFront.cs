@@ -262,12 +262,12 @@ public static partial class CommandFront
         new(@"^rename\s+(?:the\s+)?class\s+(?<old>[A-Za-z_]\w*)\s+(?:to|as|into)\s+(?<new>[A-Za-z_]\w*)\s*[.!]?$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // `add method <name> [returns <type>] to <Class>`, for the same reason: "add method save to
+    // `add [abstract|static] method <name> [returns <type>] to <Class>`, for the same reason: "add method save to
     // Circle" was not recognised.
     // Parameters in the C# form, `Ship(string address)`, or the English form,
     // `Ship with parameters address string`, before ` to <Class>`.
     private static readonly Regex AddMethodRe =
-        new(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?<abstract>abstract\s+)?method\s+(?<method>[A-Za-z_]\w*)"
+        new(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|static)\s+)*)method\s+(?<method>[A-Za-z_]\w*)"
             + @"(?:\s*\((?<cparams>[^)]*)\))?"
             + $@"(?:\s+returns?\s+(?<returns>{MethodParameterParser.TypePattern}))?"
             // "returns" can follow the English list too: "Ship with parameters address string

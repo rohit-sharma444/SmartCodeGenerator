@@ -351,8 +351,16 @@ public static partial class CommandFront
             var addMethodCmd = ClassCommand(
                 IntentType.CreateMethod, addMethodMatch.Groups["class"].Value, input, workspace);
             addMethodCmd.MethodName = CommandEntityExtractor.ToPascalCase(addMethodMatch.Groups["method"].Value);
-            if (addMethodMatch.Groups["abstract"].Success)
+            // abstract or static before the word method; C# allows a class method only one of them.
+            var mods = addMethodMatch.Groups["mods"].Value.ToLowerInvariant();
+            var isAbstract = Regex.IsMatch(mods, @"\babstract\b");
+            var isStatic = Regex.IsMatch(mods, @"\bstatic\b");
+            if (isAbstract && isStatic)
+                addMethodCmd.Metadata[ParsedCommand.KindErrorKey] = "A method cannot be both abstract and static.";
+            else if (isAbstract)
                 addMethodCmd.Modifier = TypeModifier.Abstract;
+            else if (isStatic)
+                addMethodCmd.Modifier = TypeModifier.Static;
             addMethodCmd.ReturnType = addMethodMatch.Groups["returns"].Success
                 ? addMethodMatch.Groups["returns"].Value
                 : "void";

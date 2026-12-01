@@ -30,7 +30,9 @@ public static class MethodCommands
                                 + "'add method <name>(<type> <name>, ...) to <class name>' or "
                                 + "'add method <name> with parameters <name> <type>, ... to <class name>'. "
                                 + "On an interface it names the implementers that lack the method. "
-                                + "Use 'add abstract method <name> to <class name>' to add a method with no body to an abstract class.",
+                                + "Use 'add abstract method <name> to <class name>' to add a method with no body to an abstract class, "
+                                + "and 'add static method <name> to <class name>' for a static method (every method of a static "
+                                + "class is static). A method cannot be both abstract and static, and an interface method takes no modifiers.",
                     Example = "add method ApplyDiscount(decimal percent) returns decimal to Order"
                 },
             ],
@@ -102,11 +104,17 @@ public static class MethodCommands
             return CommandOutcome.Failed;
         }
 
+        if (ctx.Command.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var modifierError))
+        {
+            Output.Error($"{modifierError} Method '{ctx.Command.MethodName}' was not added.");
+            return CommandOutcome.Failed;
+        }
+
         UseDeclaredNames(ctx, member: null);
         var ok = ClassMethodService.AddMethod(
             ctx.WorkspaceRoot, ctx.Command.ClassName,
             ctx.Command.MethodName, ctx.Command.ReturnType, ctx.Command.Parameters,
-            ctx.Command.Modifier == TypeModifier.Abstract, out var message);
+            ctx.Command.Modifier == TypeModifier.Abstract, ctx.Command.Modifier == TypeModifier.Static, out var message);
         Output.Result(ok, message);
         if (ok)
             WarnOfImplementersLacking(ctx, ctx.Command.MethodName);

@@ -78,6 +78,8 @@ public sealed class CommandGuardOrderSnapshotTests
         "add method Ship(string address) returns bool to Order",
         "add method Ship with parameters address string returns bool to Order",
         "add method save to Circle",
+        "add static method Area(double radius) returns double to Shape",
+        "add abstract static method Area to Shape",
         // Add property (AddPropertyRe, then the refusal), property versus field.
         "add property note string to Circle",
         "add field Count int to Circle",
