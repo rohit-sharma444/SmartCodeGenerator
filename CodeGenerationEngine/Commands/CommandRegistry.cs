@@ -1,4 +1,5 @@
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Service;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -37,6 +38,13 @@ public static class CommandRegistry
 
     public static CommandDefinition? Find(IntentType intent) =>
         All.FirstOrDefault(definition => definition.Intent == intent);
+
+    /// <summary>
+    /// Whether <paramref name="intent"/> has a definition and a handler, so it can run. The batch
+    /// command and the AI corpus offer only these intents.
+    /// </summary>
+    public static bool IsSupported(IntentType intent) =>
+        Find(intent) is not null && CommandHandlingService.IsSupported(intent);
 
     /// <summary>Every exact phrase with its intent, in declared order.</summary>
     public static IReadOnlyList<(string Phrase, IntentType Intent)> LiteralPhrases { get; } =
