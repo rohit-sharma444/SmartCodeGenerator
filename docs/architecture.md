@@ -431,8 +431,9 @@ Blocks)`. The types are in `CodeGenerationEngine/Output/` (namespace
   step) and builds the turn from the blocks: `OutputBlocks.From` joins runs of
   plain lines into one `TextBlock`, message blocks are coloured by role, code,
   table and list blocks draw as code, tables and lists, and a long list collapses.
-  Nothing swaps `Console.Out` any more; the old `OutputCapture` and the chat's
-  text parser (`OutputBlocks.Parse`) are removed (#199).
+  Nothing swaps `Console.Out` any more. The old `OutputCapture` and the chat's
+  text parser (`OutputBlocks.Parse`) are no longer reached; step 6 (#199)
+  deletes them.
 
 ## Command registry
 
