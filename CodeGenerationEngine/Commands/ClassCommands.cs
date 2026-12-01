@@ -43,7 +43,7 @@ public static class ClassCommands
                 {
                     HelpOrder = 140,
                     Category = "Class",
-                    Command = "create record|struct|record struct|abstract class|static class|sealed class <name>",
+                    Command = "create record|struct|abstract class|static class|sealed class <name>",
                     Description = "Creates a record, a struct, a record struct, or an abstract, static or sealed class. Every "
                                 + "create class form works after the kind word ('with properties', 'and methods', "
                                 + "'inherits', 'implements'). A record's properties are init-only; a static class's "
