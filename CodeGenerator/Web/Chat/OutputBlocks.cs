@@ -41,10 +41,11 @@ public static class OutputBlocks
     /// The blocks a turn draws, from the blocks a command wrote through <see cref="Output"/>.
     /// </summary>
     /// <remarks>
-    /// Each run of plain lines is joined back into the text the console would have shown and
-    /// read by <see cref="Parse"/>, because the handlers still print <c>show class</c>,
-    /// <c>list properties</c> and <c>list classes</c> as plain lines; until they write their own
-    /// blocks, that is the only way to find the code, the table and the list. A coloured line
+    /// <c>show class</c>, <c>list properties</c>, <c>show validation</c>, the list commands and
+    /// <c>show learning</c> write their own code, table and list blocks, which pass through (a
+    /// code block with its line breaks made LF). Each run of plain lines is still joined back
+    /// into the text the console would have shown and read by <see cref="Parse"/>, until step 6
+    /// removes it; none of its three shapes reaches it from those commands any more. A coloured line
     /// (a warning, an error, a success, a detail) is never parsed: it stays a
     /// <see cref="MessageBlock"/> in its place, so the page can draw it in its role's colour -
     /// which console text could never carry. Anything else the command added passes through.
@@ -63,6 +64,13 @@ public static class OutputBlocks
                     break;
 
                 case MessageBlock message when string.IsNullOrWhiteSpace(message.Text):
+                    break;
+
+                // The file as show class read it, which the console prints as it is. The page
+                // draws it as Parse read it back: LF line breaks, and no blank line at either end.
+                case CodeBlock code:
+                    Flush();
+                    blocks.Add(code with { Code = code.Code.Replace("\r\n", "\n").Trim('\n') });
                     break;
 
                 // Next lines in the same role are one box: an error and its "Set CG_VERBOSE=1"
