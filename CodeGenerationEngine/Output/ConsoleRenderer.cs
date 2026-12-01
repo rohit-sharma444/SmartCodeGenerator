@@ -29,9 +29,12 @@ public static class ConsoleRenderer
     /// <paramref name="plainRole"/>.
     /// </summary>
     /// <remarks>
-    /// How the CLI colours a command by its verdict: a warning, error, success or detail line keeps
-    /// its own colour, and plain lines and the code, table, list and text blocks take the verdict's.
-    /// With <see cref="OutputRole.Plain"/> this is <see cref="Render(IEnumerable{OutputBlock})"/>.
+    /// How the CLI colours a command by its verdict (the owner's rule): a warning or error line keeps
+    /// its own colour, and everything else - plain, success and detail lines, and the code, table,
+    /// list and text blocks - takes the verdict's. A grey detail line was close to invisible on some
+    /// themes, and a green line inside a failure read as if it had worked.
+    /// With <see cref="OutputRole.Plain"/> this is <see cref="Render(IEnumerable{OutputBlock})"/>:
+    /// every line in its own role.
     /// </remarks>
     public static void Render(IEnumerable<OutputBlock> blocks, OutputRole plainRole)
     {
@@ -51,8 +54,9 @@ public static class ConsoleRenderer
         switch (block)
         {
             case MessageBlock message:
-                Output.WriteToConsole(
-                    message.Text, message.Role == OutputRole.Plain ? plainRole : message.Role, newLine: true);
+                var keepsOwn = plainRole == OutputRole.Plain
+                    || message.Role is OutputRole.Warning or OutputRole.Error;
+                Output.WriteToConsole(message.Text, keepsOwn ? message.Role : plainRole, newLine: true);
                 return;
 
             case TextBlock text:

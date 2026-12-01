@@ -114,13 +114,18 @@ public sealed class CommandColourRenderingTests
             Output.Line("Could not do it.");
             Output.Warning("Check the name.");
             Output.Detail("  path");
+            Output.Success("Saved the first part.");
             return CommandVerdict.Failed;
         });
 
+        // The owner's rule: warnings and errors keep their own colour; everything else takes the
+        // verdict's. A detail line in grey was close to invisible on some terminal themes, and a
+        // green line inside a failure read as if it had worked.
         Assert.AreEqual(
             Red + "Could not do it." + Reset + NL
             + Amber + "Check the name." + Reset + NL
-            + Grey + "  path" + Reset + NL,
+            + Red + "  path" + Reset + NL
+            + Red + "Saved the first part." + Reset + NL,
             text);
     }
 
