@@ -118,7 +118,7 @@ public sealed class TypeKindParseTests
     [DataRow("create a static class library Data", "static", "Data")]
     [DataRow("create abstract class library Data", "abstract", "Data")]
     [DataRow("create sealed class library Data", "sealed", "Data")]
-    [DataRow("create static class library", "static", "<name>")]
+    [DataRow("create static class library Books", "static", "Books")]
     public void A_modifier_on_a_class_library_is_refused(string sentence, string modifier, string name)
     {
         var cmd = CommandFront.Parse(sentence, _workspace);
@@ -136,6 +136,31 @@ public sealed class TypeKindParseTests
     {
         Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create class library Data", _workspace).Intent);
         Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create a class library Data", _workspace).Intent);
+        // Unchanged: with no modifier, `class Library` is the existing project phrasing.
+        Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create class Library", _workspace).Intent);
+    }
+
+    [TestMethod]
+    [DataRow("create static class Library", TypeModifier.Static, "", "", "")]
+    [DataRow("create static class library", TypeModifier.Static, "", "", "")]
+    [DataRow("create static class Library with properties Name string", TypeModifier.Static, "Name", "", "")]
+    [DataRow("create abstract class Library inherits Base", TypeModifier.Abstract, "", "Base", "")]
+    [DataRow("create sealed class Library : Base", TypeModifier.Sealed, "", "Base", "")]
+    [DataRow("create sealed class Library implements IShape", TypeModifier.Sealed, "", "", "IShape")]
+    [DataRow("create static class LibraryItem", TypeModifier.Static, "", "", "")]
+    public void A_modified_class_named_library_is_a_class_with_its_tail(
+        string sentence, TypeModifier modifier, string property, string baseClass, string iface)
+    {
+        var cmd = CommandFront.Parse(sentence, _workspace);
+
+        Assert.AreEqual(IntentType.CreateClass, cmd.Intent);
+        Assert.AreEqual(sentence.EndsWith("LibraryItem", StringComparison.Ordinal) ? "LibraryItem" : "Library", cmd.ClassName);
+        Assert.AreEqual(modifier, cmd.Modifier);
+        Assert.IsFalse(cmd.Metadata.ContainsKey(ParsedCommand.KindErrorKey), cmd.Metadata.GetValueOrDefault(ParsedCommand.KindErrorKey));
+        CollectionAssert.AreEqual(property.Length == 0 ? Array.Empty<string>() : new[] { property },
+            cmd.Properties.Select(p => p.Name).ToArray());
+        Assert.AreEqual(baseClass, cmd.BaseClass ?? string.Empty);
+        CollectionAssert.AreEqual(iface.Length == 0 ? Array.Empty<string>() : new[] { iface }, cmd.Interfaces);
     }
 
     [TestMethod]

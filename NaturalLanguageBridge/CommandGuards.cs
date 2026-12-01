@@ -135,15 +135,30 @@ public static partial class CommandFront
             && (kindMatch.Groups["mods"].Value.Length > 0
                 || !kindMatch.Groups["kind"].Value.Equals("class", StringComparison.OrdinalIgnoreCase)))
         {
+            var rest = kindMatch.Groups["rest"].Value;
+            var library = kindMatch.Groups["kind"].Value.Equals("class", StringComparison.OrdinalIgnoreCase)
+                ? ClassLibraryRestRe.Match(rest)
+                : Match.Empty;
+
             // `create static class library X`: a class library is a project, which takes no modifier.
             // Refused here, so the line is not read as a class or a project and nothing is created.
-            if (kindMatch.Groups["kind"].Value.Equals("class", StringComparison.OrdinalIgnoreCase)
-                && ClassLibraryRestRe.Match(kindMatch.Groups["rest"].Value) is { Success: true } library)
+            if (library.Success && library.Groups["name"].Success)
                 return ModifiedClassLibrary(kindMatch, library, input);
 
-            var plain = Parse($"{kindMatch.Groups["verb"].Value} class {kindMatch.Groups["rest"].Value}", workspace);
+            // `create static class Library [with ...|inherits ...]`: a class named Library. Parsed with a
+            // placeholder name, as `create class Library` alone is the project phrasing.
+            if (library.Success)
+                rest = LibraryPlaceholder + rest[library.Groups["word"].Length..];
+
+            var plain = Parse($"{kindMatch.Groups["verb"].Value} class {rest}", workspace);
             if (plain.Intent == IntentType.CreateClass)
             {
+                if (library.Success)
+                {
+                    plain.ClassName = "Library";
+                    SessionContext.CurrentClass = "Library";
+                }
+
                 // A struct has no base: after `:` every name is an interface (C# says the same).
                 if (kindMatch.Groups["kind"].Value.EndsWith("struct", StringComparison.OrdinalIgnoreCase)
                     && plain.BaseClass is { Length: > 0 }
@@ -161,14 +176,20 @@ public static partial class CommandFront
         return null;
     }
 
+    // `library` after a modified `class`, and the project name after it when one follows. A create class
+    // word or tail (`with`, `inherits`, `:` ...) is no name: `create static class Library with ...` is a class.
     private static readonly Regex ClassLibraryRestRe =
-        new(@"^library\b(?:\s+(?<name>[A-Za-z_][\w.]*))?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"^(?<word>library)\b(?:\s+(?!(?:with|having|and|inherits?|extends|implements?|derives|derived|called|named|that|which|for|to|in|of|from)\b)"
+            + @"(?<name>[A-Za-z_][\w.]*))?",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private const string LibraryPlaceholder = "LibraryClassPlaceholder";
 
     private static ParsedCommand ModifiedClassLibrary(Match kindMatch, Match library, string? input)
     {
         var modifier = kindMatch.Groups["mods"].Value
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
-        var name = library.Groups["name"].Success ? library.Groups["name"].Value : "<name>";
+        var name = library.Groups["name"].Value;
         var cmd = new ParsedCommand
         {
             Intent = IntentType.CreateClass,

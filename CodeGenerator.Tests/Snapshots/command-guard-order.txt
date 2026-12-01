@@ -1,4 +1,4 @@
-# CommandFront.Parse: phrase, then the fields it fills (78 phrases)
+# CommandFront.Parse: phrase, then the fields it fills (81 phrases)
 help
     Intent=Help
 show validation
@@ -29,6 +29,12 @@ create class library Data.Core
     Intent=CreateProject | Project=Data.Core | ProjectType=ClassLibrary
 create static class library Data
     Intent=CreateClass | Class=Data | KindError=A class library is a project, and a project cannot be static. Did you mean 'create class library Data' or 'create static class Data'?
+create static class Library
+    Intent=CreateClass | Class=Library | Modifier=Static
+create static class Library with properties Name string
+    Intent=CreateClass | Class=Library | Modifier=Static | Properties=Name:string
+create abstract class Library inherits Base
+    Intent=CreateClass | Class=Library | Modifier=Abstract | Base=Base
 create worker service Jobs
     Intent=CreateProject | Project=Jobs | ProjectType=WorkerService
 create abstract class Shape

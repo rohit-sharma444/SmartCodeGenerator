@@ -41,6 +41,9 @@ public sealed class CommandGuardOrderSnapshotTests
         "create console project shop",
         "create class library Data.Core",
         "create static class library Data",
+        "create static class Library",
+        "create static class Library with properties Name string",
+        "create abstract class Library inherits Base",
         "create worker service Jobs",
         // TypeKindRe, then CreateClassRe.
         "create abstract class Shape",

@@ -243,6 +243,22 @@ public sealed class TypeKindCreateTests
     }
 
     [TestMethod]
+    [DataRow("create static class Library", "public static class Library", "typeof(Library)")]
+    [DataRow("create static class Library with properties Name string", "public static class Library", "Library.Name")]
+    [DataRow("create abstract class Library inherits Base", "public abstract class Library : Base", "(Base)(Library)null!")]
+    public void A_modified_class_named_library_is_written_and_compiles(string sentence, string declaration, string use)
+    {
+        Write("Base.cs", "namespace Shop;\n\npublic class Base\n{\n}\n");
+
+        Assert.IsTrue(Run(sentence), LastOutput);
+
+        StringAssert.Contains(Read("Library.cs"), declaration, LastOutput);
+        // A use that compiles only with the asked member or base: the static property, the base conversion.
+        Write("Caller.cs", $"namespace Shop;\n\npublic static class Caller\n{{\n    public static object Use() => {use};\n}}\n");
+        Assert.IsEmpty(ProjectErrors());
+    }
+
+    [TestMethod]
     [DataRow("create static class library Data", "static")]
     [DataRow("create abstract class library Data", "abstract")]
     [DataRow("create sealed class library Data", "sealed")]
