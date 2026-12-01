@@ -61,6 +61,21 @@ public sealed class CommandRegistryTests
         Assert.IsEmpty(duplicates, "Literal phrase declared twice: " + string.Join(", ", duplicates));
     }
 
+    /// <summary>
+    /// LiteralCommandTable.TryResolve trims and lower-cases the input, so a phrase declared with a
+    /// capital or a stray space would never match.
+    /// </summary>
+    [TestMethod]
+    public void Literal_phrases_are_lower_case_and_trimmed()
+    {
+        var bad = CommandRegistry.LiteralPhrases
+            .Where(row => row.Phrase.Length == 0 || row.Phrase != row.Phrase.Trim().ToLowerInvariant())
+            .Select(row => $"{row.Intent}: \"{row.Phrase}\"")
+            .ToList();
+
+        Assert.IsEmpty(bad, "Literal phrases must be lower case and trimmed: " + string.Join(", ", bad));
+    }
+
     /// <summary>The mapper keeps the last row for a pair, so a pair two commands claim is a silent loss.</summary>
     [TestMethod]
     public void No_mapper_pair_belongs_to_two_intents()
