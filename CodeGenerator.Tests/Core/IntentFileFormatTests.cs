@@ -78,7 +78,7 @@ public sealed class IntentFileFormatTests
 
         Assert.IsFalse(rebuilt);
         Assert.IsFalse(rules.Any(r => r.Actions.Contains("zzqqgone")));
-        Assert.IsTrue(rules.Single(r => r.Intent == IntentType.ListClasses).Actions.Contains("zzqqkept"));
+        Assert.Contains("zzqqkept", rules.Single(r => r.Intent == IntentType.ListClasses).Actions);
     }
 
     [TestMethod]
