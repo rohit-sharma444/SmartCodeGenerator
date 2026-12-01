@@ -204,19 +204,23 @@ public sealed class CommandOutputTests
         // command runs must not have its writes collected into the command.
         using var scope = CommandOutput.Capture(out var output);
 
+        // A dedicated thread, not Task.Run: Task.Wait can run a queued task inline on the waiting
+        // thread, which is inside the scope.
+        CommandOutput? seenElsewhere = output;
+        var other = new Thread(() => seenElsewhere = CommandOutput.Current);
         var elsewhere = ExecutionContext.SuppressFlow();
-        Task other;
 
         try
         {
-            other = Task.Run(() => Assert.IsNull(CommandOutput.Current));
+            other.Start();
         }
         finally
         {
             elsewhere.Undo();
         }
 
-        other.Wait();
+        other.Join();
+        Assert.IsNull(seenElsewhere);
         Assert.AreSame(output, CommandOutput.Current);
     }
 
