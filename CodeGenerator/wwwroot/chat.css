@@ -38,13 +38,13 @@
     --accent-ink: #ffffff;
     --accent-soft: #e6eef8;
 
-    --done: #1a7f4b;
+    --done: #17744a;
     --done-soft: #e4f2ea;
     --failed: #b3261e;
     --failed-soft: #fdeeec;
 
     /* Amber: the tool understood nothing, or would not attempt it. Neither is a fault. */
-    --unsure: #a8620a;
+    --unsure: #975809;
     --unsure-soft: #fdf4e7;
 
     /* One hue per kind of node in the tree. The shapes differ as well, so nothing here is the
@@ -58,8 +58,8 @@
     /* Four roles, and nothing at all for plain text - colouring everything colours nothing. */
     --tok-keyword: #0b5cd5;
     --tok-text: #a31515;
-    --tok-comment: #15803d;
-    --tok-number: #098658;
+    --tok-comment: #137538;
+    --tok-number: #08774d;
 
     --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
     --shadow-2: 0 6px 16px rgba(16, 24, 40, 0.08), 0 16px 32px rgba(16, 24, 40, 0.08);
@@ -83,6 +83,156 @@
     /* Stated rather than left to the browser: on a machine set to dark, the textarea, the
        scrollbars and the caret would otherwise come out dark inside a light grey page. */
     color-scheme: light;
+}
+
+/* The themes the build page's drop-down offers besides Light, one block each, keyed on the
+   data-theme each page root carries (WorkflowThemeStore's choice). Every value is the matching
+   role from workflow.css's block for the same theme, so the two pages read as one product:
+   --surface is workflow's --paper, --panel its --surface, --sunken its --machine, --line its
+   --line-soft and --line-strong its --line, --accent-ink its --on-accent, and the verdicts its
+   --ok, --stop and --warn on their washes.
+
+   Two selectors per block, for two reasons. `.chat[...]` because `.chat` declares the light set
+   on itself, which beats anything inherited. `body:has(...)` because three things the chat page
+   draws are NOT inside a themed root: the tree's right-click menu (drawn after `.chat`), the
+   validation and relationship pages' ground (body, painted by workflow.css from --paper and
+   --accent-wash), and Blazor's reconnect bar. Declared on body, these tokens reach all of them;
+   --paper, --accent-wash and --pending are workflow.css's names, declared here so the body and
+   the relationship page's heading follow too. Never :root - App.razor links this file on the
+   build page as well, and these are not its tokens. */
+.chat[data-theme="dark"],
+body:has(:is(.chat, .val-page, .rel-page)[data-theme="dark"]) {
+    color-scheme: dark;
+
+    --surface: #0f141a;
+    --panel: #18202a;
+    --sunken: #131a23;
+
+    --ink: #e3e8ee;
+    --ink-soft: #9ba7b4;
+    --ink-faint: #8b97a5;
+
+    --line: #232c38;
+    --line-strong: #2d3846;
+
+    --accent: #5b9be6;
+    --accent-ink: #0c1522;
+    --accent-soft: #1a2b40;
+
+    --done: #45b97f;
+    --done-soft: #15291f;
+    --failed: #f0736a;
+    --failed-soft: #3a1d1d;
+    --unsure: #e2a54c;
+    --unsure-soft: #32281a;
+
+    --node-solution: #b392f0;
+    --node-folder: #e2b04c;
+    --node-property: #6cb6d9;
+    --node-method: #c19bf0;
+
+    --tok-keyword: #6cb0ff;
+    --tok-text: #e8a07c;
+    --tok-comment: #6fbf73;
+    --tok-number: #b5cea8;
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+    --shadow-2: 0 6px 16px rgba(0, 0, 0, 0.40), 0 16px 32px rgba(0, 0, 0, 0.35);
+
+    --paper: #0f141a;
+    --accent-wash: #1a2b40;
+    --pending: #9ba7b4;
+}
+
+/* High contrast: black and white with a yellow accent, every line at full strength and no
+   shadow doing any of the work - as on the build page. */
+.chat[data-theme="contrast"],
+body:has(:is(.chat, .val-page, .rel-page)[data-theme="contrast"]) {
+    color-scheme: dark;
+
+    --surface: #000000;
+    --panel: #000000;
+    --sunken: #0d0d0d;
+
+    --ink: #ffffff;
+    --ink-soft: #e6e6e6;
+    --ink-faint: #c8c8c8;
+
+    --line: #a0a0a0;
+    --line-strong: #ffffff;
+
+    --accent: #ffd400;
+    --accent-ink: #000000;
+    --accent-soft: #332a00;
+
+    --done: #4dff9a;
+    --done-soft: #003319;
+    --failed: #ff6b6b;
+    --failed-soft: #330000;
+    --unsure: #ffb020;
+    --unsure-soft: #332200;
+
+    --node-solution: #d0c4ff;
+    --node-folder: #ffcc66;
+    --node-property: #66d9ff;
+    --node-method: #e0b0ff;
+
+    --tok-keyword: #82c8ff;
+    --tok-text: #ffb38a;
+    --tok-comment: #66ffb0;
+    --tok-number: #d0ffa0;
+
+    --shadow-1: none;
+    --shadow-2: none;
+
+    --paper: #000000;
+    --accent-wash: #332a00;
+    --pending: #e6e6e6;
+}
+
+/* Warm: cream rather than blue-grey, with a brown accent. */
+.chat[data-theme="warm"],
+body:has(:is(.chat, .val-page, .rel-page)[data-theme="warm"]) {
+    color-scheme: light;
+
+    --surface: #f1ebdf;
+    --panel: #fbf8f1;
+    --sunken: #f4eee2;
+
+    --ink: #2b241a;
+    --ink-soft: #6b5e4d;
+    --ink-faint: #706354;
+
+    --line: #e7dfd0;
+    --line-strong: #dbd0bd;
+
+    --accent: #99561a;
+    --accent-ink: #ffffff;
+    --accent-soft: #f3e5d3;
+
+    --done: #3d7638;
+    --done-soft: #e5eedb;
+    --failed: #a8322b;
+    --failed-soft: #f8e6e2;
+    --unsure: #94540a;
+    --unsure-soft: #f8eed9;
+
+    --node-solution: #6a4c93;
+    --node-folder: #946209;
+    --node-property: #3f6f80;
+    --node-method: #7a4f9a;
+
+    --tok-keyword: #2a5d8f;
+    --tok-text: #9a2f22;
+    --tok-comment: #3d7638;
+    --tok-number: #56691c;
+
+    --shadow-1: 0 1px 2px rgba(60, 40, 15, 0.07), 0 1px 3px rgba(60, 40, 15, 0.06);
+    --shadow-2: 0 6px 16px rgba(60, 40, 15, 0.09), 0 16px 32px rgba(60, 40, 15, 0.08);
+
+    --paper: #f1ebdf;
+    --accent-wash: #f3e5d3;
+    --pending: #6b5e4d;
 }
 
 /* Type sizes, as steps rather than a new value per rule. In rem: no rule in this file sizes text
@@ -262,6 +412,29 @@
     color: var(--accent);
 }
 
+/* The theme drop-down: the build page's choice, offered here too. Sized and bordered like the
+   header's buttons, so the strip reads as one row of controls. */
+.strip-theme {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ink-soft);
+    font-size: var(--fs-sm);
+}
+
+.strip-theme-choice {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 0.3rem 0.5rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+.strip-theme-choice:hover { border-color: var(--accent); }
+
 
 /* --- The question ---------------------------------------------------------------------- */
 
@@ -343,6 +516,10 @@
     color: var(--ink, #161d26);
     font: 15px/1.55 var(--sans, "Segoe UI Variable Text"), "Segoe UI", system-ui, -apple-system, sans-serif;
 }
+
+/* workflow.css pads the body for the build page's card. This page paints its own full-height
+   ground, so that padding showed as a strip of the body's gradient along the top and left. */
+body:has(.rel-page) { padding: 0; }
 
 .rel-page *,
 .rel-page *::before,
@@ -1417,6 +1594,10 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     cursor: default;
 }
 
+/* High contrast draws --line as a mid grey, under which --ink-faint was 1.5:1. The dimmed button
+   there is the black panel with a grey word, still told apart from the live one by its colour. */
+.chat[data-theme="contrast"] .composer-send:disabled { background: var(--panel); }
+
 /* Undo and redo: secondary to Send, so outlined rather than filled. */
 .composer-undo,
 .composer-redo {
@@ -1557,9 +1738,10 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
  *
  * Its colour tokens live on `.val-page` and never on `:root`, for the reason at the top of this
  * file: App.razor links every stylesheet on every page, so a `:root` block here would repaint the
- * chat page and the workflow page too. Light only, like the workflow and relationship pages -
- * workflow.css paints `body` light whatever the OS is set to, and a page that followed
- * prefers-color-scheme on its own would be a dark card on a light page. */
+ * chat page and the workflow page too. It follows the theme chosen on the build or chat page,
+ * never prefers-color-scheme: the theme blocks near the top key on its data-theme through
+ * body:has(), so the card and the body ground around it change together - a page that followed
+ * the OS on its own would be a dark card on a light page. */
 .val-page {
     /* The chat palette under this page's own names, which the rules below read. The page is not
        inside `.chat`, so each falls back to the value `.chat` gives that token - one palette,
@@ -1585,7 +1767,8 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 .val-head h1 { margin: 0 0 .25rem; font-size: var(--fs-xl); }
 .val-target { margin: 0; font-weight: 600; }
 .val-path { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--val-muted); word-break: break-all; }
-.val-back { align-self: center; white-space: nowrap; }
+/* The accent rather than the browser's link blue, which is unreadable on the dark themes. */
+.val-back { align-self: center; white-space: nowrap; color: var(--accent, #1e5fa8); }
 
 .val-page section { margin-top: 1.5rem; border-top: 1px solid var(--val-line); padding-top: 1rem; }
 .val-page h2 { font-size: var(--fs-md); margin: 0 0 .5rem; }
@@ -1595,9 +1778,15 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 .val-prop-type { color: var(--val-muted); margin-left: .5rem; font-size: var(--fs-base); }
 .val-none, .val-hint { color: var(--val-muted); font-size: var(--fs-base); }
 
+/* The box and the button are drawn from the page's tokens, not left to the browser: on the dark
+   themes its own grey field and grey button were the only things on the page not in the palette. */
 .val-box { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem;
-           border: 1px solid var(--val-line); border-radius: 6px; resize: vertical; }
-.val-add { margin-top: .6rem; padding: .5rem 1rem; cursor: pointer; }
+           border: 1px solid var(--val-line); border-radius: 6px; resize: vertical;
+           background: var(--val-bg); color: var(--val-ink); }
+.val-add { margin-top: .6rem; padding: .5rem 1rem; cursor: pointer; font: inherit;
+           border: 1px solid var(--val-line); border-radius: 6px;
+           background: var(--val-bg); color: var(--val-ink); }
+.val-add:hover:not(:disabled) { border-color: var(--accent, #1e5fa8); }
 .val-add:disabled { cursor: default; opacity: .5; }
 
 .val-added p { color: var(--val-good); margin: .25rem 0; }
@@ -1624,7 +1813,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
              box-shadow: var(--shadow-2, 0 6px 16px rgba(16, 24, 40, 0.08), 0 16px 32px rgba(16, 24, 40, 0.08));
              padding: .25rem; }
 .tree-menu button { display: block; width: 100%; text-align: left; padding: .4rem .9rem;
-                    background: none; border: 0; font: inherit; cursor: pointer; white-space: nowrap; }
+                    background: none; border: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .tree-menu button:hover { background: var(--sunken, #f2f5f9); }
 
 /* Keyboard focus. The composer's ring was a 3px --accent-soft wash, 1.17:1 on white: present, but

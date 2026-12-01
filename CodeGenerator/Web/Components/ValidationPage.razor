@@ -16,7 +16,9 @@
 
 <PageTitle>Validation — @ClassName</PageTitle>
 
-<div class="val-page">
+@* data-theme: the theme the build page's drop-down saved, which chat.css keys this page's
+   colours - and the page ground's, through body:has() - on. *@
+<div class="val-page" data-theme="@_theme">
     <header class="val-head">
         <div>
             <h1>Validation</h1>
@@ -137,6 +139,11 @@
 
     [Parameter, SupplyParameterFromQuery(Name = "file")]
     public string? File { get; set; }
+
+    /// <summary>The theme the build page's drop-down last saved, read from the workspace.</summary>
+    private string _theme = WorkflowThemes.Default;
+
+    protected override void OnInitialized() => _theme = WorkflowThemeStore.Load(Session.Root);
 
     protected override void OnParametersSet()
     {

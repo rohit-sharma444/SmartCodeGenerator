@@ -61,6 +61,18 @@
             Tree
         </button>
 
+        @* The same choice the build page's drop-down offers, saved to the same file, so either page
+           opens in what the other was last set to. Labelled, so a screen reader names it. *@
+        <label class="strip-theme">
+            Theme
+            <select class="strip-theme-choice" value="@Theme" @onchange="ChooseTheme">
+                @foreach (var theme in WorkflowThemes.All)
+                {
+                    <option value="@theme.Key">@theme.Label</option>
+                }
+            </select>
+        </label>
+
         @* `strip-change` is the shared look of a header button; `strip-picker` and `strip-tree`
            are which one it is. Both are needed: without the second, every selector for "the
            Change button" quietly matches Tree as well, which is how two tests started clicking
@@ -128,4 +140,14 @@
     /// <summary>Raised when the Tree button is clicked.</summary>
     [Parameter]
     public EventCallback OnToggleTree { get; set; }
+
+    /// <summary>The theme the page is drawn in, so the drop-down shows it.</summary>
+    [Parameter]
+    public string Theme { get; set; } = WorkflowThemes.Default;
+
+    /// <summary>Raised with the key of the theme chosen in the drop-down.</summary>
+    [Parameter]
+    public EventCallback<string> OnTheme { get; set; }
+
+    private Task ChooseTheme(ChangeEventArgs e) => OnTheme.InvokeAsync(e.Value?.ToString() ?? string.Empty);
 }
