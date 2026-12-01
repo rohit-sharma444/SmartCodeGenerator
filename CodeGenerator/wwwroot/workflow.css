@@ -1017,9 +1017,12 @@ body {
     white-space: pre-wrap;
 
     /* Wrapped at spaces, not mid-word. break-all put "retail" across two lines as "reta" and
-       "il", which reads as a typo in a command the user is being invited to copy. */
+       "il", which reads as a typo in a command the user is being invited to copy. `anywhere`
+       rather than `break-word`: both break a word only when it cannot fit, but only `anywhere`
+       lets a long path shrink the block's minimum width, so it no longer widened the page. */
     word-break: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+    min-width: 0;
 }
 
 .build-log {
