@@ -226,6 +226,8 @@ internal sealed class BatchCommand
                     action.Sentence, ref currentProject, configuredRules,
                     workspaceRoot, setLastCreatedProject);
 
+                // Only a failure stops the batch and rolls it back: a line that found nothing
+                // (an empty list) is handled, and the batch carries on.
                 if (!outcome.Handled)
                 {
                     failedAction = action;

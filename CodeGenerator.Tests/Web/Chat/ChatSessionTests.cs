@@ -337,6 +337,29 @@ public class ChatSessionTests
             File.ReadAllLines(Path.Combine(workspace.Root, "chat.cgs")).Skip(1).ToArray());
     }
 
+    // Nothing found is not a failure: the run carries on, nothing is put back, and save session
+    // keeps every line the run ran. (A command that changes nothing has no undo entry of its own,
+    // so the line is kept here as part of a run that did change something.)
+    [TestMethod]
+    public async Task A_run_in_the_chat_carries_on_past_a_line_that_found_nothing()
+    {
+        var session = NewSession(out var workspace);
+        var book = Path.Combine(workspace.Root, "Book.cs");
+        File.WriteAllText(book, "namespace S { public class Book { } }");
+        File.WriteAllText(Path.Combine(workspace.Root, "look.cgs"),
+            "list methods of Book\nadd property Pages int to Book\n");
+
+        await session.Send("run look");
+        await session.Send("save session chat");
+
+        StringAssert.Contains(TextOf(session.Turns[1]), "No methods found.");
+        Assert.AreEqual(ChatVerdict.Succeeded, session.Turns[0].Verdict, TextOf(session.Turns[0]));
+        StringAssert.Contains(TextOf(session.Turns[0]), "Ran 2 commands from look.cgs.");
+        StringAssert.Contains(File.ReadAllText(book), "Pages");
+        CollectionAssert.AreEqual(new[] { "list methods of Book", "add property Pages int to Book" },
+            File.ReadAllLines(Path.Combine(workspace.Root, "chat.cgs")).Skip(1).ToArray());
+    }
+
     [TestMethod]
     public async Task A_missing_script_is_one_failed_turn()
     {

@@ -426,6 +426,8 @@ internal class CodeGeneratorStarter
                     // Inside the buffered region so it is part of the coloured block.
                     handled = outcome.Handled;
                     neededAi = outcome.NeededAi;
+                    // Nothing found is handled, so it takes the success colour until the verdict
+                    // reads the outcome itself.
                     return CommandColour.Verdict(outcome.Recognized, outcome.Handled);
                 });
 

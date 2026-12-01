@@ -70,6 +70,22 @@ public sealed class SessionScriptEndToEndTests
     }
 
     [TestMethod]
+    public void A_run_carries_on_past_a_line_that_found_nothing_and_the_save_keeps_it()
+    {
+        File.WriteAllText(Book, "namespace S { public class Book { } }");
+        File.WriteAllText(Path.Combine(_root, "look.cgs"),
+            "list methods of Book\nadd property Pages int to Book\n");
+
+        var output = Session("run look", "save session after");
+
+        StringAssert.Contains(output, "No methods found.");
+        StringAssert.Contains(output, "Ran 2 commands from look.cgs.");
+        StringAssert.Contains(File.ReadAllText(Book), "Pages");
+        CollectionAssert.AreEqual(new[] { "list methods of Book", "add property Pages int to Book" },
+            File.ReadAllLines(Path.Combine(_root, "after.cgs")).Skip(1).ToArray());
+    }
+
+    [TestMethod]
     public void Undo_after_a_run_reverses_all_of_it_and_drops_it_from_the_save()
     {
         File.WriteAllText(Book, "namespace S { public class Book { } }");
