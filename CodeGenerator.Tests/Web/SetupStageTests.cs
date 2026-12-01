@@ -33,6 +33,21 @@ public class SetupStageTests
         Assert.AreEqual("a library system", rendered.Find("textarea").GetAttribute("value"));
     }
 
+    /// <summary>The prompt above the box is a paragraph, not a label, and a placeholder is not a
+    /// name: a screen reader announced the box as "edit text" and nothing else.</summary>
+    [TestMethod]
+    public void The_describe_box_has_a_name_a_screen_reader_can_read()
+    {
+        using var context = new BunitContext();
+
+        var rendered = context.Render<DescribeStage>(p => p
+            .Add(c => c.Session, New())
+            .Add(c => c.Navigation, new StageNavigation())
+            .Add(c => c.OnAdvance, () => { }));
+
+        Assert.AreEqual("Describe the application", rendered.Find("textarea.answer").GetAttribute("aria-label"));
+    }
+
     // Blank is a real answer: `build app from csv orders.csv` with no description is supported.
     [TestMethod]
     public void The_describe_panel_allows_a_blank_description()

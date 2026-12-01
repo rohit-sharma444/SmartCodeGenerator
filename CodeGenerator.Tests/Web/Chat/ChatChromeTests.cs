@@ -201,6 +201,20 @@ public class ChatChromeTests
         }
     }
 
+    /// <summary>Each reply lands in the transcript, not where the focus is: without a live region
+    /// a screen reader user typed a command and heard nothing come back.</summary>
+    [TestMethod]
+    public void The_transcript_announces_new_replies()
+    {
+        using var context = new BunitContext();
+
+        var rendered = context.Render<ChatTranscript>(p => p.Add(c => c.Turns, new List<ChatTurn>()));
+
+        var transcript = rendered.Find(".transcript");
+        Assert.AreEqual("log", transcript.GetAttribute("role"));
+        Assert.AreEqual("polite", transcript.GetAttribute("aria-live"));
+    }
+
     /// <summary>The rail's colour is not readable to everyone, and Declined and Unrecognized draw
     /// the same amber. The word is what separates them.</summary>
     [TestMethod]

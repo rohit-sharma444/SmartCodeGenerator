@@ -16,6 +16,18 @@ namespace CodeGenerator.Tests.Web.Chat;
 [TestClass]
 public class ChatComposerTests
 {
+    /// <summary>A placeholder is not a name, and this one changes ("Connecting…") and goes away
+    /// on the first key.</summary>
+    [TestMethod]
+    public void The_box_has_a_name_a_screen_reader_can_read()
+    {
+        using var context = NewContext();
+
+        var composer = context.Render<ChatComposer>();
+
+        Assert.AreEqual("Command", composer.Find("textarea").GetAttribute("aria-label"));
+    }
+
     [TestMethod]
     public void Enter_sends_when_no_dropdown_is_open()
     {

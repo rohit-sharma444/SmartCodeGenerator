@@ -1,7 +1,7 @@
 @* One card per exchange: what was typed in the head, what came back in the body, tinted and
    labelled by how it turned out. *@
 
-<div class="transcript">
+<div class="transcript" role="log" aria-live="polite" aria-label="Conversation">
     @foreach (var turn in Turns)
     {
         <article class="turn turn-@Class(turn.Verdict)">

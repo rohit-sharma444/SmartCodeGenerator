@@ -81,6 +81,18 @@ public class ValidationPageTests
         StringAssert.Contains(page.Find(".val-props").TextContent, "Age");
     }
 
+    /// <summary>The box had only a placeholder, which is not a name and goes away on the first
+    /// key.</summary>
+    [TestMethod]
+    public void The_rule_box_has_a_name_a_screen_reader_can_read()
+    {
+        using var context = NewContext();
+
+        var page = Open(context, "Employee", _file);
+
+        Assert.AreEqual("Validation rules, one per line", page.Find("textarea.val-box").GetAttribute("aria-label"));
+    }
+
     [TestMethod]
     public void Says_so_when_the_file_is_outside_the_workspace()
     {
