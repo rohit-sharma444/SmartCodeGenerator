@@ -77,11 +77,16 @@
                         case ListBlock list:
                             <div class="block-heading"><span>@list.Heading</span></div>
                             <ul class="block-list">
-                                @foreach (var item in list.Items)
+                                @foreach (var item in ShownItems(list))
                                 {
                                     <li>@item</li>
                                 }
                             </ul>
+                            @if (ListCollapsed(list))
+                            {
+                                <button type="button" class="block-more"
+                                        @onclick="() => Expand(list)">Show all @list.Items.Count items</button>
+                            }
                             break;
 
                         case RelationshipsBlock relationships:
@@ -216,6 +221,13 @@
             : text;
 
     private void Expand(object block) => _expanded.Add(block);
+
+    /// <summary>A list collapses like text does: a long learned-commands list was never cut.</summary>
+    private bool ListCollapsed(ListBlock list)
+        => list.Items.Count > CollapseAfter && !_expanded.Contains(list);
+
+    private IEnumerable<string> ShownItems(ListBlock list)
+        => ListCollapsed(list) ? list.Items.Take(CollapseAfter) : list.Items;
 
     /// <summary>Hands a guess to whoever owns the composer. Nothing is run here.</summary>
     private Task Offer(string command) => OnSuggestion.InvokeAsync(command);

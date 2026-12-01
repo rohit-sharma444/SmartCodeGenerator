@@ -1301,7 +1301,9 @@ body:has(.rel-page) { padding: 0; }
     font: var(--mono);
 }
 
-.block-list li { padding: 0.05rem 0; }
+/* pre-wrap: some items are padded columns (show learning's intent, confidence and counts; a
+   deleted class and its date). HTML would join their spaces into one. */
+.block-list li { padding: 0.05rem 0; white-space: pre-wrap; }
 
 .block-copy,
 .block-more {
