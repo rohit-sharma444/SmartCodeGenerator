@@ -36,11 +36,11 @@ public static class NaturalLanguageCodeEngine
 
             IntentType.ListMethods => HandleListMethods(command, workspaceRoot),
 
-            IntentType.AnalyzeClass => AnalyzeClassCommand.Execute(command, workspaceRoot),
+            IntentType.AnalyzeClass => AnalyzeClassCommand.Execute(command, workspaceRoot).Text,
 
-            IntentType.AnalyzeProject => AnalyzeProjectCommand.Execute(command, workspaceRoot),
+            IntentType.AnalyzeProject => AnalyzeProjectCommand.Execute(command, workspaceRoot).Text,
 
-            IntentType.GenerateDesignDocument => DesignDocumentGenerator.Generate(command, workspaceRoot),
+            IntentType.GenerateDesignDocument => DesignDocumentGenerator.Generate(command, workspaceRoot).Text,
 
             IntentType.FindCircularDependencies => HandleCircularDependencies(workspaceRoot),
 

@@ -7,12 +7,12 @@ namespace CodeGenerationEngine.Core;
 
 public static class DesignDocumentGenerator
 {
-    public static string Generate(ParsedCommand command, string workspace)
+    public static CommandReport Generate(ParsedCommand command, string workspace)
     {
         var projectName = ProjectManager.CurrentProject?.ProjectName;
 
         if (string.IsNullOrWhiteSpace(projectName))
-            return "No project selected.";
+            return CommandReport.Failed("No project selected.");
 
         var projectPath = Directory
             .GetDirectories(workspace)
@@ -22,7 +22,7 @@ public static class DesignDocumentGenerator
                         StringComparison.OrdinalIgnoreCase));
 
         if (projectPath == null)
-            return $"Project '{projectName}' not found.";
+            return CommandReport.Failed($"Project '{projectName}' not found.");
 
         var document =
             BuildDocument(projectName, projectPath);
@@ -31,9 +31,16 @@ public static class DesignDocumentGenerator
             projectPath,
             "DesignDocument.md");
 
-        File.WriteAllText(outputFile, document);
+        try
+        {
+            File.WriteAllText(outputFile, document);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return CommandReport.Failed($"Could not write {outputFile}: {ex.Message}");
+        }
 
-        return $"Design document generated:\n{outputFile}";
+        return CommandReport.Done($"Design document generated:\n{outputFile}");
     }
 
     private static string BuildDocument(

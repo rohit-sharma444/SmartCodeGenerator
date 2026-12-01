@@ -169,22 +169,24 @@ public static class CommandHandlingService
     }
 
     // Shared by GenerateDocumentation and GenerateDesignDocument (identical behavior).
-    private static bool HandleGenerateDocument(CommandExecutionContext ctx)
-    {
-        Console.WriteLine(DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
-        return true;
-    }
+    private static bool HandleGenerateDocument(CommandExecutionContext ctx) =>
+        Print(DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
 
-    private static bool HandleAnalyzeClass(CommandExecutionContext ctx)
-    {
-        Console.WriteLine(AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
-        return true;
-    }
+    private static bool HandleAnalyzeClass(CommandExecutionContext ctx) =>
+        Print(AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
 
-    private static bool HandleAnalyzeProject(CommandExecutionContext ctx)
+    private static bool HandleAnalyzeProject(CommandExecutionContext ctx) =>
+        Print(AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
+
+    // A failure is a failure to the caller too: a batch rolls back on it and learning does not
+    // reinforce the reading that produced it.
+    private static bool Print(CommandReport report)
     {
-        Console.WriteLine(AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
-        return true;
+        if (report.Ok)
+            Console.WriteLine(report.Text);
+        else
+            Output.Warning(report.Text);
+        return report.Ok;
     }
 
     /// <summary>
@@ -1107,8 +1109,8 @@ public static class CommandHandlingService
 
         if (file == null)
         {
-            Console.WriteLine($"Class '{ctx.Command.ClassName}' not found.");
-            return true;
+            Output.Warning($"Class '{ctx.Command.ClassName}' not found.");
+            return false;
         }
 
         // The class's own properties, in its other partial files as well (a property in
@@ -1293,7 +1295,7 @@ public static class CommandHandlingService
             {
                 Output.Warning($"Class '{className}' not found."
                     + CloseNames.Hint(className, EntityExtractor.ClassNames(workspaceRoot)));
-                return true;
+                return false;
             }
 
             Console.WriteLine($"No {heading.ToLowerInvariant()} for '{className}'.");

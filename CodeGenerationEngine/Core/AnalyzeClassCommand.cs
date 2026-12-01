@@ -7,20 +7,20 @@ namespace CodeGenerationEngine.Core;
 
 public static class AnalyzeClassCommand
 {
-    public static string Execute(
+    public static CommandReport Execute(
         ParsedCommand command,
         string workspace)
     {
         if (string.IsNullOrWhiteSpace(command.ClassName))
-            return "Please specify a class name.";
+            return CommandReport.Failed("Please specify a class name.");
 
         // Found the way the edit commands find it: the selected project's class (this searched the
         // whole workspace and took the first file), and a name two files share refused.
         if (!ClassFiles.TryFindToRead(workspace, command.ClassName, out var file, out var ambiguous))
-            return ambiguous;
+            return CommandReport.Failed(ambiguous);
 
         if (file == null)
-            return $"Class '{command.ClassName}' not found.";
+            return CommandReport.Failed($"Class '{command.ClassName}' not found.");
 
         var code = File.ReadAllText(file);
 
@@ -39,9 +39,9 @@ public static class AnalyzeClassCommand
             ?? declarations.FirstOrDefault(d => d.Identifier.Text.Equals(command.ClassName, StringComparison.OrdinalIgnoreCase));
 
         if (classNode == null)
-            return $"{Path.GetFileName(file)} does not declare '{command.ClassName}'.";
+            return CommandReport.Failed($"{Path.GetFileName(file)} does not declare '{command.ClassName}'.");
 
-        return BuildReport(file, classNode, code);
+        return CommandReport.Done(BuildReport(file, classNode, code));
     }
 
     private static string BuildReport(

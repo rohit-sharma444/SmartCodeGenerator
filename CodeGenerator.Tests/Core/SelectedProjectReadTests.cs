@@ -147,7 +147,7 @@ public sealed class SelectedProjectReadTests
     [DataRow("add validation required on Id in Customer")]
     public void With_no_project_selected_two_files_of_the_name_are_refused_and_named(string input)
     {
-        Run(input);
+        Assert.IsFalse(Run(input), LastOutput);
 
         StringAssert.Contains(LastOutput, Path.Combine("Alpha", "Customer.cs"));
         StringAssert.Contains(LastOutput, Path.Combine("Beta", "Customer.cs"));
