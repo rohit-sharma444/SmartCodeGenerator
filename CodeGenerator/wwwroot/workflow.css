@@ -347,11 +347,6 @@ body {
     box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
-/* Narrow: one column, and the diagram returns to the wrapped row it has always been. */
-@media (max-width: 900px) {
-    .workflow { grid-template-columns: minmax(0, 1fr); gap: 0; }
-}
-
 /* A rail down the left. One column, so the eight stages stack and the pipeline reads top to
    bottom - and every box stays visible and clickable however far through the run you are,
    which a wrapped horizontal row could not promise. */
@@ -375,18 +370,6 @@ body {
 
     /* A number in each step's circle, so the rail reads as one to ten. */
     counter-reset: stage;
-}
-
-/* Too narrow for the rail: a wrapped row. */
-@media (max-width: 900px) {
-    .stage-diagram {
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 0.75rem 1.75rem;
-        margin: 0 0 2rem;
-
-        /* A sticky row across the top would cover the panel it belongs to. */
-        position: static;
-    }
 }
 
 /* A row, not a pill. The stadium held a centred title over a centred answer, which cost width
@@ -1796,40 +1779,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 
 .picked { font-style: italic; margin: 0.25rem 0 0; }
 
-/* Phone width. At 390px the theme picker, absolutely placed level with the heading, sat on top of
-   "Build an application", and the ten stage boxes stacked one per row filled the first screen and
-   a half, so the panel being worked on started below all of them.
-
-   Here the picker takes a row of its own under the heading, and the rail becomes a compact map:
-   two columns, titles only, with the open stage across both so its answer and its Continue stay
-   readable. Every box is still there and still clickable, and clicking one opens its stage with
-   its answer; the panel, not the map, is what a phone has room to read. The page gutter drops to
-   16px. */
-@media (max-width: 600px) {
-    body { padding: var(--space-4) 16px; }
-
-    .theme-picker {
-        position: static;
-        grid-column: 1 / -1;
-        justify-content: flex-end;
-        margin: -0.5rem 0 0.75rem;
-    }
-
-    .stage-diagram {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.2rem 0.5rem;
-        margin: 0 0 1.25rem;
-    }
-
-    .stage-node { padding-top: 0.3rem; padding-bottom: 0.3rem; }
-    .stage-node .stage-mark { top: 0.35rem; }
-
-    .stage-node:not(.active) .stage-blurb,
-    .stage-node:not(.active) .stage-answer { display: none; }
-
-    .stage-node.active { grid-column: 1 / -1; }
-}
-
 /* The help icon on each stage box. A sibling of the box button, pinned to the top right, so it is
    one click on any box - including one not reached yet, which can be read about in advance.
    Present on every step, so quiet until the step is pointed at. */
@@ -1904,73 +1853,12 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 .stage-help-list, .stage-help-steps { padding-left: 1.4rem; }
 .stage-help-list li, .stage-help-steps li { margin: 0.3rem 0; line-height: 1.45; }
 
-@media (max-width: 600px) {
-    .workflow > h1 { font-size: 1.4rem; }
-}
-
-/* The tagline's negative top margin takes back the grid gap above it. At 900px and below that gap
-   is 0, so the same margin pulled the tagline up over the heading - at 390px it covered the
-   bottom 18px of "Build an application". A small positive margin there instead. */
-@media (max-width: 900px) {
-    .workflow > .tagline { margin-top: 0.4rem; }
-}
-
 /* Every check box and radio button in the page's own accent. */
 .workflow input[type="radio"],
 .workflow input[type="checkbox"] {
     accent-color: var(--accent);
     width: 1rem;
     height: 1rem;
-}
-
-/* The rail as a card of its own, with a line joining the steps - it reads as one journey rather
-   than as a loose column of labels. Wide screens only: narrow, it is a wrapped row again. */
-@media (min-width: 901px) {
-    .workflow {
-        grid-template-columns: 236px minmax(0, 1fr);
-        gap: 2rem;
-    }
-
-    .stage-diagram {
-        gap: 2px;
-        padding: var(--space-2);
-        border: 1px solid var(--line-soft);
-        border-radius: var(--radius);
-        background: var(--surface);
-        box-shadow: var(--lift-flat);
-    }
-
-    .stage-node {
-        padding: 0.55rem 1.9rem 0.55rem 2.25rem;
-        border-radius: 8px;
-    }
-
-    .stage-node .stage-help { top: 0.6rem; }
-
-    .stage-mark {
-        z-index: 1;
-        left: 0.55rem;
-        top: 0.55rem;
-        width: 20px;
-        height: 20px;
-        background: var(--surface);
-        font-size: 0.7em;
-        font-weight: 700;
-    }
-
-    /* The line from this step's mark down to the next one's. */
-    .stage-node:not(:last-child)::after {
-        content: "";
-        position: absolute;
-        left: calc(0.55rem + 9px);
-        top: calc(0.55rem + 20px);
-        bottom: calc(-0.55rem - 2px);
-        width: 2px;
-        border-radius: 1px;
-        background: var(--line);
-    }
-
-    .stage-node.done:not(:last-child)::after { background: var(--done); opacity: 0.55; }
 }
 
 /* A one-of-several choice as a grid of tiles, the chosen one filled - easier to scan and to hit
@@ -2107,12 +1995,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 .panel > .fields > label:not(.choice),
 .panel > .file > label { margin: 0.8rem 0; color: var(--muted); font-weight: 500; }
 
-@media (max-width: 600px) {
-    .workflow > .tagline { padding-left: 0; }
-    .panel { padding: 1.5rem 1rem; }
-    .choices { grid-template-columns: minmax(0, 1fr); }
-}
-
 /* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
    markup - and every test that finds the h1 - stays as it is. The heading and the tagline take
    rows one and two explicitly; the rail and the panel then fall into row three. */
@@ -2180,25 +2062,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 /* The closing view sits under the banner, not in its row. */
 .workflow:not(.stage-help-page) > .finished { grid-row: 3; }
 
-@media (max-width: 900px) {
-    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 1.5rem; }
-    .workflow:not(.stage-help-page)::before { margin-bottom: 1.5rem; }
-}
-
-@media (max-width: 600px) {
-    .workflow:not(.stage-help-page) > h1 { padding: 1.25rem 1.25rem 0; font-size: 1.4rem; }
-    .workflow:not(.stage-help-page) > .tagline { padding: 0 1.25rem 1.25rem; margin-bottom: 1rem; }
-    .workflow:not(.stage-help-page)::before { margin-bottom: 1rem; }
-
-    /* The drop-down leaves the banner on a phone: there is no room beside the title. */
-    .workflow:not(.stage-help-page) > .theme-picker {
-        grid-row: 3;
-        color: var(--muted);
-    }
-
-    .workflow:not(.stage-help-page) > .theme-picker .theme-choice { border-color: var(--line); }
-}
-
 /* The Review cards' details. The class-wide rules were a bulleted list, and every offered rule
    wrapped under its own check box: `.fields label` is display: block and outranks the
    .proposal-row rule. */
@@ -2253,12 +2116,112 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
     outline-color: var(--banner-ink);
 }
 
-@media (max-width: 600px) {
-    /* The theme drop-down on a phone: inside the banner, under the tagline, rather than floating
-       on its own between the banner and the rail. The banner grows a row to hold it. */
-    .workflow:not(.stage-help-page)::before { grid-row: 1 / span 3; }
+/* Responsive. Every rule below is an override of one above for a range of widths, kept here
+   rather than beside its base rule so each breakpoint is stated once. Wide first, then narrow,
+   then phone: a phone is also narrow, so its rules come last and win. */
 
-    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 0; padding-bottom: 0.75rem; }
+
+/* The rail as a card of its own, with a line joining the steps - it reads as one journey rather
+   than as a loose column of labels. Wide screens only: narrow, it is a wrapped row again. */
+@media (min-width: 901px) {
+    .workflow {
+        grid-template-columns: 236px minmax(0, 1fr);
+        gap: 2rem;
+    }
+
+    .stage-diagram {
+        gap: 2px;
+        padding: var(--space-2);
+        border: 1px solid var(--line-soft);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--lift-flat);
+    }
+
+    .stage-node {
+        padding: 0.55rem 1.9rem 0.55rem 2.25rem;
+        border-radius: 8px;
+    }
+
+    .stage-node .stage-help { top: 0.6rem; }
+
+    .stage-mark {
+        z-index: 1;
+        left: 0.55rem;
+        top: 0.55rem;
+        width: 20px;
+        height: 20px;
+        background: var(--surface);
+        font-size: 0.7em;
+        font-weight: 700;
+    }
+
+    /* The line from this step's mark down to the next one's. */
+    .stage-node:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: calc(0.55rem + 9px);
+        top: calc(0.55rem + 20px);
+        bottom: calc(-0.55rem - 2px);
+        width: 2px;
+        border-radius: 1px;
+        background: var(--line);
+    }
+
+    .stage-node.done:not(:last-child)::after { background: var(--done); opacity: 0.55; }
+}
+
+/* Narrow: one column, and the diagram returns to the wrapped row it has always been. */
+@media (max-width: 900px) {
+    .workflow { grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+    .stage-diagram {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem 1.75rem;
+        margin: 0 0 2rem;
+
+        /* A sticky row across the top would cover the panel it belongs to. */
+        position: static;
+    }
+
+    /* The tagline's negative top margin takes back the grid gap above it. At 900px and below
+       that gap is 0, so the same margin pulled the tagline up over the heading - at 390px it
+       covered the bottom 18px of "Build an application". A small positive margin there
+       instead. */
+    .workflow > .tagline { margin-top: 0.4rem; }
+
+    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 1.5rem; }
+    .workflow:not(.stage-help-page)::before { margin-bottom: 1.5rem; }
+}
+
+/* Phone width. At 390px the theme picker, absolutely placed level with the heading, sat on top of
+   "Build an application", and the ten stage boxes stacked one per row filled the first screen and
+   a half, so the panel being worked on started below all of them.
+
+   Here the picker takes a row of its own under the heading, and the rail becomes a compact map:
+   two columns, titles only, with the open stage across both so its answer and its Continue stay
+   readable. Every box is still there and still clickable, and clicking one opens its stage with
+   its answer; the panel, not the map, is what a phone has room to read. The page gutter drops to
+   16px. */
+@media (max-width: 600px) {
+    body { padding: var(--space-4) 16px; }
+
+    .workflow > h1 { font-size: 1.4rem; }
+    .workflow > .tagline { padding-left: 0; }
+
+    .theme-picker {
+        position: static;
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+        margin: -0.5rem 0 0.75rem;
+    }
+
+    /* The banner on a phone. The theme drop-down sits inside it, under the tagline, rather than
+       beside the title (there is no room) or floating on its own between the banner and the
+       rail. The banner grows a row to hold it. */
+    .workflow:not(.stage-help-page)::before { grid-row: 1 / span 3; margin-bottom: 1rem; }
+    .workflow:not(.stage-help-page) > h1 { padding: 1.25rem 1.25rem 0; font-size: 1.4rem; }
+    .workflow:not(.stage-help-page) > .tagline { padding: 0 1.25rem 0.75rem; margin-bottom: 0; }
 
     .workflow:not(.stage-help-page) > .theme-picker {
         grid-row: 3;
@@ -2274,6 +2237,23 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
     }
 
     .workflow:not(.stage-help-page) > .finished { grid-row: 4; }
+
+    .stage-diagram {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.2rem 0.5rem;
+        margin: 0 0 1.25rem;
+    }
+
+    .stage-node { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+    .stage-node .stage-mark { top: 0.35rem; }
+
+    .stage-node:not(.active) .stage-blurb,
+    .stage-node:not(.active) .stage-answer { display: none; }
+
+    .stage-node.active { grid-column: 1 / -1; }
+
+    .panel { padding: 1.5rem 1rem; }
+    .choices { grid-template-columns: minmax(0, 1fr); }
 
     .workflow.stage-help-page { margin: 0 auto; padding: 1.5rem 1rem; }
 }
