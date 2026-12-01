@@ -1,6 +1,6 @@
 # One command registry — design
 
-Approved 2026-12-01. Status: in progress.
+Approved 2026-12-01. Status: Done (R1-R7).
 
 ## Problem
 
@@ -23,7 +23,8 @@ when a new command is missed.
 
 `CodeGenerationEngine/Commands/CommandDefinition` (one per intent):
 
-- `Intent`; `Run` (`Func<CommandExecutionContext, CommandResult>`, with a bool adapter during migration);
+- `Intent`; `Run` (`Func<CommandExecutionContext, CommandOutcome>`: the handler gives its outcome; its output
+  goes to the active collector through `Output.*`, so `CommandHandlingService.Run` makes the `CommandResult`);
 - `LiteralPhrases`; `VerbTargets(Verbs, Targets, Priority)` (+ AI-only marker); `Keywords`;
 - `Help` (`IReadOnlyList<CommandInfo>`, so 1→n stays possible); `Preview` (`Func<ParsedCommand,string>?`);
 - flags: `TargetsClass`, `VerbatimExtraction`, `RecognisedByGuard`, `Hidden`.
@@ -66,4 +67,4 @@ must stay identical through R2–R5 (a changed corpus hash rebuilds the AI index
 | R4 | `ActionFormatter`, `CorpusHarvester` read the registry; gate test on definitions; startup validation | beside command-results |
 | R5 | Ordered `CommandGuards`; computed `GuardedIntents`; order tests for ambiguous phrases | beside command-results |
 | R6 | Handlers into group files; `Run` returns `CommandResult`; handler table from registry | after command-results step 5 |
-| R7 | Remove the bool adapter and `Execute(bool)` | after command-results step 6 |
+| R7 | Remove the bool adapter and `Execute(bool)`; handlers return `CommandOutcome` | after command-results step 6 |
