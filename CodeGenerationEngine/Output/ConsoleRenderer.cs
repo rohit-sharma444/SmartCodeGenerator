@@ -22,20 +22,37 @@ public static class ConsoleRenderer
     /// <summary>The rule <c>list classes</c> prints under its heading.</summary>
     internal const string ListRule = "--------------------------------";
 
-    public static void Render(IEnumerable<OutputBlock> blocks)
+    public static void Render(IEnumerable<OutputBlock> blocks) => Render(blocks, OutputRole.Plain);
+
+    /// <summary>
+    /// Writes <paramref name="blocks"/> with everything that has no role of its own in
+    /// <paramref name="plainRole"/>.
+    /// </summary>
+    /// <remarks>
+    /// How the CLI colours a command by its verdict: a warning, error, success or detail line keeps
+    /// its own colour, and plain lines and the code, table, list and text blocks take the verdict's.
+    /// With <see cref="OutputRole.Plain"/> this is <see cref="Render(IEnumerable{OutputBlock})"/>.
+    /// </remarks>
+    public static void Render(IEnumerable<OutputBlock> blocks, OutputRole plainRole)
     {
         ArgumentNullException.ThrowIfNull(blocks);
 
         foreach (var block in blocks)
-            Render(block);
+            Render(block, plainRole);
     }
 
-    public static void Render(OutputBlock block)
+    public static void Render(OutputBlock block) => Render(block, OutputRole.Plain);
+
+    /// <summary>As <see cref="Render(IEnumerable{OutputBlock}, OutputRole)"/>, for one block.</summary>
+    public static void Render(OutputBlock block, OutputRole plainRole)
     {
+        void Plain(string text) => Output.WriteToConsole(text, plainRole, newLine: true);
+
         switch (block)
         {
             case MessageBlock message:
-                Output.WriteToConsole(message.Text, message.Role, newLine: true);
+                Output.WriteToConsole(
+                    message.Text, message.Role == OutputRole.Plain ? plainRole : message.Role, newLine: true);
                 return;
 
             case TextBlock text:
@@ -71,6 +88,4 @@ public static class ConsoleRenderer
                 return;
         }
     }
-
-    private static void Plain(string text) => Output.WriteToConsole(text, OutputRole.Plain, newLine: true);
 }
