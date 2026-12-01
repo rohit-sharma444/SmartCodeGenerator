@@ -161,6 +161,30 @@ public class OutputBlocksTests
     }
 
     [TestMethod]
+    public void Next_lines_in_one_role_are_one_box()
+    {
+        // An error and its "Set CG_VERBOSE=1" hint were two separate red boxes.
+        var blocks = OutputBlocks.From("x",
+        [
+            new MessageBlock(OutputRole.Error, "It broke."),
+            new MessageBlock(OutputRole.Error, "  Set CG_VERBOSE=1 for the details."),
+            new MessageBlock(OutputRole.Detail, "a"),
+            Plain("between"),
+            new MessageBlock(OutputRole.Detail, "b"),
+        ]);
+
+        CollectionAssert.AreEqual(
+            new OutputBlock[]
+            {
+                new MessageBlock(OutputRole.Error, "It broke." + Environment.NewLine + "  Set CG_VERBOSE=1 for the details."),
+                new MessageBlock(OutputRole.Detail, "a"),
+                new TextBlock("between"),
+                new MessageBlock(OutputRole.Detail, "b"),
+            },
+            blocks.ToArray());
+    }
+
+    [TestMethod]
     public void Plain_text_keeps_the_line_breaks_the_console_wrote()
     {
         var blocks = OutputBlocks.From("help", [Plain("one"), Plain("two")]);

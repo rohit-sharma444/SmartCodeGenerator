@@ -65,6 +65,15 @@ public static class OutputBlocks
                 case MessageBlock message when string.IsNullOrWhiteSpace(message.Text):
                     break;
 
+                // Next lines in the same role are one box: an error and its "Set CG_VERBOSE=1"
+                // hint, or a run of detail lines, were a stack of separate bordered boxes.
+                case MessageBlock message when plain.Count == 0
+                                               && blocks.Count > 0
+                                               && blocks[^1] is MessageBlock last
+                                               && last.Role == message.Role:
+                    blocks[^1] = last with { Text = last.Text + Environment.NewLine + message.Text };
+                    break;
+
                 default:
                     Flush();
                     blocks.Add(block);

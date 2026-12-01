@@ -67,6 +67,10 @@ About 36 test files assert on captured console text.
    Step 2 already gives the CLI its amber verdict (`CommandColour.Verdict(recognized, outcome)`).
 5. Handlers build `CodeBlock`/`TableBlock`/`ListBlock` directly, in groups (show/list/analyze first,
    then class edits, then members and validation); their tests move from `Console.SetOut` to the result.
+   Handlers must add their blocks to the active collector (`CommandOutput.Current`, which the CLI and
+   the chat open around each command) - the chat builds turns from that collector, not from
+   `PipelineOutcome.Result.Blocks`. `ConsoleRenderer` must print each new block exactly as the plain
+   lines it replaces (console layouts are unchanged - decision 2).
 6. Delete `OutputCapture`, `OutputBlocks.Parse` and the CLI console swap.
 
 The vscode-extension reads only the `CodeGenerator >>` prompt and question endings from stdout; prompts
