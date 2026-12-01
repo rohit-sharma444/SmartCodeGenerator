@@ -1,4 +1,4 @@
-# CommandFront.Parse: phrase, then the fields it fills (73 phrases)
+# CommandFront.Parse: phrase, then the fields it fills (75 phrases)
 help
     Intent=Help
 show validation
@@ -37,6 +37,10 @@ create struct Point : IShape
     Intent=CreateClass | Class=Point | Kind=Struct | Interfaces=IShape
 create static struct P
     Intent=CreateClass | Class=P | Kind=Struct | Modifier=Static | KindError=A struct cannot be static.
+create record struct P with properties X int and Y int
+    Intent=CreateClass | Class=P | Kind=RecordStruct | Properties=X:int,Y:int
+create record class P
+    Intent=CreateClass | Class=P | Kind=Record
 create class Kart : Shape and add property Size int
     Intent=CreateClass | Class=Kart | Base=Shape | Properties=Size:int
 create class Sled and add method Slide

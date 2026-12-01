@@ -46,6 +46,8 @@ public sealed class CommandGuardOrderSnapshotTests
         "create record Point with properties X int and Y int",
         "create struct Point : IShape",
         "create static struct P",
+        "create record struct P with properties X int and Y int",
+        "create record class P",
         "create class Kart : Shape and add property Size int",
         "create class Sled and add method Slide",
         "create class employee",

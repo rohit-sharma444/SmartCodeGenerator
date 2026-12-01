@@ -79,6 +79,12 @@ public sealed class TypeKindCreateTests
         new[] { "public static class Helpers", "public static int Count", "public static string Format()" })]
     [DataRow("create sealed class Token", "Token.cs", new[] { "public sealed class Token" })]
     [DataRow("create sealed record Money", "Money.cs", new[] { "public sealed record Money" })]
+    [DataRow("create record struct P", "P.cs", new[] { "public record struct P" })]
+    [DataRow("create a record struct P with properties X int and Y int and Label string", "P.cs",
+        new[] { "public record struct P", "public int X { get; init; }", "public string Label { get; init; }" })]
+    [DataRow("create record class Money with properties Amount decimal", "Money.cs",
+        new[] { "public record Money", "public decimal Amount { get; init; }" })]
+    [DataRow("create record struct S implements IShape", "S.cs", new[] { "public record struct S : IShape" })]
     [DataRow("create record money with properties Amount decimal and methods Total returns decimal", "Money.cs",
         new[] { "public record Money", "Amount", "Total()" })]
     public void Each_kind_is_written_and_the_project_compiles(string sentence, string file, string[] expected)
@@ -220,6 +226,10 @@ public sealed class TypeKindCreateTests
     [DataRow("create static class Helpers implements IShape", "A static class cannot implement an interface", "Helpers.cs")]
     [DataRow("create static class Helpers inherits Shape", "A static class cannot inherit", "Helpers.cs")]
     [DataRow("create static struct P", "A struct cannot be static.", "P.cs")]
+    [DataRow("create static record struct P", "A record struct cannot be static.", "P.cs")]
+    [DataRow("create abstract record struct P", "A record struct cannot be abstract.", "P.cs")]
+    [DataRow("create record struct P inherits Shape", "A record struct cannot inherit from a class; use implements for an interface.", "P.cs")]
+    [DataRow("create record struct P with properties X int default 1", "add constructor to P", "P.cs")]
     [DataRow("create record R inherits Shape", "A record can inherit only from another record; 'Shape' is a class.", "R.cs")]
     public void What_C_forbids_is_refused_and_nothing_is_written(string sentence, string expected, string file)
     {

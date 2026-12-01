@@ -44,6 +44,10 @@ public sealed class TypeKindParseTests
     [DataRow("create struct Entity", "Entity", DeclaredKind.Struct, TypeModifier.None)]
     [DataRow("create class Record", "Record", DeclaredKind.Class, TypeModifier.None)]
     [DataRow("create class Struct", "Struct", DeclaredKind.Class, TypeModifier.None)]
+    [DataRow("create record struct P", "P", DeclaredKind.RecordStruct, TypeModifier.None)]
+    [DataRow("create a record struct P with properties X int and Y int", "P", DeclaredKind.RecordStruct, TypeModifier.None)]
+    [DataRow("create record class P", "P", DeclaredKind.Record, TypeModifier.None)]
+    [DataRow("create sealed record class P", "P", DeclaredKind.Record, TypeModifier.Sealed)]
     public void Kind_and_modifier_are_read(string sentence, string name, DeclaredKind kind, TypeModifier modifier)
     {
         var cmd = CommandFront.Parse(sentence, _workspace);
@@ -86,6 +90,9 @@ public sealed class TypeKindParseTests
     [DataRow("create static record R", "A record cannot be static.")]
     [DataRow("create abstract struct P", "A struct cannot be abstract.")]
     [DataRow("create sealed struct P", "A struct cannot be sealed.")]
+    [DataRow("create abstract record struct P", "A record struct cannot be abstract.")]
+    [DataRow("create sealed record struct P", "A record struct cannot be sealed.")]
+    [DataRow("create static record struct P", "A record struct cannot be static.")]
     public void Impossible_pairs_are_refused_with_the_rule(string sentence, string rule)
     {
         var cmd = CommandFront.Parse(sentence, _workspace);
@@ -93,6 +100,17 @@ public sealed class TypeKindParseTests
         Assert.AreEqual(IntentType.CreateClass, cmd.Intent);
         Assert.IsTrue(cmd.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var error));
         StringAssert.Contains(error, rule);
+    }
+
+    [TestMethod]
+    public void Record_struct_keeps_its_properties_and_reads_interfaces_after_a_colon()
+    {
+        var cmd = CommandFront.Parse("create record struct P : IShape with properties X int and Y int", _workspace);
+
+        Assert.AreEqual(DeclaredKind.RecordStruct, cmd.Kind);
+        CollectionAssert.AreEqual(new[] { "X", "Y" }, cmd.Properties.Select(p => p.Name).ToArray());
+        Assert.IsTrue(string.IsNullOrEmpty(cmd.BaseClass), cmd.BaseClass);
+        CollectionAssert.AreEqual(new[] { "IShape" }, cmd.Interfaces);
     }
 
     [TestMethod]
@@ -137,6 +155,7 @@ public sealed class TypeKindParseTests
     [TestMethod]
     [DataRow("record")]
     [DataRow("struct")]
+    [DataRow("record struct")]
     [DataRow("abstract class")]
     [DataRow("static class")]
     [DataRow("sealed class")]

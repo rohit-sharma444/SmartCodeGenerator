@@ -139,7 +139,7 @@ public static partial class CommandFront
             if (plain.Intent == IntentType.CreateClass)
             {
                 // A struct has no base: after `:` every name is an interface (C# says the same).
-                if (kindMatch.Groups["kind"].Value.Equals("struct", StringComparison.OrdinalIgnoreCase)
+                if (kindMatch.Groups["kind"].Value.EndsWith("struct", StringComparison.OrdinalIgnoreCase)
                     && plain.BaseClass is { Length: > 0 }
                     && Regex.IsMatch(kindMatch.Groups["rest"].Value, @"^[A-Za-z_]\w*\s*:"))
                 {

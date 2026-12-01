@@ -38,8 +38,8 @@
 013 [Class] create class <class name> with properties
     description: Creates a new class with the specified properties. After them you can add 'and methods <list>', 'inherits <base>' and 'implements <interfaces>'. Refuses a name that already exists. A property can have 'default <value>' or '= <value>', and the modifiers readonly, private, static and required (the C# keyword) after its type, as in 'Id int readonly, Tax decimal = 0'.
     example: create class Employee with properties EmpCode int, Name string
-014 [Class] create record|struct|abstract class|static class|sealed class <name>
-    description: Creates a record, a struct, or an abstract, static or sealed class. Every create class form works after the kind word ('with properties', 'and methods', 'inherits', 'implements'). A record's properties are init-only; a static class's members are static; an abstract class's listed methods are abstract, and a class that inherits it gets an override of each abstract member. Also 'sealed record' and 'abstract record'. Refuses what C# forbids, such as a static struct.
+014 [Class] create record|struct|record struct|abstract class|static class|sealed class <name>
+    description: Creates a record, a struct, a record struct, or an abstract, static or sealed class. Every create class form works after the kind word ('with properties', 'and methods', 'inherits', 'implements'). A record's properties are init-only; a static class's members are static; an abstract class's listed methods are abstract, and a class that inherits it gets an override of each abstract member. Also 'sealed record' and 'abstract record'; 'record class' is a record. A record struct's properties are init-only too, as in 'create record struct Point with properties X int and Y int'. Refuses what C# forbids, such as a static struct or a sealed record struct.
     example: create record Money with properties Amount decimal and Code string
 015 [Class] create enum <name> with values <value>, ...
     description: Creates a new enum with the values you list, split on commas and 'and'. Refuses a repeated value, a keyword, and a name that already exists.

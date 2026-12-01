@@ -84,12 +84,7 @@ internal static class HandlerHelpers
                 name = "__NewTypeProbe";
             var kind = ctx.Command.Intent == IntentType.CreateInterface
                 ? "interface"
-                : ctx.Command.Kind switch
-                {
-                    DeclaredKind.Record => "record",
-                    DeclaredKind.Struct => "struct",
-                    _ => "class"
-                };
+                : ctx.Command.Kind.Keyword();
             var probeFile = Path.Combine(target.Directory, name + ".cs");
             var stub = CodeFormatter.Format($"public {kind} {name} {{ }}", ProjectNamespace.For(target.ProjectFile));
             var probeNode = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(stub, path: probeFile).GetRoot()
