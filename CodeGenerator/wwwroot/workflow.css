@@ -347,6 +347,73 @@ body {
     box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
+/* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
+   markup - and every test that finds the h1 - stays as it is. The heading and the tagline take
+   rows one and two explicitly; the rail and the panel then fall into row three. */
+.workflow:not(.stage-help-page) {
+    row-gap: 0;
+}
+
+.workflow:not(.stage-help-page)::before {
+    content: "";
+    grid-column: 1 / -1;
+    grid-row: 1 / span 2;
+
+    /* .workflow aligns its items to the start, which would leave this with no height at all. */
+    align-self: stretch;
+    z-index: 0;
+    margin-bottom: 2rem;
+    border: 2px solid var(--banner-rule);
+    border-radius: 16px;
+    background:
+        radial-gradient(520px 220px at 100% 0%, var(--banner-glow), transparent 70%),
+        radial-gradient(380px 200px at 12% 120%, var(--banner-glow), transparent 70%),
+        linear-gradient(120deg, var(--banner-from), var(--banner-to));
+    background-origin: border-box;
+    box-shadow: var(--lift-raised);
+}
+
+.workflow:not(.stage-help-page) > h1 {
+    grid-row: 1;
+    z-index: 1;
+    padding: 1.75rem 2rem 0;
+    color: var(--banner-ink);
+    font-size: 1.9rem;
+}
+
+.workflow:not(.stage-help-page) > h1::before {
+    background: color-mix(in srgb, var(--banner-ink) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--banner-ink) 30%, transparent);
+    box-shadow: none;
+    color: var(--banner-ink);
+}
+
+.workflow:not(.stage-help-page) > .tagline {
+    grid-row: 2;
+    z-index: 1;
+    margin: 0.35rem 0 2rem;
+    padding: 0 2rem 1.9rem 5.05rem;
+    border-bottom: 0;
+    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
+    font-size: 1.02rem;
+}
+
+/* The theme drop-down sits on the banner, in its top right corner. */
+.workflow:not(.stage-help-page) > .theme-picker {
+    z-index: 2;
+    top: 1.85rem;
+    right: 2rem;
+    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
+}
+
+.workflow:not(.stage-help-page) > .theme-picker .theme-choice {
+    border-color: color-mix(in srgb, var(--banner-ink) 35%, transparent);
+    box-shadow: none;
+}
+
+/* The closing view sits under the banner, not in its row. */
+.workflow:not(.stage-help-page) > .finished { grid-row: 3; }
+
 /* A rail down the left. One column, so the eight stages stack and the pipeline reads top to
    bottom - and every box stays visible and clickable however far through the run you are,
    which a wrapped horizontal row could not promise. */
@@ -1994,73 +2061,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 /* Direct children only: the Review cards hold a .fields list of their own. */
 .panel > .fields > label:not(.choice),
 .panel > .file > label { margin: 0.8rem 0; color: var(--muted); font-weight: 500; }
-
-/* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
-   markup - and every test that finds the h1 - stays as it is. The heading and the tagline take
-   rows one and two explicitly; the rail and the panel then fall into row three. */
-.workflow:not(.stage-help-page) {
-    row-gap: 0;
-}
-
-.workflow:not(.stage-help-page)::before {
-    content: "";
-    grid-column: 1 / -1;
-    grid-row: 1 / span 2;
-
-    /* .workflow aligns its items to the start, which would leave this with no height at all. */
-    align-self: stretch;
-    z-index: 0;
-    margin-bottom: 2rem;
-    border: 2px solid var(--banner-rule);
-    border-radius: 16px;
-    background:
-        radial-gradient(520px 220px at 100% 0%, var(--banner-glow), transparent 70%),
-        radial-gradient(380px 200px at 12% 120%, var(--banner-glow), transparent 70%),
-        linear-gradient(120deg, var(--banner-from), var(--banner-to));
-    background-origin: border-box;
-    box-shadow: var(--lift-raised);
-}
-
-.workflow:not(.stage-help-page) > h1 {
-    grid-row: 1;
-    z-index: 1;
-    padding: 1.75rem 2rem 0;
-    color: var(--banner-ink);
-    font-size: 1.9rem;
-}
-
-.workflow:not(.stage-help-page) > h1::before {
-    background: color-mix(in srgb, var(--banner-ink) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--banner-ink) 30%, transparent);
-    box-shadow: none;
-    color: var(--banner-ink);
-}
-
-.workflow:not(.stage-help-page) > .tagline {
-    grid-row: 2;
-    z-index: 1;
-    margin: 0.35rem 0 2rem;
-    padding: 0 2rem 1.9rem 5.05rem;
-    border-bottom: 0;
-    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
-    font-size: 1.02rem;
-}
-
-/* The theme drop-down sits on the banner, in its top right corner. */
-.workflow:not(.stage-help-page) > .theme-picker {
-    z-index: 2;
-    top: 1.85rem;
-    right: 2rem;
-    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
-}
-
-.workflow:not(.stage-help-page) > .theme-picker .theme-choice {
-    border-color: color-mix(in srgb, var(--banner-ink) 35%, transparent);
-    box-shadow: none;
-}
-
-/* The closing view sits under the banner, not in its row. */
-.workflow:not(.stage-help-page) > .finished { grid-row: 3; }
 
 /* The Review cards' details. The class-wide rules were a bulleted list, and every offered rule
    wrapped under its own check box: `.fields label` is display: block and outranks the
