@@ -1,3 +1,4 @@
+using CodeGenerationEngine.Commands;
 using CodeGenerationEngine.Models;
 
 namespace NaturalLanguageBridge;
@@ -10,28 +11,9 @@ namespace NaturalLanguageBridge;
 /// </summary>
 public static class LiteralCommandTable
 {
-    private static readonly Dictionary<string, IntentType> Exact = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["show learning"] = IntentType.ShowLearning,
-        ["list learning"] = IntentType.ShowLearning,
-        ["view learning"] = IntentType.ShowLearning,
-        ["reset learning"] = IntentType.ResetLearning,
-        ["clear learning"] = IntentType.ResetLearning,
-        ["forget learning"] = IntentType.ResetLearning,
-        ["show project"] = IntentType.ShowProject,
-        ["add validation"] = IntentType.AddValidation,
-        ["show validation"] = IntentType.ShowValidation,
-        ["list validation"] = IntentType.ShowValidation,
-        ["view validation"] = IntentType.ShowValidation,
-        ["add business validation"] = IntentType.AddBusinessValidation,
-        ["show business validation"] = IntentType.ShowBusinessValidation,
-        ["list business validation"] = IntentType.ShowBusinessValidation,
-        ["view business validation"] = IntentType.ShowBusinessValidation,
-        ["help"] = IntentType.Help,
-        ["validate project"] = IntentType.ValidateProject,
-        ["check project"] = IntentType.ValidateProject,
-        ["compile project"] = IntentType.ValidateProject,
-    };
+    // Built from CommandRegistry: each definition lists its own LiteralPhrases.
+    private static readonly Dictionary<string, IntentType> Exact =
+        CommandRegistry.LiteralPhrases.ToDictionary(row => row.Phrase, row => row.Intent, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The intents this table can produce. Consumed by the reachable-intent
     /// gate test, which asserts every recognizable intent has a handler.</summary>

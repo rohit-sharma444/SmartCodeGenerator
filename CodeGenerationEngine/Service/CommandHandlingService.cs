@@ -1,4 +1,5 @@
-﻿using CodeGenerationEngine.Core;
+﻿using CodeGenerationEngine.Commands;
+using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Core.Validation;
 using CodeGenerationEngine.Factory;
 using CodeGenerationEngine.Models;
@@ -113,17 +114,7 @@ public static class CommandHandlingService
     /// The intents that act on one class. The parser fills the session's class into every command
     /// that names none, create project included, so the note is kept to these.
     /// </summary>
-    private static readonly HashSet<IntentType> ClassTargetIntents =
-    [
-        IntentType.CreateProperty, IntentType.DeleteProperty, IntentType.RenameProperty,
-        IntentType.ChangePropertyType, IntentType.ListProperties,
-        IntentType.CreateMethod, IntentType.DeleteMethod, IntentType.RenameMethod, IntentType.ListMethods,
-        IntentType.ShowClass, IntentType.AnalyzeClass, IntentType.DeleteClass, IntentType.RenameClass,
-        IntentType.ClassInherit,
-        IntentType.AddValidation, IntentType.ShowValidation, IntentType.RemoveValidation,
-        IntentType.AddBusinessValidation, IntentType.ShowBusinessValidation,
-        IntentType.RemoveBusinessValidation, IntentType.GenerateValidator,
-    ];
+    private static readonly IReadOnlySet<IntentType> ClassTargetIntents = CommandRegistry.ClassTargetIntents;
 
     /// <summary>
     /// Maps each intent to its handler. A dictionary keeps registration flat and

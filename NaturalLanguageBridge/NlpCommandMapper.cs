@@ -1,3 +1,4 @@
+using CodeGenerationEngine.Commands;
 using CodeGenerationEngine.Models;
 using NaturalLanguageEngine.Models.Semantics;
 
@@ -17,8 +18,8 @@ public static class NlpCommandMapper
         "my", "your", "our", "their", "some", "any", "new"
     };
 
-    // (verb, target) -> intent. Keys are lowercase. Built to mirror the
-    // Actions x Targets rows of IntentRepository.GetDefaultRules().
+    // (verb, target) -> intent. Keys are lowercase. Built from the same verb lists as
+    // IntentRepository's built-in rules (CommandRegistry.VerbTargetTable).
     //
     // NLE does not reliably tag the first word of an "action target" phrase as
     // an Action entity: verbs it doesn't recognize (display, view, select,
@@ -160,38 +161,12 @@ public static class NlpCommandMapper
         return words.Length == 0 ? null : string.Join(' ', words);
     }
 
+    // Every verb x target pair of every definition's VerbTargets, except AI-only pairs.
     private static Dictionary<(string, string), IntentType> Build()
     {
         var t = new Dictionary<(string, string), IntentType>();
-        void Add(IntentType intent, string[] verbs, string[] targets)
-        {
-            foreach (var v in verbs)
-                foreach (var g in targets)
-                    t[(v, g)] = intent;
-        }
-
-        Add(IntentType.ListProjects, ["list", "show", "display", "view"], ["project", "projects"]);
-        Add(IntentType.UseProject, ["use", "select", "switch", "open", "activate"], ["project"]);
-        Add(IntentType.CurrentProject, ["current", "active", "selected"], ["project"]);
-        Add(IntentType.CreateProject, ["create", "new", "generate"], ["project", "console project", "webapi project", "class library", "worker service", "blazor project", "wpf project"]);
-        Add(IntentType.CreateClass, ["create", "add", "generate"], ["class"]);
-        Add(IntentType.ShowClass, ["show", "view", "display", "open"], ["class"]);
-        Add(IntentType.ListClasses, ["list", "show", "display"], ["classes"]);
-        Add(IntentType.DeleteClass, ["delete", "remove"], ["class"]);
-        Add(IntentType.RestoreClass, ["restore", "recover"], ["class"]);
-        Add(IntentType.RestoreLastClass, ["restore"], ["last class"]);
-        Add(IntentType.ListDeletedClasses, ["list", "show"], ["deleted classes"]);
-        Add(IntentType.RenameClass, ["rename"], ["class"]);
-        Add(IntentType.CreateProperty, ["add", "create"], ["property"]);
-        Add(IntentType.ListProperties, ["list", "show"], ["properties"]);
-        Add(IntentType.DeleteProperty, ["delete", "remove"], ["property"]);
-        Add(IntentType.CreateMethod, ["add", "create", "generate"], ["method"]);
-        Add(IntentType.ListMethods, ["list", "show"], ["methods"]);
-        Add(IntentType.CreateInterface, ["create", "generate"], ["interface"]);
-        Add(IntentType.AnalyzeProject, ["analyze"], ["project"]);
-        Add(IntentType.AnalyzeClass, ["analyze"], ["class"]);
-        Add(IntentType.GenerateDocumentation, ["generate"], ["documentation", "project report"]);
-        Add(IntentType.GenerateDesignDocument, ["generate"], ["design document", "architecture document", "technical document"]);
+        foreach (var (verb, target, intent) in CommandRegistry.VerbTargetTable)
+            t[(verb, target)] = intent;
         return t;
     }
 }
