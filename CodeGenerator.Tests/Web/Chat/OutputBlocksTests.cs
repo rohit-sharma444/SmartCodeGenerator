@@ -1,3 +1,4 @@
+using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Results;
 using CodeGenerator.Web.Chat;
 
@@ -119,5 +120,69 @@ public class OutputBlocksTests
     {
         Assert.IsEmpty(OutputBlocks.Parse("list classes", ""));
         Assert.IsEmpty(OutputBlocks.Parse("list classes", "   \r\n"));
+    }
+
+    // --- From: what a command wrote through Output, as the turn draws it ---------------------
+
+    private static MessageBlock Plain(string text) => new(OutputRole.Plain, text);
+
+    [TestMethod]
+    public void Plain_lines_are_parsed_as_the_console_text_was()
+    {
+        var blocks = OutputBlocks.From("show class Order",
+            [Plain(""), Plain("----- Order -----"), Plain(""), Plain("public class Order\r\n{\r\n}"), Plain("")]);
+
+        Assert.HasCount(1, blocks);
+        var code = (CodeBlock)blocks[0];
+        Assert.AreEqual("Order", code.Heading);
+        StringAssert.StartsWith(code.Code, "public class Order");
+    }
+
+    [TestMethod]
+    public void A_warning_between_plain_lines_is_its_own_block_in_its_place()
+    {
+        var blocks = OutputBlocks.From("add something",
+            [Plain("first"), new MessageBlock(OutputRole.Warning, "careful"), Plain("last")]);
+
+        Assert.HasCount(3, blocks);
+        Assert.AreEqual(new TextBlock("first"), blocks[0]);
+        Assert.AreEqual(new MessageBlock(OutputRole.Warning, "careful"), blocks[1]);
+        Assert.AreEqual(new TextBlock("last"), blocks[2]);
+    }
+
+    [TestMethod]
+    public void Each_coloured_role_is_kept_with_its_role()
+    {
+        var roles = new[] { OutputRole.Success, OutputRole.Error, OutputRole.Warning, OutputRole.Detail };
+
+        var blocks = OutputBlocks.From("x", [.. roles.Select(r => new MessageBlock(r, r.ToString()))]);
+
+        CollectionAssert.AreEqual(roles, blocks.Cast<MessageBlock>().Select(b => b.Role).ToArray());
+    }
+
+    [TestMethod]
+    public void Plain_text_keeps_the_line_breaks_the_console_wrote()
+    {
+        var blocks = OutputBlocks.From("help", [Plain("one"), Plain("two")]);
+
+        Assert.AreEqual(new TextBlock("one" + Environment.NewLine + "two"), blocks.Single());
+    }
+
+    [TestMethod]
+    public void Blank_lines_and_empty_messages_draw_nothing()
+    {
+        Assert.IsEmpty(OutputBlocks.From("x", [Plain(""), new MessageBlock(OutputRole.Warning, " "), Plain("")]));
+        Assert.IsEmpty(OutputBlocks.From("x", []));
+    }
+
+    [TestMethod]
+    public void Blocks_that_are_not_messages_pass_through()
+    {
+        var list = new ListBlock("Classes in Shop", ["Order"]);
+
+        var blocks = OutputBlocks.From("x", [Plain("before"), list]);
+
+        Assert.AreEqual(new TextBlock("before"), blocks[0]);
+        Assert.AreSame(list, blocks[1]);
     }
 }

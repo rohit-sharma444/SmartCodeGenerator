@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Results;
 
 namespace CodeGenerator.Web.Chat;
@@ -35,6 +36,56 @@ public static class OutputBlocks
     /// <summary>`  int Id` — two spaces, a type, one space, a name.</summary>
     private static readonly Regex PropertyLine = new(
         @"^\s{2}(?<type>\S+)\s(?<name>\S+)$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// The blocks a turn draws, from the blocks a command wrote through <see cref="Output"/>.
+    /// </summary>
+    /// <remarks>
+    /// Each run of plain lines is joined back into the text the console would have shown and
+    /// read by <see cref="Parse"/>, because the handlers still print <c>show class</c>,
+    /// <c>list properties</c> and <c>list classes</c> as plain lines; until they write their own
+    /// blocks, that is the only way to find the code, the table and the list. A coloured line
+    /// (a warning, an error, a success, a detail) is never parsed: it stays a
+    /// <see cref="MessageBlock"/> in its place, so the page can draw it in its role's colour -
+    /// which console text could never carry. Anything else the command added passes through.
+    /// </remarks>
+    public static IReadOnlyList<OutputBlock> From(string input, IReadOnlyList<OutputBlock> written)
+    {
+        var blocks = new List<OutputBlock>();
+        var plain = new List<string>();
+
+        foreach (var block in written)
+        {
+            switch (block)
+            {
+                case MessageBlock { Role: OutputRole.Plain } line:
+                    plain.Add(line.Text);
+                    break;
+
+                case MessageBlock message when string.IsNullOrWhiteSpace(message.Text):
+                    break;
+
+                default:
+                    Flush();
+                    blocks.Add(block);
+                    break;
+            }
+        }
+
+        Flush();
+        return blocks;
+
+        // Environment.NewLine, as Console.WriteLine wrote it: text nobody recognises is shown
+        // exactly as it was before.
+        void Flush()
+        {
+            if (plain.Count == 0)
+                return;
+
+            blocks.AddRange(Parse(input, string.Join(Environment.NewLine, plain) + Environment.NewLine));
+            plain.Clear();
+        }
+    }
 
     public static IReadOnlyList<OutputBlock> Parse(string input, string text)
     {

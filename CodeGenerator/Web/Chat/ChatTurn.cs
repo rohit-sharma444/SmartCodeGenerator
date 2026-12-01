@@ -15,6 +15,11 @@ namespace CodeGenerator.Web.Chat;
 /// It draws the same amber as <see cref="Unrecognized"/> and is a separate value anyway, because a
 /// model that calls a decline "unrecognized" is a model that will eventually print that word.
 /// </para>
+/// <para>
+/// <see cref="NothingFound"/> is the command's <c>CommandOutcome.NothingFound</c>: it ran and had
+/// nothing to show (<c>No methods found.</c>). Not a failure - a script carries on past it and
+/// <c>save session</c> keeps the line - and not a success either, so it has its own neutral badge.
+/// </para>
 /// </remarks>
 public enum ChatVerdict
 {
@@ -24,7 +29,9 @@ public enum ChatVerdict
 
     Unrecognized,
 
-    Declined
+    Declined,
+
+    NothingFound
 }
 
 /// <summary>One exchange: what was typed, what it was, what came back, and when.</summary>
