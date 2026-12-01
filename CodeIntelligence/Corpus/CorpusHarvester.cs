@@ -14,17 +14,25 @@ namespace CodeIntelligence.Corpus;
 /// Output is sorted and deduplicated so a reindex is reproducible.</summary>
 public static class CorpusHarvester
 {
-    public static IReadOnlyList<CorpusDocument> Harvest()
+    public static IReadOnlyList<CorpusDocument> Harvest() => Harvest(IntentRepository.GetAll());
+
+    /// <remarks>
+    /// Only intents with a handler: an intents.json written by an older build still holds rules for
+    /// intents nothing runs (CreateService, CreateController...), and the AI offered them as
+    /// commands that only printed "not supported yet". The same test the batch command uses.
+    /// </remarks>
+    internal static IReadOnlyList<CorpusDocument> Harvest(IEnumerable<IntentRule> rules)
     {
         var collected = new List<CorpusDocument>();
 
-        collected.AddRange(FromIntentRules());
+        collected.AddRange(FromIntentRules(rules));
         collected.AddRange(FromLiteralTable());
         collected.AddRange(FromCommandCatalog());
         collected.AddRange(LearnedPhrases.Shipped().Documents);
 
         return collected
-            .Where(d => d.Intent != IntentType.Unknown && d.Text.Length > 0)
+            .Where(d => d.Intent != IntentType.Unknown && d.Text.Length > 0
+                && CodeGenerationEngine.Service.CommandHandlingService.IsSupported(d.Intent))
             // Two documents with the same text but DIFFERENT intents are not
             // duplicates — they are a genuinely ambiguous phrase (e.g. "generate
             // design document" composes from both GenerateDocumentation and
@@ -39,9 +47,9 @@ public static class CorpusHarvester
             .ToList();
     }
 
-    private static IEnumerable<CorpusDocument> FromIntentRules()
+    private static IEnumerable<CorpusDocument> FromIntentRules(IEnumerable<IntentRule> rules)
     {
-        foreach (var rule in IntentRepository.GetAll().Where(r => r.IsEnabled))
+        foreach (var rule in rules.Where(r => r.IsEnabled))
         {
             // Actions alone are too generic to embed ("create" maps to a dozen
             // intents), so only the composed pairs and the keywords are emitted.

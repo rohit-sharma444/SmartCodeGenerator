@@ -8,6 +8,36 @@ namespace CodeIntelligence.Tests;
 
 public sealed class HarvesterTests
 {
+    // The AI must never offer an intent nothing can run: it only prints "not supported yet".
+    [Fact]
+    public void Harvest_holds_only_intents_that_have_a_handler()
+    {
+        IntentRepository.Initialize();
+        var docs = CorpusHarvester.Harvest();
+
+        var unsupported = docs.Select(d => d.Intent).Distinct()
+            .Where(i => !CodeGenerationEngine.Service.CommandHandlingService.IsSupported(i))
+            .ToList();
+        Assert.Empty(unsupported);
+    }
+
+    // A stored intents.json still holds the rules older builds seeded for intents with no handler
+    // (CreateService and friends); the corpus must drop them, not only the defaults lose them.
+    [Fact]
+    public void Harvest_drops_a_stored_rule_for_an_intent_with_no_handler()
+    {
+        Assert.False(CodeGenerationEngine.Service.CommandHandlingService.IsSupported(IntentType.CreateService));
+
+        var docs = CorpusHarvester.Harvest(
+        [
+            new IntentRule { Intent = IntentType.CreateService, Actions = ["zzqqmake"], Targets = ["zzqqservice"] },
+            new IntentRule { Intent = IntentType.ListClasses, Actions = ["zzqqshow"], Targets = ["zzqqtypes"] },
+        ]);
+
+        Assert.DoesNotContain(docs, d => d.Text.Contains("zzqqservice", StringComparison.Ordinal));
+        Assert.Contains(docs, d => d.Text == "zzqqshow zzqqtypes" && d.Intent == IntentType.ListClasses);
+    }
+
     [Fact]
     public void Harvest_produces_documents()
     {

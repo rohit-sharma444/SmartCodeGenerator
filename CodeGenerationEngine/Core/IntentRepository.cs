@@ -455,42 +455,10 @@ public static class IntentRepository
 
         new()
         {
-            Intent = IntentType.CreateService,
-            Priority = 100,
-            Actions = ["create", "generate"],
-            Targets = ["service"]
-        },
-
-        new()
-        {
-            Intent = IntentType.CreateRepository,
-            Priority = 100,
-            Actions = ["create", "generate"],
-            Targets = ["repository"]
-        },
-
-        new()
-        {
             Intent = IntentType.CreateInterface,
             Priority = 100,
             Actions = ["create", "generate"],
             Targets = ["interface"]
-        },
-
-        new()
-        {
-            Intent = IntentType.CreateController,
-            Priority = 100,
-            Actions = ["create", "generate"],
-            Targets = ["controller"]
-        },
-
-        new()
-        {
-            Intent = IntentType.CreateApi,
-            Priority = 100,
-            Actions = ["create", "generate"],
-            Targets = ["api", "endpoint"]
         },
 
         // =====================================================
