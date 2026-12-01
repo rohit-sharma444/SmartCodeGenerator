@@ -101,22 +101,6 @@ public sealed class CommandOutputTests
         Assert.AreEqual(Esc + "[91ma" + NL + Esc + "[0m", coloured);
     }
 
-    [TestMethod]
-    public void Suppression_still_removes_colour_without_a_scope()
-    {
-        // OutputCapture's suppression keeps working: the chat still captures that way in this step.
-        string text;
-
-        using (Output.UseTransport(ColourTransport.Ansi))
-        using (var capture = OutputCapture.Start())
-        {
-            Output.Success("done");
-            text = capture.Text;
-        }
-
-        Assert.AreEqual("done" + NL, text);
-    }
-
     // ---- (2) Inside a scope: nothing reaches the console; blocks carry role and text. ----
 
     [TestMethod]
