@@ -55,6 +55,12 @@ public sealed record CommandDefinition(IntentType Intent)
     /// <summary>A CommandFront guard produces this intent.</summary>
     public bool RecognisedByGuard { get; init; }
 
-    /// <summary>Not shown in help. Not used yet (help moves into definitions in a later step).</summary>
+    /// <summary>
+    /// The help entries for this command, usually one. Some commands have more, such as one per
+    /// form of the command. Each entry has a <see cref="CommandInfo.HelpOrder"/>.
+    /// </summary>
+    public IReadOnlyList<CommandInfo> Help { get; init; } = [];
+
+    /// <summary>Not shown in help: the only kind of definition allowed to have no help entry.</summary>
     public bool Hidden { get; init; }
 }

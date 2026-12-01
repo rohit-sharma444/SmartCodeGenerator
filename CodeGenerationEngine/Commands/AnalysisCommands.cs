@@ -10,12 +10,34 @@ public static class AnalysisCommands
         new(IntentType.AnalyzeProject)
         {
             VerbTargets = new(["analyze"], ["project"], Priority: 90),
+            Help =
+            [
+                new()
+                {
+                    HelpOrder = 660,
+                    Category = "Analysis",
+                    Command = "analyze project",
+                    Description = "Analyzes the current project.",
+                    Example = "analyze project"
+                },
+            ],
         },
         new(IntentType.AnalyzeClass)
         {
             VerbTargets = new(["analyze"], ["class"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
+            Help =
+            [
+                new()
+                {
+                    HelpOrder = 670,
+                    Category = "Analysis",
+                    Command = "analyze class <class name>",
+                    Description = "Analyzes a specific class.",
+                    Example = "analyze class Employee"
+                },
+            ],
         },
     ];
 }
