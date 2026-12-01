@@ -74,7 +74,7 @@ public sealed class IntentFileFormatTests
 
         Assert.IsTrue(rebuilt);
         Assert.AreEqual("zzqq first backup", File.ReadAllText(file + ".bak"));
-        Assert.AreEqual(2, Directory.GetFiles(_folder, "intents.json*.bak").Length,
+        Assert.HasCount(2, Directory.GetFiles(_folder, "intents.json*.bak"),
             "the second untrusted file was not kept beside the first backup");
     }
 
