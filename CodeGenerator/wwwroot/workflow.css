@@ -85,6 +85,15 @@
     --role-document-wash:    #ece9f6; --role-document-ink:    #4b3f8c;
     --role-place-wash:       #e3f0e8; --role-place-ink:       #12603a;
     --role-device-wash:      #eceff4; --role-device-ink:      #40506b;
+
+    /* The banner's colours. On the light themes it is the accent itself, with white type; on the
+       dark ones the accent at full strength would be the brightest thing on the page, so it is a
+       deep blue there and a black field with a yellow rule in high contrast. */
+    --banner-from:  var(--accent-ink);
+    --banner-to:    var(--accent);
+    --banner-ink:   var(--on-accent);
+    --banner-glow:  rgb(255 255 255 / 16%);
+    --banner-rule:  transparent;
 }
 
 /* The themes the page's drop-down offers besides Light, one block each, and each key matching
@@ -132,6 +141,11 @@
     --role-document-wash:    #29253f; --role-document-ink:    #bbb0f2;
     --role-place-wash:       #1a3325; --role-place-ink:       #80d4a6;
     --role-device-wash:      #232c38; --role-device-ink:      #aebbd0;
+
+    --banner-from:  #14243a;
+    --banner-to:    #24476f;
+    --banner-ink:   #eef3f9;
+    --banner-glow:  rgb(120 170 235 / 22%);
 }
 
 /* High contrast: black and white with a yellow accent, every line drawn at full strength and no
@@ -177,6 +191,12 @@
     --role-document-wash:    #000000; --role-document-ink:    #d0c4ff;
     --role-place-wash:       #000000; --role-place-ink:       #66ffb0;
     --role-device-wash:      #000000; --role-device-ink:      #cfe0ff;
+
+    --banner-from:  #000000;
+    --banner-to:    #000000;
+    --banner-ink:   #ffffff;
+    --banner-glow:  transparent;
+    --banner-rule:  #ffd400;
 }
 
 /* Warm: a light theme on cream rather than blue-grey, with a brown accent - softer on the eyes
@@ -223,10 +243,18 @@
     --role-device-wash:      #ece6da; --role-device-ink:      #54493a;
 }
 
+/* The page ground: a faint wash of the accent behind the header, so the page has a top and is
+   not one flat grey field, over a faint dot grid. Fixed, so a long Review panel does not drag
+   it down the page. */
 body {
+    min-height: 100vh;
     margin: 0;
     padding: var(--space-5) var(--space-6);
-    background: var(--paper);
+    background:
+        radial-gradient(1100px 420px at 0% -12%, var(--accent-wash), transparent 70%),
+        radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
+        var(--paper);
+    background-attachment: fixed;
     color: var(--ink);
     font: 15px/1.55 var(--sans);
     -webkit-font-smoothing: antialiased;
@@ -249,15 +277,48 @@ body {
 /* The heading spans both columns, or it would sit in the rail. */
 .workflow > h1 {
     grid-column: 1 / -1;
-    margin: 0 0 0.9rem;
-    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* A product mark before the title: a rounded tile with a code glyph. */
+.workflow > h1::before {
+    content: "</>";
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-ink));
+    box-shadow: var(--lift-raised);
+    color: var(--on-accent);
+    font: 700 0.8rem/1 var(--mono);
+    letter-spacing: -0.04em;
+}
+
+/* A one-line promise under the title, starting under the title text rather than under the
+   mark, so the two read as one block. */
+.workflow > .tagline {
+    grid-column: 1 / -1;
+    margin: -1.1rem 0 var(--space-2);
+    padding-bottom: var(--space-4);
+    padding-left: 3.05rem;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 1rem;
 }
 
 /* Top right, level with the heading, so it takes no row of its own and never moves while the
    stages below it do. */
 .theme-picker {
     position: absolute;
-    top: 0;
+    top: 0.35rem;
     right: 0;
     display: flex;
     align-items: center;
@@ -266,11 +327,13 @@ body {
     font-size: 0.85em;
 }
 
+/* The theme drop-down as a quiet pill. */
 .theme-choice {
-    padding: 0.3rem 0.6rem;
+    padding: 0.35rem 0.8rem;
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     background: var(--surface);
+    box-shadow: var(--lift-flat);
     color: var(--ink);
     font: inherit;
     cursor: pointer;
@@ -278,10 +341,78 @@ body {
 
 .theme-choice:hover { border-color: var(--pending); }
 
-/* Narrow: one column, and the diagram returns to the wrapped row it has always been. */
-@media (max-width: 900px) {
-    .workflow { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.theme-choice:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
 }
+
+/* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
+   markup - and every test that finds the h1 - stays as it is. The heading and the tagline take
+   rows one and two explicitly; the rail and the panel then fall into row three. */
+.workflow:not(.stage-help-page) {
+    row-gap: 0;
+}
+
+.workflow:not(.stage-help-page)::before {
+    content: "";
+    grid-column: 1 / -1;
+    grid-row: 1 / span 2;
+
+    /* .workflow aligns its items to the start, which would leave this with no height at all. */
+    align-self: stretch;
+    z-index: 0;
+    margin-bottom: 2rem;
+    border: 2px solid var(--banner-rule);
+    border-radius: 16px;
+    background:
+        radial-gradient(520px 220px at 100% 0%, var(--banner-glow), transparent 70%),
+        radial-gradient(380px 200px at 12% 120%, var(--banner-glow), transparent 70%),
+        linear-gradient(120deg, var(--banner-from), var(--banner-to));
+    background-origin: border-box;
+    box-shadow: var(--lift-raised);
+}
+
+.workflow:not(.stage-help-page) > h1 {
+    grid-row: 1;
+    z-index: 1;
+    padding: 1.75rem 2rem 0;
+    color: var(--banner-ink);
+    font-size: 1.9rem;
+}
+
+.workflow:not(.stage-help-page) > h1::before {
+    background: color-mix(in srgb, var(--banner-ink) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--banner-ink) 30%, transparent);
+    box-shadow: none;
+    color: var(--banner-ink);
+}
+
+.workflow:not(.stage-help-page) > .tagline {
+    grid-row: 2;
+    z-index: 1;
+    margin: 0.35rem 0 2rem;
+    padding: 0 2rem 1.9rem 5.05rem;
+    border-bottom: 0;
+    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
+    font-size: 1.02rem;
+}
+
+/* The theme drop-down sits on the banner, in its top right corner. */
+.workflow:not(.stage-help-page) > .theme-picker {
+    z-index: 2;
+    top: 1.85rem;
+    right: 2rem;
+    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
+}
+
+.workflow:not(.stage-help-page) > .theme-picker .theme-choice {
+    border-color: color-mix(in srgb, var(--banner-ink) 35%, transparent);
+    box-shadow: none;
+}
+
+/* The closing view sits under the banner, not in its row. */
+.workflow:not(.stage-help-page) > .finished { grid-row: 3; }
 
 /* A rail down the left. One column, so the eight stages stack and the pipeline reads top to
    bottom - and every box stays visible and clickable however far through the run you are,
@@ -303,22 +434,9 @@ body {
        stays reachable without scrolling back up, which is the point of moving it here. */
     position: sticky;
     top: 1.25rem;
-}
 
-/* Too narrow for seven: wrap, and drop the connectors with the row. A connector drawn to the
-   left of the first node of a wrapped row points at nothing — there is no selector for
-   "first in row", so the honest answer is to draw none. */
-@media (max-width: 900px) {
-    .stage-diagram {
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 0.75rem 1.75rem;
-        margin: 0 0 2rem;
-
-        /* A sticky row across the top would cover the panel it belongs to. */
-        position: static;
-    }
-
-    .stage-node + .stage-node::before { display: none; }
+    /* A number in each step's circle, so the rail reads as one to ten. */
+    counter-reset: stage;
 }
 
 /* A row, not a pill. The stadium held a centred title over a centred answer, which cost width
@@ -342,54 +460,45 @@ body {
     background: transparent;
     text-align: left;
     transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+    counter-increment: stage;
 }
+
+.stage-title { display: block; font-weight: 600; }
+.stage-blurb { display: block; font-size: 0.82em; color: var(--pending); }
 
 /* Smaller, to match. The rail is a map of where you are, not a place to read from. */
 .stage-node .stage-title { font-size: 0.86em; font-weight: 600; }
 .stage-node .stage-answer { font-size: 0.76em; }
 
-/* The one box that is allowed to grow: it carries the back arrow and the step forward. */
-.stage-node.active { padding-top: var(--space-2); padding-bottom: var(--space-2); }
-
-/* State by weight rather than by depth. Every box carrying its own shadow made nine of them a
-   column of floating chips; now only the ACTIVE one is a surface, and the rest are text on the
-   page. The mark still says the state for anyone who cannot see the colour. */
+/* State by weight rather than by depth: only the ACTIVE box is a surface, and the rest are text
+   on the page. The mark still says the state for anyone who cannot see the colour. */
 .stage-node.pending .stage-title { font-weight: 500; color: var(--muted); }
 
 .stage-node.done .stage-title { color: var(--ink); }
 
+/* The open step: a soft accent ground with a bar down its left edge. The one box that is
+   allowed to grow: it carries the back arrow and the step forward. */
 .stage-node.active {
-    background: var(--surface);
-    border-color: var(--accent);
-    box-shadow: var(--lift-raised);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-color: transparent;
+    background: var(--accent-wash);
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .stage-node.active .stage-title { color: var(--accent-ink); }
+
+/* A step already answered is plain text with a green tick, not a green box: nine outlined boxes
+   was most of what made the rail look busy. The tick still says the state. */
+.stage-node.done { border-color: transparent; }
 
 .stage-node.failed { background: var(--surface); border-color: var(--failed); }
 
 /* Only where there is something to click. Lifting a pending box invites a click it refuses. */
 .stage-node.done:hover,
-.stage-node.next:hover { background: var(--line-soft); }
+.stage-node.next:hover { background: var(--machine); transform: translateY(-1px); }
 
-/* The connector. On the node rather than between nodes, so it cannot get out of step with the
-   grid's own wrapping; hidden on the last of a row by the grid overflowing invisibly. */
-/* No connector between rows. It was drawn for centred pills, where the eye needed help getting
-   from one shape to the next; rows four pixels apart already read as one list, and a stub
-   hanging off the left of each one only added ink. */
-.stage-node + .stage-node::before { content: none; }
-
-/* Narrow, where the rail is a row again: back to a horizontal stub on the left. */
-@media (max-width: 900px) {
-    .stage-node + .stage-node::before {
-        left: -1.4rem;
-        top: 50%;
-        width: 1rem;
-        height: auto;
-        border-left: 0;
-        border-top: 2px solid var(--line);
-    }
-}
+.stage-node.failed:hover { transform: translateY(-1px); }
 
 /* The whole box is the click target where the box is clickable: a small link inside a card is a
    worse target than the card, and the card is what the user is looking at. */
@@ -420,10 +529,39 @@ body {
     color: var(--faint);
 }
 
-.stage-node.done .stage-mark { background: var(--ok-wash); border-color: var(--done); }
-.stage-node.active .stage-mark { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.stage-node.done .stage-mark { background: var(--ok-wash); border-color: var(--done); color: var(--done); }
+
+/* The open step shows its number (see the counter below), not the glyph the markup writes. */
+.stage-node.active .stage-mark {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-size: 0;
+}
 
 .stage-node.failed .stage-mark { color: var(--failed); border-color: var(--failed); }
+
+/* Not dimmed: an opacity on the whole box took the muted title below 4.5:1 on the page ground.
+   "Not yet" is the muted colour, the lighter weight and a dashed ring round the number instead,
+   so every word on the rail stays readable. */
+.stage-node.pending .stage-mark {
+    border-style: dashed;
+    border-color: var(--faint);
+    color: var(--muted);
+}
+
+/* A number in each step's circle. The marks the markup writes (a tick, a dot, an arrow) stay for
+   done, failed and next steps; the open and pending steps show their number instead. */
+.stage-node.pending .stage-mark::before,
+.stage-node.active .stage-mark::before {
+    content: counter(stage);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* The next step keeps its arrow: it is the click forward. */
+.stage-node.next .stage-mark::before { content: none; }
 
 /* The answer the box holds. Darker than the blurb it replaces: it is what the user came back to
    the diagram to read. */
@@ -462,9 +600,6 @@ body {
     color: var(--active);
 }
 
-.stage-node.done:hover,
-.stage-node.failed:hover { transform: translateY(-1px); }
-
 .stage-node.done:hover .stage-change,
 .stage-node.failed:hover .stage-change,
 .node-open:focus-visible .stage-change { display: block; }
@@ -480,14 +615,14 @@ body {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin-top: 0.15rem;
+    margin-top: 0.4rem;
 }
 
 /* Quiet next to the step forward: going back is available, not encouraged. */
 .stage-back {
-    padding: 0.3rem 0.5rem;
+    padding: 0.4rem 0.6rem;
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--pending);
     font: inherit;
@@ -515,18 +650,20 @@ body {
 
 /* The step forward, inside the box the user is answering. The one loud thing on the page. */
 .stage-continue {
-    padding: 0.3rem 0.7rem;
+    padding: 0.4rem 0.95rem;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--active);
+    box-shadow: var(--lift-flat);
     color: var(--on-accent);
     font: inherit;
     font-size: 0.85em;
     font-weight: 600;
     cursor: pointer;
+    transition: filter 120ms ease, box-shadow 120ms ease;
 }
 
-.stage-continue:hover:not(:disabled) { filter: brightness(1.08); }
+.stage-continue:hover:not(:disabled) { filter: brightness(1.08); box-shadow: var(--lift-raised); }
 
 /* Disabled rather than hidden: what the user is working towards should stay visible. */
 .stage-continue:disabled {
@@ -542,7 +679,50 @@ body {
     color: var(--ink);
 }
 
-.stage-node.next:hover { transform: translateY(-1px); }
+/* After .next: the next box is also pending, and pending's colour wins. */
+.stage-node.pending { color: var(--pending); }
+
+/* The help icon on each stage box. A sibling of the box button, pinned to the top right, so it is
+   one click on any box - including one not reached yet, which can be read about in advance.
+   Present on every step, so quiet until the step is pointed at. */
+.stage-node .stage-help {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 0.7em;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--muted);
+    background: var(--surface);
+    text-decoration: none;
+    opacity: 0.45;
+    transition: opacity 120ms ease;
+}
+
+.stage-node .stage-help:hover,
+.stage-node .stage-help:focus-visible {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    background: var(--accent-wash);
+}
+
+.stage-node:hover .stage-help,
+.stage-node.active .stage-help,
+.stage-node .stage-help:focus-visible { opacity: 1; }
+
+/* The mark is drawn at 16px; a transparent ring round it makes the part that takes the click
+   24px without moving anything. */
+.stage-node .stage-help::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
 
 /* One answer per line. Inline labels run seven application types into a single paragraph, which
    reads as prose rather than as a choice. */
@@ -550,8 +730,6 @@ body {
     display: block;
     margin: 0.3rem 0;
 }
-
-.choices { margin: 0.75rem 0 1.25rem; }
 
 /* The entry-template picker: the same "one radio per option" idiom .choice/.choices already use,
    but each option shows a screenshot rather than only a label — the six templates differ in shape
@@ -659,7 +837,12 @@ body {
 
 .entry-template-zoom-close:hover { border-color: var(--failed); color: var(--failed); }
 
-.actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; }
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+}
 
 .hint { color: var(--pending); font-size: 0.9em; }
 
@@ -692,17 +875,37 @@ body {
     box-sizing: border-box;
     width: 100%;
     max-width: 34rem;
-    margin: 0.15rem 0 0;
-    padding: 0.4rem 0.5rem;
+    margin: 0.3rem 0 0;
+    padding: 0.5rem 0.7rem;
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
+    color: var(--ink);
 
     /* Inherited, or a select renders in the browser's own UI font beside inputs that do not. */
     font: inherit;
+    font-weight: 400;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.panel textarea.answer { resize: vertical; }
+/* The describe box: wide, roomy and sunk, so it invites typing. */
+.panel textarea.answer {
+    max-width: none;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--radius-sm);
+    line-height: 1.5;
+    box-shadow: var(--lift-sunk);
+    resize: vertical;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.panel textarea.answer::placeholder { color: var(--faint); }
+
+.panel textarea.answer:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+}
 
 /* A field the panel refuses, said under the box in the failure colour, with the box itself drawn
    in that colour too. Unstyled, the sentence read as help text in the label's own ink, and nothing
@@ -714,6 +917,7 @@ body {
     margin: 0.3rem 0 0;
     padding: 0.25rem 0.55rem;
     border-left: 3px solid var(--failed);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--failure-wash);
     color: var(--failed);
     font-size: 0.88em;
@@ -728,6 +932,7 @@ body {
     margin: var(--space-2) 0 var(--space-3);
     padding: var(--space-2) var(--space-3);
     border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--accent-wash);
     color: var(--ink);
     font-size: 0.9em;
@@ -736,22 +941,51 @@ body {
 .look-remembered p { margin: 0 0 0.25rem; color: var(--muted); }
 .look-remembered ul { margin: 0 0 var(--space-2); padding-left: 1.1rem; }
 
+/* In the panel buttons' shape (.actions button below); a test holds that rule as the only one,
+   so this one matches it rather than joining it. */
 .look-clear {
-    padding: 0.3rem 0.7rem;
+    padding: 0.5rem 1.1rem;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--ink);
     font: inherit;
+    font-weight: 500;
     cursor: pointer;
+    transition: border-color 120ms ease, box-shadow 120ms ease, filter 120ms ease;
 }
 
-.look-clear:hover { border-color: var(--accent); }
+.look-clear:hover { border-color: var(--accent); box-shadow: var(--lift-flat); }
 
 .panel .answer:has(+ .field-error) {
     border-color: var(--failed);
     box-shadow: 0 0 0 1px var(--failed);
 }
+
+.panel .answer:hover { border-color: var(--faint); }
+
+.panel .answer:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
+/* The browser's grey "Choose File" button, in the shape, weight and hover of the page's
+   secondary buttons. */
+.panel input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.3rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--machine);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.panel input[type="file"]::file-selector-button:hover { border-color: var(--accent); box-shadow: var(--lift-flat); }
 
 /* The run as a line to copy. Monospace and wrapping: a path with spaces in it must be readable
    whole, and a horizontal scrollbar in a sidebar hides the end of the command. */
@@ -777,7 +1011,8 @@ body {
     overflow: auto;
     padding: 0.75rem;
     border: 1px solid var(--line);
-    background: var(--surface);
+    border-radius: var(--radius-sm);
+    background: var(--machine);
     font-family: ui-monospace, Consolas, monospace;
     font-size: 0.82em;
 }
@@ -793,7 +1028,8 @@ body {
     margin: 0.75rem 0;
     padding: 0.75rem;
     border: 1px solid var(--line);
-    background: var(--surface);
+    border-radius: var(--radius-sm);
+    background: var(--machine);
     font-family: ui-monospace, Consolas, monospace;
     font-size: 0.82em;
     white-space: pre-wrap;
@@ -804,21 +1040,11 @@ body {
    space to wrap at, and at 1024 px a long app name ran it past the panel's right edge. */
 .report-line { overflow-wrap: anywhere; }
 
-.stage-node.pending { color: var(--pending); }
-/* Colour only. The ring this used to add lived here, later in the file than the elevation
-   rules, so it silently replaced the active stage's lift - the one box meant to float highest
-   had no shadow at all. The ring is now part of --lift-active instead of competing with it. */
-.stage-node.active  { border-color: var(--active); }
-.stage-node.done    { border-color: var(--done); }
-.stage-node.failed  { border-color: var(--failed); }
-
-.stage-title { display: block; font-weight: 600; }
-.stage-blurb { display: block; font-size: 0.82em; color: var(--pending); }
-
 /* Panel buttons: one loud action per panel at most, everything else quiet. Navigation is not
    here any more — it is in the boxes. The Data stage's connect button sits in the format block
    rather than an actions row, and was left a browser-default grey box; it takes the same quiet
-   look by selector (bUnit finds it as button.connect, so it is never renamed). */
+   look by selector (bUnit finds it as button.connect, so it is never renamed). A test holds this
+   as the only .actions button rule. */
 .actions button,
 .file .connect {
     padding: 0.5rem 1.1rem;
@@ -835,72 +1061,123 @@ body {
 .actions button:hover:not(:disabled),
 .file .connect:hover { border-color: var(--accent); box-shadow: var(--lift-flat); }
 
+.actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.actions button:focus-visible,
+.file .connect:focus-visible,
+.look-clear:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-wash);
+    border-color: var(--accent);
+}
+
 /* Under the connection box it belongs to, not pressed against it. */
 .file .connect { margin: 0.2rem 0 0.4rem; color: var(--ink); }
 
+/* The loud ones. In the overwrite question adding is the safe choice, so it is the loud one. */
 .actions .write,
 .actions .run,
 .actions .finish,
-.actions .start {
-    border-color: var(--active);
-    background: var(--active);
-    color: var(--on-accent);
-    font-weight: 600;
-}
-
-.actions .cancel { color: var(--pending); }
-
-/* The overwrite question. Adding is the safe choice, so it is the loud one; overwriting loses
-   generated sources, so it is marked like Stop rather than filled. */
+.actions .start,
 .actions .overwrite-add {
     border-color: var(--active);
     background: var(--active);
+    box-shadow: var(--lift-flat);
     color: var(--on-accent);
     font-weight: 600;
 }
 
+.actions .write:hover:not(:disabled),
+.actions .run:hover:not(:disabled),
+.actions .finish:hover:not(:disabled),
+.actions .start:hover:not(:disabled),
+.actions .overwrite-add:hover:not(:disabled) { filter: brightness(1.08); box-shadow: var(--lift-raised); }
+
+.actions .cancel { background: transparent; color: var(--muted); }
+
+/* Quiet, not loud: stopping is the useful thing to be able to do, never the thing to be nudged
+   towards. It sits beside the loud Run button and must not compete with it. Overwriting loses
+   generated sources, so it is marked like Stop rather than filled. */
+.actions .stop,
 .actions .overwrite-yes {
     border-color: var(--failed);
     color: var(--failed);
 }
 
-/* Quiet, not loud: stopping is the useful thing to be able to do, never the thing to be nudged
-   towards. It sits beside the loud Run button and must not compete with it. */
-.actions .stop {
-    border-color: var(--failed);
-    color: var(--failed);
-}
-
-/* Capped by default: a stage that asks one question - a handful of radios, one field, one
-   button - filled the whole column anyway, leaving a card that was mostly empty white space
-   beside a small cluster of controls. 640px keeps it close to .panel .answer's own 34rem, so
-   the card reads as sized to what it holds rather than to the grid track it happens to sit in. */
+/* The panel: a soft border all round and the accent as a band along the top (::before), drawn
+   inside the rounded corners rather than as a border that bends round them. No max-width: it runs
+   to the banner's right edge, so the page has one right margin rather than two; the fields
+   inside keep their own 34rem limit. */
 .panel {
-    max-width: 640px;
-    padding: 1.25rem 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    position: relative;
+    padding: 2rem 2.25rem 2.25rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
     background: var(--surface);
 
     /* The 3D is on the PAGE, not only on the rail - the panel is the biggest thing on it. */
     box-shadow: var(--lift-raised);
 }
 
-/* Un-capped where the content is genuinely wide: the class-card grid, the two-column output
-   layout, and the entry-template screenshot grid all want the full column. Matched by the
-   wrapper each already renders rather than a class added to .panel itself, on the same :has()
-   pattern the theme drop-down above uses to reach outside its own scope. */
-.panel:has(.review),
-.panel:has(.output),
-.panel:has(.entry-template-choices) {
-    max-width: none;
+.panel::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    right: -1px;
+    height: 4px;
+    border-radius: 14px 14px 0 0;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--surface)));
 }
 
-/* Progress. A finished step is ticked and quiet; the running one is the loud line, because it is
-   the only thing on the page that is still changing. */
+/* The section takes the keyboard when a step opens - see BuildWorkflow - and the browser drew
+   that as a hard black ring round the whole card. The ring is kept only for keyboard users. */
+.panel:focus { outline: none; }
+
+.panel:focus-visible { box-shadow: var(--lift-raised), 0 0 0 3px var(--accent-wash); }
+
+.panel > h2 {
+    margin: 0 0 var(--space-5);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* The step count over the panel title. */
+.panel-step {
+    margin: 0 0 0.35rem;
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* The content of each step comes in softly. The panel itself stays put - only what the step
+   puts in it moves, and only a little. */
+@keyframes panel-content-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.panel > :not(h2):not(.panel-step) {
+    animation: panel-content-in 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panel > :not(h2):not(.panel-step) { animation: none; }
+}
+
+/* Progress, on a tinted card of its own. A finished step is ticked and quiet; the running one is
+   the loud line, because it is the only thing on the page that is still changing. */
 .progress {
     margin: 0.5rem 0 1rem;
-    padding: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius);
+    background: var(--machine);
     list-style: none;
 }
 
@@ -965,15 +1242,19 @@ body {
     font-size: 0.9em;
 }
 
+/* Notes and questions: a rule down the left, rounded on the right to match the cards they sit
+   in. */
 .notice {
-    padding: 0.6rem 0.9rem;
+    padding: 0.8rem 1rem;
     border-left: 4px solid var(--active);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--notice-wash);
 }
 
 .failure {
-    padding: 0.6rem 0.9rem;
+    padding: 0.8rem 1rem;
     border-left: 4px solid var(--failed);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--failure-wash);
 }
 
@@ -982,9 +1263,10 @@ body {
 /* The same shape as the discard question — one visual language for "answer this first" — but a
    heavier rule, because this one ends the run rather than one answer. */
 .cancel-question {
-    padding: 0.6rem 0.9rem;
+    padding: 0.8rem 1rem;
     margin-bottom: 1rem;
     border-left: 4px solid var(--cancel-rule);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--cancel-wash);
 }
 
@@ -999,9 +1281,10 @@ body {
 }
 
 .discard-question {
-    padding: 0.6rem 0.9rem;
+    padding: 0.8rem 1rem;
     margin-bottom: 1rem;
     border-left: 4px solid var(--discard-rule);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--discard-wash);
 }
 
@@ -1081,14 +1364,14 @@ body {
    2rem rather than 5.5rem the name column comes out at about 100px, which fits the field names the
    generator produces, and three cards still fit across the panel: 260 measured one card per row
    worse (808px of room, and three 260s want 812), which is scrolling on a twenty-class model. */
-.entities { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+.entities { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); }
 
 /* A card with a header and a body, rather than one padded box. The header is the class - its
    name and what kind of thing it is - and the body is its properties, on the tinted ground
    every machine-owned surface in this tool uses. */
 .entity {
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--lift-flat);
     display: flex;
@@ -1102,7 +1385,8 @@ body {
 /* Two rows, not one. The header carries a name, a role, a provenance and two actions, and on a
    240px card those cannot share a line - a screenshot showed the NAME as the thing that gave
    way, rendering "Sale" as "Sal" and "SaleLine" as "Salel". The name is the one item on the card
-   that must never be clipped, so it gets the full width and everything else sits under it. */
+   that must never be clipped, so it gets the full width and everything else sits under it.
+   Tinted, so the name reads as the card's title. */
 .entity header {
     display: flex;
     align-items: center;
@@ -1110,6 +1394,7 @@ body {
     flex-wrap: wrap;
     padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--line-soft);
+    background: linear-gradient(180deg, var(--accent-wash), var(--surface));
 }
 
 .entity header .entity-name { flex: 1 0 100%; }
@@ -1185,6 +1470,10 @@ body {
     cursor: pointer;
     border-radius: 4px;
     padding: 0 3px;
+
+    /* Left of its cell, so the crosses make a column with the button below them rather than
+       drifting out to the card's edge. */
+    justify-self: start;
 }
 
 .fields .unfield:hover { color: var(--failed); background: var(--surface); }
@@ -1216,14 +1505,16 @@ body {
 
 .screen-label { font-size: 0.72em; text-transform: uppercase; color: var(--pending); }
 
-.entity .screen select.role {
-    font: inherit;
-    font-size: 0.78em;
-    padding: 0.05rem 0.2rem;
+/* The screen drop-downs, on the cards and in the Output stage's table, in the shape of the other
+   drop-downs. */
+.entity .screen select.role,
+.screens select.role {
+    padding: 0.3rem 0.5rem;
     border: 1px solid var(--line);
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--ink);
+    font: inherit;
 }
 
 /* A line has no choice to make, so it states its fact in the space the select would occupy and
@@ -1267,20 +1558,15 @@ body {
     gap: 0.4rem;
     align-items: center;
     padding: 1px var(--space-3);
+
+    /* A property name and a C# type are both code, so the row is set in code type, and the
+       controls in it inherit it. This is the distinction the whole page is built on: what the
+       machine owns is monospace on the tinted ground, what the user wrote is proportional on
+       the white. */
+    font-family: var(--mono);
 }
 
 .fields li:hover { background: var(--surface); }
-
-/* A property name and a C# type are both code, so the row is set in code type. This is the
-   distinction the whole page is built on: what the machine owns is monospace on the tinted
-   ground, what the user wrote is proportional on the white. */
-.fields li,
-.fields input.field-name,
-.fields select.field-type { font-family: var(--mono); }
-
-/* Left of its cell, so the crosses make a column with the button below them rather than drifting
-   out to the card's edge. */
-.fields .unfield { justify-self: start; }
 
 .field-type { font-size: 0.8em; color: var(--pending); }
 
@@ -1368,39 +1654,44 @@ body {
 /* A rule the scan found holding in every row, offered unticked. Spans all three tracks of the
    field row it belongs to rather than falling into the first one — the grid places an extra
    child into a new implicit row starting at column 1, and left alone that would clip the
-   evidence text to the width of the name column. */
+   evidence text to the width of the name column. Read as a sentence, so in the reading face
+   rather than in code type, with the check box lined up on the first line. */
 .proposal-row {
     grid-column: 1 / -1;
     display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    padding: 0.1rem 0;
-    font-family: var(--mono);
-    font-size: 0.78em;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0.15rem 0 0.35rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--sans);
+    font-size: 0.8em;
+    line-height: 1.45;
     color: var(--muted);
     cursor: pointer;
 }
+
+.proposal-row:hover { background: var(--surface); }
+
+.proposal-row input { margin-top: 0.15rem; flex: none; }
 
 .proposal-evidence { color: var(--pending); }
 
 /* The same three tracks, so the row that adds a field lines up under the fields it adds to: a name,
    its type, and the control at the end. The third track is fixed rather than `auto` because `auto`
    sizes to its own content — the wider "add field" button shrank the name column and put this row
-   out of step with every row above it, which measurement caught and the eye would have too. */
-/* Below the tinted list rather than in it: adding a field is the user's action, and the ground
+   out of step with every row above it, which measurement caught and the eye would have too.
+   Below the tinted list rather than in it: adding a field is the user's action, and the ground
    changes back to say so. */
-.add-field-row {
-    border-top: 1px solid var(--line-soft);
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface);
-}
-
 .add-field-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 5.25rem 1.5rem;
     gap: 0.4rem;
     align-items: center;
     margin-top: 0.5rem;
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--line-soft);
+    background: var(--surface);
 }
 
 /* Its own row, spanning: a button wide enough to read is wider than a column of crosses, and
@@ -1411,13 +1702,26 @@ body {
     white-space: nowrap;
 }
 
+/* The boxes that add a field, in the shape of every other box on the page. */
 .add-field-row .field-name,
 .add-field-row .field-type {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     font-size: 0.85em;
+}
+
+.add-field-row .field-name:focus,
+.add-field-row .field-type:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
 .suggestions button.promote { margin: 0 0.3rem 0.3rem 0; }
@@ -1429,19 +1733,28 @@ body {
 /* The normalization findings, replacing the plain browser bullet list they used to sit in. One
    row per finding, in the same "row lights up together" idiom as a class's own field rows -
    checkbox, bold fact, muted elaboration - rather than the disclosure-triangle-and-bullet
-   defaults every one of these elements draws with on its own. */
+   defaults every one of these elements draws with on its own. As cards, so each change to the
+   data reads as one decision. */
 .findings {
+    display: grid;
+    gap: var(--space-2);
     list-style: none;
     margin: 0.75rem 0 1.25rem;
     padding: 0;
 }
 
 .findings li {
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--line-soft);
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--lift-flat);
 }
 
-.findings li:last-child { border-bottom: 0; }
+.findings li:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+}
 
 .findings .choice {
     display: flex;
@@ -1479,20 +1792,21 @@ body {
 
 .evidence { font-family: ui-monospace, Consolas, monospace; font-size: 0.82em; }
 
-/* The end of a run, in place of the diagram and the panel. A card like the panel it replaces —
-   the page has not become a different page, it has stopped asking questions. */
-/* Both columns: once the run is over there is no rail, and as a grid child of .workflow the card
-   otherwise lands in the 190px rail column, squeezed into a strip beside empty space. */
+/* The end of a run, in place of the diagram and the panel. A card in the panel's shape — the
+   page has not become a different page, it has stopped asking questions.
+   Both columns: once the run is over there is no rail, and as a grid child of .workflow the card
+   otherwise lands in the rail column, squeezed into a strip beside empty space. */
 .finished {
     grid-column: 1 / -1;
-    padding: 1.25rem 1.5rem;
-    border: 1px solid var(--line);
+    padding: 2rem 2.25rem;
+    border: 1px solid var(--line-soft);
     border-left: 4px solid var(--done);
-    border-radius: 6px;
+    border-radius: 14px;
     background: var(--surface);
+    box-shadow: var(--lift-raised);
 }
 
-.finished h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+.finished h2 { margin: 0 0 0.75rem; font-size: 1.4rem; }
 
 /* The console's lines, kept as lines: several of them are a path or a command to retype, and
    running them together into a paragraph is what would make those unusable. */
@@ -1574,298 +1888,21 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 
 .picked { font-style: italic; margin: 0.25rem 0 0; }
 
-/* Phone width. At 390px the theme picker, absolutely placed level with the heading, sat on top of
-   "Build an application", and the ten stage boxes stacked one per row filled the first screen and
-   a half, so the panel being worked on started below all of them.
-
-   Here the picker takes a row of its own under the heading, and the rail becomes a compact map:
-   two columns, titles only, with the open stage across both so its answer and its Continue stay
-   readable. Every box is still there and still clickable, and clicking one opens its stage with
-   its answer; the panel, not the map, is what a phone has room to read. The page gutter drops to
-   16px. */
-@media (max-width: 600px) {
-    body { padding: var(--space-4) 16px; }
-
-    .theme-picker {
-        position: static;
-        grid-column: 1 / -1;
-        justify-content: flex-end;
-        margin: -0.5rem 0 0.75rem;
-    }
-
-    .workflow > h1 { margin-bottom: 0.5rem; }
-
-    .stage-diagram {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.2rem 0.5rem;
-        margin: 0 0 1.25rem;
-    }
-
-    .stage-node { padding-top: 0.3rem; padding-bottom: 0.3rem; }
-    .stage-node .stage-mark { top: 0.35rem; }
-
-    .stage-node:not(.active) .stage-blurb,
-    .stage-node:not(.active) .stage-answer { display: none; }
-
-    .stage-node.active { grid-column: 1 / -1; }
-
-    .stage-node + .stage-node::before { display: none; }
-}
-
-/* The help icon on each stage box. A sibling of the box button, pinned to the top right, so it is
-   one click on any box - including one not reached yet, which can be read about in advance. */
-.stage-node .stage-help {
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    width: 16px;
-    height: 16px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    font-size: 0.7em;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--muted);
-    background: var(--surface);
-    text-decoration: none;
-}
-
-.stage-node .stage-help:hover,
-.stage-node .stage-help:focus-visible {
-    color: var(--accent-ink);
-    border-color: var(--accent);
-    background: var(--accent-wash);
-}
-
-.workflow.stage-help-page { display: block; max-width: 42rem; }
-.stage-help-page h2 { font-size: 1.05em; margin-top: var(--space-4, 1.25rem); }
-.stage-help-summary { font-size: 1.05em; }
-.stage-help-close { color: var(--muted); margin-top: var(--space-4, 1.25rem); }
-.stage-help-list, .stage-help-steps { padding-left: 1.4rem; }
-.stage-help-list li, .stage-help-steps li { margin: 0.3rem 0; line-height: 1.45; }
-
-/* Home polish: a title with an accent bar, a one-line promise under it, a roomier panel and a
-   text box that invites typing. Colours come from the theme tokens only, so every theme follows. */
-.workflow > h1 {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0;
-    font-size: 1.75rem;
-    letter-spacing: -0.01em;
-}
-
-.workflow > h1::before {
-    content: "";
-    width: 5px;
-    height: 1.6rem;
-    border-radius: 3px;
-    background: linear-gradient(180deg, var(--accent), var(--accent-ink));
-}
-
-.workflow > .tagline {
-    grid-column: 1 / -1;
-    margin: -1.1rem 0 var(--space-2);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--line-soft);
-    color: var(--muted);
-    font-size: 1rem;
-}
-
-.panel {
-    padding: 1.75rem 2rem;
-    border-radius: var(--radius);
-    border-top: 3px solid var(--accent);
-}
-
-.panel > h2 {
-    margin: 0 0 var(--space-4);
-    font-size: 1.3rem;
-    letter-spacing: -0.01em;
-}
-
-.panel textarea.answer {
-    max-width: none;
-    padding: 0.75rem 0.9rem;
-    border-radius: var(--radius-sm);
-    line-height: 1.5;
-    box-shadow: var(--lift-sunk);
-    transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.panel textarea.answer::placeholder { color: var(--faint); }
-
-.panel textarea.answer:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
-@media (max-width: 600px) {
-    .workflow > h1 { font-size: 1.4rem; }
-    .panel { padding: 1.25rem 1rem; }
-}
-
-/* The tagline's negative top margin takes back the grid gap above it. At 900px and below that gap
-   is 0, so the same margin pulled the tagline up over the heading - at 390px it covered the
-   bottom 18px of "Build an application". A small positive margin there instead. */
-@media (max-width: 900px) {
-    .workflow > .tagline { margin-top: 0.4rem; }
-}
-
-/* Page polish, round two. Appended last so it wins on order alone, and kept to theme tokens so
-   every theme follows. Class names are untouched: bUnit asserts many of them. */
-
-/* A faint wash of the accent behind the header, so the page has a top and is not one flat
-   grey field. Fixed, so a long Review panel does not drag it down the page. */
-body {
-    min-height: 100vh;
-    background:
-        radial-gradient(1100px 420px at 0% -12%, var(--accent-wash), transparent 70%),
-        var(--paper);
-    background-attachment: fixed;
-}
-
-/* A product mark in place of the thin accent bar: a rounded tile with a code glyph. */
-.workflow > h1::before {
-    content: "</>";
-    flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-ink));
-    box-shadow: var(--lift-raised);
-    color: var(--on-accent);
-    font: 700 0.8rem/1 var(--mono);
-    letter-spacing: -0.04em;
-}
-
-.workflow > h1 { gap: 0.8rem; font-weight: 700; }
-
-/* Under the title text, not under the mark: the two read as one block. */
-.workflow > .tagline { padding-left: 3.05rem; }
-
-/* The theme drop-down as a quiet pill. */
-.theme-picker { top: 0.35rem; }
-
-.theme-choice {
-    padding: 0.35rem 0.8rem;
-    border-radius: 999px;
-    box-shadow: var(--lift-flat);
-}
-
-.theme-choice:focus-visible {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
-/* Every check box and radio button in the page's own accent. */
-.workflow input[type="radio"],
-.workflow input[type="checkbox"] {
-    accent-color: var(--accent);
-    width: 1rem;
-    height: 1rem;
-}
-
-/* The rail as a card of its own, with a line joining the steps - it reads as one journey rather
-   than as a loose column of labels. Wide screens only: narrow, it is a wrapped row again. */
-@media (min-width: 901px) {
-    .workflow {
-        grid-template-columns: 236px minmax(0, 1fr);
-        gap: 2rem;
-    }
-
-    .stage-diagram {
-        gap: 2px;
-        padding: var(--space-2);
-        border: 1px solid var(--line-soft);
-        border-radius: var(--radius);
-        background: var(--surface);
-        box-shadow: var(--lift-flat);
-    }
-
-    .stage-node {
-        padding: 0.55rem 1.9rem 0.55rem 2.25rem;
-        border-radius: 8px;
-    }
-
-    .stage-node .stage-help { top: 0.6rem; }
-
-    .stage-mark {
-        z-index: 1;
-        left: 0.55rem;
-        top: 0.55rem;
-        width: 20px;
-        height: 20px;
-        background: var(--surface);
-        font-size: 0.7em;
-        font-weight: 700;
-    }
-
-    /* The line from this step's mark down to the next one's. */
-    .stage-node:not(:last-child)::after {
-        content: "";
-        position: absolute;
-        left: calc(0.55rem + 9px);
-        top: calc(0.55rem + 20px);
-        bottom: calc(-0.55rem - 2px);
-        width: 2px;
-        border-radius: 1px;
-        background: var(--line);
-    }
-
-    .stage-node.done:not(:last-child)::after { background: var(--done); opacity: 0.55; }
-}
-
-/* A step already answered is plain text with a green tick, not a green box: nine outlined boxes
-   was most of what made the rail look busy. The tick still says the state. */
-.stage-node.done { border-color: transparent; }
-
-.stage-node.done .stage-mark { color: var(--done); }
-
-/* The open step: a soft accent ground with a bar down its left edge. */
-.stage-node.active {
-    border-color: transparent;
-    background: var(--accent-wash);
-    box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.stage-node.done:hover,
-.stage-node.next:hover { background: var(--machine); }
-
-.stage-move { margin-top: 0.4rem; }
-
-.stage-continue {
-    padding: 0.4rem 0.95rem;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--lift-flat);
-    transition: filter 120ms ease, box-shadow 120ms ease;
-}
-
-.stage-continue:hover:not(:disabled) { box-shadow: var(--lift-raised); }
-
-.stage-back {
-    padding: 0.4rem 0.6rem;
-    border-radius: var(--radius-sm);
-}
-
-/* The panel: a soft border all round and the accent as a band along the top, drawn inside the
-   rounded corners rather than as a border that bends round them. */
-.panel {
+/* The help page: the panel's card - surface, line, radius, lift and the accent strip on top -
+   rather than text straight on the dotted page ground. */
+.workflow.stage-help-page {
     position: relative;
-    max-width: 780px;
+    display: block;
+    max-width: 46rem;
+    margin: var(--space-4) auto;
     padding: 2rem 2.25rem 2.25rem;
     border: 1px solid var(--line-soft);
     border-radius: 14px;
+    background: var(--surface);
     box-shadow: var(--lift-raised);
 }
 
-.panel::before {
+.workflow.stage-help-page::before {
     content: "";
     position: absolute;
     top: -1px;
@@ -1876,18 +1913,19 @@ body {
     background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--surface)));
 }
 
-/* The section takes the keyboard when a step opens - see BuildWorkflow - and the browser drew
-   that as a hard black ring round the whole card. The ring is kept only for keyboard users. */
-.panel:focus { outline: none; }
+.workflow.stage-help-page > h1 { margin-top: 0; }
+.stage-help-page h2 { font-size: 1.05em; margin-top: var(--space-4, 1.25rem); }
+.stage-help-summary { font-size: 1.05em; }
+.stage-help-close { color: var(--muted); margin-top: var(--space-4, 1.25rem); }
+.stage-help-list, .stage-help-steps { padding-left: 1.4rem; }
+.stage-help-list li, .stage-help-steps li { margin: 0.3rem 0; line-height: 1.45; }
 
-.panel:focus-visible { box-shadow: var(--lift-raised), 0 0 0 3px var(--accent-wash); }
-
-.panel > h2 {
-    margin: 0 0 var(--space-5);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--line-soft);
-    font-size: 1.4rem;
-    font-weight: 700;
+/* Every check box and radio button in the page's own accent. */
+.workflow input[type="radio"],
+.workflow input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 1rem;
+    height: 1rem;
 }
 
 /* A one-of-several choice as a grid of tiles, the chosen one filled - easier to scan and to hit
@@ -1899,12 +1937,15 @@ body {
     margin: var(--space-4) 0 var(--space-5);
 }
 
+/* An application type card: an icon tile, the name, and one line about it. The radio button is
+   still there for the keyboard and for screen readers, but the card itself shows the choice. */
 .choices .choice {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 0.7rem;
+    align-items: flex-start;
+    gap: 0.85rem;
     margin: 0;
-    padding: 0.8rem 1rem;
+    padding: 1rem 2.4rem 1rem 1rem;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
@@ -1923,362 +1964,10 @@ body {
     font-weight: 600;
 }
 
-.choices .choice input { flex: none; margin: 0; }
-
-/* A lone check box line - Look, Data - as a row with some air round it. */
-.panel > .choice,
-.fields > .choice {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0.45rem 0;
-    cursor: pointer;
-}
-
-/* Text boxes and drop-downs: a little taller, rounded, and a focus ring in the accent. */
-.panel .answer {
-    padding: 0.5rem 0.7rem;
-    border-radius: var(--radius-sm);
-    transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.panel .answer:hover { border-color: var(--faint); }
-
-/* The browser's grey "Choose File" button, in the shape of the page's own buttons. */
-.panel input[type="file"]::file-selector-button {
-    margin-right: 0.75rem;
-    padding: 0.3rem 0.9rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--machine);
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-}
-
-.panel input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
-
-.panel .answer:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
-}
-
-/* Direct children only: the Review cards hold a .fields list of their own. */
-.panel > .fields > label:not(.choice),
-.panel > .file > label { margin: 0.8rem 0; color: var(--muted); font-weight: 500; }
-
-.panel .answer { margin-top: 0.3rem; color: var(--ink); font-weight: 400; }
-
-/* Buttons: one shape for all of them, so a panel never shows five different defaults. The panel
-   buttons and the Data stage's connect button take it from their own rule above, which a test
-   holds as the only one; the Look stage's button matches it here. */
-.actions {
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-5);
-}
-
-.look-clear {
-    padding: 0.5rem 1.1rem;
-    border-radius: var(--radius-sm);
-    color: var(--ink);
-    font-weight: 500;
-    transition: border-color 120ms ease, box-shadow 120ms ease, filter 120ms ease;
-}
-
-.look-clear:hover { border-color: var(--accent); box-shadow: var(--lift-flat); }
-
-.actions .write,
-.actions .run,
-.actions .finish,
-.actions .start,
-.actions .overwrite-add {
-    color: var(--on-accent);
-    font-weight: 600;
-    box-shadow: var(--lift-flat);
-}
-
-.actions .write:hover:not(:disabled),
-.actions .run:hover:not(:disabled),
-.actions .finish:hover:not(:disabled),
-.actions .start:hover:not(:disabled),
-.actions .overwrite-add:hover:not(:disabled) { filter: brightness(1.08); box-shadow: var(--lift-raised); }
-
-.actions .cancel { background: transparent; color: var(--muted); }
-
-.actions .stop,
-.actions .overwrite-yes { color: var(--failed); }
-
-.actions button:disabled { opacity: 0.55; cursor: not-allowed; }
-
-.actions button:focus-visible,
-.file .connect:focus-visible,
-.look-clear:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--accent-wash);
-    border-color: var(--accent);
-}
-
-/* Notes and questions: rounded, so they match the cards they sit in. */
-.notice,
-.failure,
-.cancel-question,
-.discard-question,
-.look-remembered,
-.field-error {
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.notice,
-.failure,
-.cancel-question,
-.discard-question { padding: 0.8rem 1rem; }
-
-/* The closing view, in the panel's shape. */
-.finished {
-    padding: 2rem 2.25rem;
-    border: 1px solid var(--line-soft);
-    border-left: 4px solid var(--done);
-    border-radius: 14px;
-    box-shadow: var(--lift-raised);
-}
-
-.finished h2 { font-size: 1.4rem; }
-
-.build-log,
-.fix-report {
-    border-radius: var(--radius-sm);
-    background: var(--machine);
-}
-
-@media (max-width: 600px) {
-    .workflow > .tagline { padding-left: 0; }
-    .panel { padding: 1.5rem 1rem; }
-    .choices { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Page polish, round three: a banner for the header, numbered steps, a step count over the panel
-   title and a soft entrance for each step. Theme tokens only, as above. */
-
-/* A faint dot grid on the page ground, under the accent wash. */
-body {
-    background:
-        radial-gradient(1100px 420px at 0% -12%, var(--accent-wash), transparent 70%),
-        radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
-        var(--paper);
-    background-attachment: fixed;
-}
-
-/* The banner's colours. On the light themes it is the accent itself, with white type; on the
-   dark ones the accent at full strength would be the brightest thing on the page, so it is a
-   deep blue there and a black field with a yellow rule in high contrast. */
-:root {
-    --banner-from:  var(--accent-ink);
-    --banner-to:    var(--accent);
-    --banner-ink:   var(--on-accent);
-    --banner-glow:  rgb(255 255 255 / 16%);
-    --banner-rule:  transparent;
-}
-
-:root:has(.workflow[data-theme="dark"]) {
-    --banner-from:  #14243a;
-    --banner-to:    #24476f;
-    --banner-ink:   #eef3f9;
-    --banner-glow:  rgb(120 170 235 / 22%);
-}
-
-:root:has(.workflow[data-theme="contrast"]) {
-    --banner-from:  #000000;
-    --banner-to:    #000000;
-    --banner-ink:   #ffffff;
-    --banner-glow:  transparent;
-    --banner-rule:  #ffd400;
-}
-
-/* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
-   markup - and every test that finds the h1 - stays as it is. The heading and the tagline take
-   rows one and two explicitly; the rail and the panel then fall into row three. */
-.workflow:not(.stage-help-page) {
-    row-gap: 0;
-}
-
-.workflow:not(.stage-help-page)::before {
-    content: "";
-    grid-column: 1 / -1;
-    grid-row: 1 / span 2;
-
-    /* .workflow aligns its items to the start, which would leave this with no height at all. */
-    align-self: stretch;
-    z-index: 0;
-    margin-bottom: 2rem;
-    border: 2px solid var(--banner-rule);
-    border-radius: 16px;
-    background:
-        radial-gradient(520px 220px at 100% 0%, var(--banner-glow), transparent 70%),
-        radial-gradient(380px 200px at 12% 120%, var(--banner-glow), transparent 70%),
-        linear-gradient(120deg, var(--banner-from), var(--banner-to));
-    background-origin: border-box;
-    box-shadow: var(--lift-raised);
-}
-
-.workflow:not(.stage-help-page) > h1 {
-    grid-row: 1;
-    z-index: 1;
-    padding: 1.75rem 2rem 0;
-    color: var(--banner-ink);
-    font-size: 1.9rem;
-}
-
-.workflow:not(.stage-help-page) > h1::before {
-    background: color-mix(in srgb, var(--banner-ink) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--banner-ink) 30%, transparent);
-    box-shadow: none;
-    color: var(--banner-ink);
-}
-
-.workflow:not(.stage-help-page) > .tagline {
-    grid-row: 2;
-    z-index: 1;
-    margin: 0.35rem 0 2rem;
-    padding: 0 2rem 1.9rem 5.05rem;
-    border-bottom: 0;
-    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
-    font-size: 1.02rem;
-}
-
-/* The theme drop-down sits on the banner, in its top right corner. */
-.workflow:not(.stage-help-page) > .theme-picker {
-    z-index: 2;
-    top: 1.85rem;
-    right: 2rem;
-    color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
-}
-
-.workflow:not(.stage-help-page) > .theme-picker .theme-choice {
-    border-color: color-mix(in srgb, var(--banner-ink) 35%, transparent);
-    box-shadow: none;
-}
-
-/* The closing view sits under the banner, not in its row. */
-.workflow:not(.stage-help-page) > .finished { grid-row: 3; }
-
-/* A number in each step's circle, so the rail reads as one to ten. The marks the markup writes
-   (a tick, a dot, an arrow) stay for done, failed and next steps; the open and pending steps
-   show their number instead. */
-.stage-diagram { counter-reset: stage; }
-.stage-node { counter-increment: stage; }
-
-.stage-node.pending .stage-mark::before,
-.stage-node.active .stage-mark::before {
-    content: counter(stage);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-.stage-node.active .stage-mark { font-size: 0; }
-
-/* The next step keeps its arrow: it is the click forward. */
-.stage-node.next .stage-mark::before { content: none; }
-
-.stage-node.pending .stage-mark { color: var(--muted); }
-
-/* Not dimmed: an opacity on the whole box took the muted title below 4.5:1 on the page ground.
-   "Not yet" is the muted colour, the lighter weight and a dashed ring round the number instead,
-   so every word on the rail stays readable. */
-.stage-node.pending .stage-mark { border-style: dashed; border-color: var(--faint); }
-
-/* The step count over the panel title, and the title tightened up under it. */
-.panel-step {
-    margin: 0 0 0.2rem;
-    color: var(--accent);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-/* The content of each step comes in softly. The panel itself stays put - only what the step
-   puts in it moves, and only a little. */
-@keyframes panel-content-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: none; }
-}
-
-.panel > :not(h2):not(.panel-step) {
-    animation: panel-content-in 260ms ease-out both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .panel > :not(h2):not(.panel-step) { animation: none; }
-}
-
-/* The class cards: a tinted header so the name reads as the card's title. */
-.entity header {
-    background: linear-gradient(180deg, var(--accent-wash), var(--surface));
-}
-
-.entities { gap: var(--space-4); }
-
-.entity { border-radius: var(--radius); }
-
-/* The Output stage's screen drop-down in the shape of the other drop-downs. */
-.entity .screen select.role,
-.screens select.role {
-    padding: 0.3rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-}
-
-/* The steps of a build, on a tinted card of their own. */
-.progress {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--line-soft);
-    border-radius: var(--radius);
-    background: var(--machine);
-}
-
-@media (max-width: 900px) {
-    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 1.5rem; }
-    .workflow:not(.stage-help-page)::before { margin-bottom: 1.5rem; }
-}
-
-@media (max-width: 600px) {
-    .workflow:not(.stage-help-page) > h1 { padding: 1.25rem 1.25rem 0; font-size: 1.4rem; }
-    .workflow:not(.stage-help-page) > .tagline { padding: 0 1.25rem 1.25rem; margin-bottom: 1rem; }
-    .workflow:not(.stage-help-page)::before { margin-bottom: 1rem; }
-
-    /* The drop-down leaves the banner on a phone: there is no room beside the title. */
-    .workflow:not(.stage-help-page) > .theme-picker {
-        grid-row: 3;
-        color: var(--muted);
-    }
-
-    .workflow:not(.stage-help-page) > .theme-picker .theme-choice { border-color: var(--line); }
-}
-
-/* Page polish, round four: application types as icon cards, the lone choices as cards too, quieter
-   help marks, and the panel's right edge in line with the banner. Theme tokens only. */
-
-/* The panel runs to the banner's right edge, so the page has one right margin rather than two.
-   The fields inside keep their own 34rem limit. */
-.panel { max-width: none; }
-
-/* An application type card: an icon tile, the name, and one line about it. The radio button is
-   still there for the keyboard and for screen readers, but the card itself shows the choice. */
-.choices .choice {
-    position: relative;
-    align-items: flex-start;
-    gap: 0.85rem;
-    padding: 1rem 2.4rem 1rem 1rem;
-}
-
 .choices .choice input {
     position: absolute;
+    flex: none;
+    margin: 0;
     opacity: 0;
     pointer-events: none;
 }
@@ -2332,9 +2021,21 @@ body {
     font-weight: 700;
 }
 
-/* The lone choices - "I have a file", "Customize appearance" - as cards in a column, in the
-   same shape as the application types. */
+/* A lone check box line - Look, Data - as a row with some air round it. */
+.fields > .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.45rem 0;
+    cursor: pointer;
+}
+
+/* The lone choices in a panel - "I have a file", "Customize appearance" - as cards in a column,
+   in the same shape as the application types. */
 .panel > .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     max-width: 34rem;
     box-sizing: border-box;
     margin: 0 0 var(--space-2);
@@ -2343,6 +2044,7 @@ body {
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--lift-flat);
+    cursor: pointer;
     transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
 }
 
@@ -2356,53 +2058,9 @@ body {
     font-weight: 600;
 }
 
-/* The help marks on the rail: present on every step, so quiet until the step is pointed at. */
-.stage-node .stage-help {
-    opacity: 0.45;
-    transition: opacity 120ms ease;
-}
-
-.stage-node:hover .stage-help,
-.stage-node.active .stage-help,
-.stage-node .stage-help:focus-visible { opacity: 1; }
-
-/* The Review page's offered rules: read as sentences, so in the reading face rather than in
-   code type, with the checkbox lined up on the first line. */
-.proposal-row {
-    align-items: flex-start;
-    gap: 0.5rem;
-    margin: 0.15rem 0 0.35rem;
-    padding: 0.35rem 0.5rem;
-    border-radius: var(--radius-sm);
-    font-family: var(--sans);
-    font-size: 0.8em;
-    line-height: 1.45;
-}
-
-.proposal-row:hover { background: var(--surface); }
-
-.proposal-row input { margin-top: 0.15rem; flex: none; }
-
-/* The Discover findings as cards, so each change to the data reads as one decision. */
-.findings { display: grid; gap: var(--space-2); }
-
-.findings li {
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--lift-flat);
-}
-
-.findings li:last-child { border-bottom: 1px solid var(--line); }
-
-.findings li:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--accent-wash);
-}
-
-/* The panel heading and its step count: a little more room under the count. */
-.panel-step { margin-bottom: 0.35rem; }
+/* Direct children only: the Review cards hold a .fields list of their own. */
+.panel > .fields > label:not(.choice),
+.panel > .file > label { margin: 0.8rem 0; color: var(--muted); font-weight: 500; }
 
 /* The Review cards' details. The class-wide rules were a bulleted list, and every offered rule
    wrapped under its own check box: `.fields label` is display: block and outranks the
@@ -2423,23 +2081,6 @@ body {
     gap: 0.35rem;
     padding: 0.15rem 0;
     font-size: 0.8em;
-}
-
-/* The boxes that add a field or a class, in the shape of every other box on the page. */
-.add-field-row .field-name,
-.add-field-row .field-type {
-    padding: 0.35rem 0.5rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--ink);
-}
-
-.add-field-row .field-name:focus,
-.add-field-row .field-type:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
 /* A new class: the box and its button on one line. */
@@ -2475,54 +2116,112 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
     outline-color: var(--banner-ink);
 }
 
-/* The help page: the panel's card - surface, line, radius, lift and the accent strip on top -
-   rather than text straight on the dotted page ground. */
-.workflow.stage-help-page {
-    position: relative;
-    max-width: 46rem;
-    margin: var(--space-4) auto;
-    padding: 2rem 2.25rem 2.25rem;
-    border: 1px solid var(--line-soft);
-    border-radius: 14px;
-    background: var(--surface);
-    box-shadow: var(--lift-raised);
+/* Responsive. Every rule below is an override of one above for a range of widths, kept here
+   rather than beside its base rule so each breakpoint is stated once. Wide first, then narrow,
+   then phone: a phone is also narrow, so its rules come last and win. */
+
+
+/* The rail as a card of its own, with a line joining the steps - it reads as one journey rather
+   than as a loose column of labels. Wide screens only: narrow, it is a wrapped row again. */
+@media (min-width: 901px) {
+    .workflow {
+        grid-template-columns: 236px minmax(0, 1fr);
+        gap: 2rem;
+    }
+
+    .stage-diagram {
+        gap: 2px;
+        padding: var(--space-2);
+        border: 1px solid var(--line-soft);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--lift-flat);
+    }
+
+    .stage-node {
+        padding: 0.55rem 1.9rem 0.55rem 2.25rem;
+        border-radius: 8px;
+    }
+
+    .stage-node .stage-help { top: 0.6rem; }
+
+    .stage-mark {
+        z-index: 1;
+        left: 0.55rem;
+        top: 0.55rem;
+        width: 20px;
+        height: 20px;
+        background: var(--surface);
+        font-size: 0.7em;
+        font-weight: 700;
+    }
+
+    /* The line from this step's mark down to the next one's. */
+    .stage-node:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: calc(0.55rem + 9px);
+        top: calc(0.55rem + 20px);
+        bottom: calc(-0.55rem - 2px);
+        width: 2px;
+        border-radius: 1px;
+        background: var(--line);
+    }
+
+    .stage-node.done:not(:last-child)::after { background: var(--done); opacity: 0.55; }
 }
 
-.workflow.stage-help-page::before {
-    content: "";
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    right: -1px;
-    height: 4px;
-    border-radius: 14px 14px 0 0;
-    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--surface)));
+/* Narrow: one column, and the diagram returns to the wrapped row it has always been. */
+@media (max-width: 900px) {
+    .workflow { grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+    .stage-diagram {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem 1.75rem;
+        margin: 0 0 2rem;
+
+        /* A sticky row across the top would cover the panel it belongs to. */
+        position: static;
+    }
+
+    /* The tagline's negative top margin takes back the grid gap above it. At 900px and below
+       that gap is 0, so the same margin pulled the tagline up over the heading - at 390px it
+       covered the bottom 18px of "Build an application". A small positive margin there
+       instead. */
+    .workflow > .tagline { margin-top: 0.4rem; }
+
+    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 1.5rem; }
+    .workflow:not(.stage-help-page)::before { margin-bottom: 1.5rem; }
 }
 
-.workflow.stage-help-page > h1 { margin-top: 0; }
+/* Phone width. At 390px the theme picker, absolutely placed level with the heading, sat on top of
+   "Build an application", and the ten stage boxes stacked one per row filled the first screen and
+   a half, so the panel being worked on started below all of them.
 
-/* The help mark on each rail box is drawn at 16px; a transparent ring round it makes the part
-   that takes the click 24px without moving anything. */
-.stage-node .stage-help::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-}
-
-/* The file picker's button in the secondary buttons' weight and hover. */
-.panel input[type="file"]::file-selector-button {
-    font-weight: 500;
-    transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.panel input[type="file"]::file-selector-button:hover { box-shadow: var(--lift-flat); }
-
+   Here the picker takes a row of its own under the heading, and the rail becomes a compact map:
+   two columns, titles only, with the open stage across both so its answer and its Continue stay
+   readable. Every box is still there and still clickable, and clicking one opens its stage with
+   its answer; the panel, not the map, is what a phone has room to read. The page gutter drops to
+   16px. */
 @media (max-width: 600px) {
-    /* The theme drop-down on a phone: inside the banner, under the tagline, rather than floating
-       on its own between the banner and the rail. The banner grows a row to hold it. */
-    .workflow:not(.stage-help-page)::before { grid-row: 1 / span 3; }
+    body { padding: var(--space-4) 16px; }
 
-    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 0; padding-bottom: 0.75rem; }
+    .workflow > h1 { font-size: 1.4rem; }
+    .workflow > .tagline { padding-left: 0; }
+
+    .theme-picker {
+        position: static;
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+        margin: -0.5rem 0 0.75rem;
+    }
+
+    /* The banner on a phone. The theme drop-down sits inside it, under the tagline, rather than
+       beside the title (there is no room) or floating on its own between the banner and the
+       rail. The banner grows a row to hold it. */
+    .workflow:not(.stage-help-page)::before { grid-row: 1 / span 3; margin-bottom: 1rem; }
+    .workflow:not(.stage-help-page) > h1 { padding: 1.25rem 1.25rem 0; font-size: 1.4rem; }
+    .workflow:not(.stage-help-page) > .tagline { padding: 0 1.25rem 0.75rem; margin-bottom: 0; }
 
     .workflow:not(.stage-help-page) > .theme-picker {
         grid-row: 3;
@@ -2538,6 +2237,23 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
     }
 
     .workflow:not(.stage-help-page) > .finished { grid-row: 4; }
+
+    .stage-diagram {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.2rem 0.5rem;
+        margin: 0 0 1.25rem;
+    }
+
+    .stage-node { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+    .stage-node .stage-mark { top: 0.35rem; }
+
+    .stage-node:not(.active) .stage-blurb,
+    .stage-node:not(.active) .stage-answer { display: none; }
+
+    .stage-node.active { grid-column: 1 / -1; }
+
+    .panel { padding: 1.5rem 1rem; }
+    .choices { grid-template-columns: minmax(0, 1fr); }
 
     .workflow.stage-help-page { margin: 0 auto; padding: 1.5rem 1rem; }
 }
