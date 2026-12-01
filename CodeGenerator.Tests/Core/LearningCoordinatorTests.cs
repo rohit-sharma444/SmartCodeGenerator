@@ -21,8 +21,9 @@ public sealed class LearningCoordinatorTests
         LearningCoordinator.RecordOutcome("show my widgets", IntentType.ListClasses, success: true, command: null);
         LearningCoordinator.RecordOutcome("show my widgets", IntentType.ListClasses, success: true, command: null);
 
-        Assert.AreEqual(IntentType.ListClasses,
-            LearnedIntentStore.Current.Suggest("show my widgets", out _));
+        var entry = LearnedIntentStore.Current.Entries.Single();
+        Assert.AreEqual(IntentType.ListClasses, entry.Intent);
+        Assert.AreEqual(3, entry.SuccessCount);
     }
 
     [TestMethod]
@@ -30,7 +31,9 @@ public sealed class LearningCoordinatorTests
     {
         LearningCoordinator.RecordOutcome("show my widgets", IntentType.ListClasses, success: false, command: null);
 
-        Assert.IsNull(LearnedIntentStore.Current.Suggest("show my widgets", out _));
+        var entry = LearnedIntentStore.Current.Entries.Single();
+        Assert.AreEqual(0, entry.SuccessCount);
+        Assert.AreEqual(1, entry.FailureCount);
     }
 
     [TestMethod]
@@ -62,9 +65,10 @@ public sealed class LearningCoordinatorTests
         for (var i = 0; i < 3; i++)
             LearningCoordinator.RecordOutcome("make a doohickey", IntentType.ListClasses, success: true, command: null);
 
-        var suggestion = LearnedIntentStore.Current.Suggest("create a doohickey", out var confidence);
+        var entry = LearnedIntentStore.Current.Entries.Single();
 
-        Assert.AreEqual(IntentType.ListClasses, suggestion,
-            $"synonym-normalized capture/consult should match; confidence={confidence}");
+        Assert.AreEqual(LearnedIntentMemory.Signature("create a doohickey"), entry.Signature,
+            "synonym-normalized capture should file both phrasings under one signature");
+        Assert.AreEqual(IntentType.ListClasses, entry.Intent);
     }
 }
