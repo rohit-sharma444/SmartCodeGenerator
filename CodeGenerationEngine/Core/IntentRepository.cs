@@ -29,13 +29,16 @@ public static class IntentRepository
                 if (rebuilt)
                 {
                     _rebuildNotice =
-                        $"intents.json was written by an older version and was rebuilt; the old file is {FilePath}.bak.";
+                        $"intents.json was written by an older version and was rebuilt; the old file is kept beside it as a .bak file ({Path.GetDirectoryName(FilePath)}).";
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Another copy has the file. The defaults are what it would hold anyway.
+                // Another copy has the file, or its backup could not be written. Use the defaults
+                // for this run and leave the file as it is - saving now would overwrite the only
+                // copy of a file that was never backed up.
                 _cache = GetDefaultRules();
+                return;
             }
 
             try
@@ -85,7 +88,7 @@ public static class IntentRepository
 
         if (stored == null)
         {
-            File.Copy(filePath, filePath + ".bak", overwrite: true);
+            File.Copy(filePath, FreeBackupPath(filePath), overwrite: false);
             rebuilt = true;
             return GetDefaultRules();
         }
@@ -94,6 +97,16 @@ public static class IntentRepository
             Merge(stored, rule);
 
         return stored;
+    }
+
+    /// <summary>
+    /// <c>file.bak</c>, or <c>file.yyyyMMddHHmmssfff.bak</c> when that exists: an earlier backup is
+    /// never overwritten, because it can be the only copy of a user's own rules.
+    /// </summary>
+    private static string FreeBackupPath(string filePath)
+    {
+        var plain = filePath + ".bak";
+        return File.Exists(plain) ? $"{filePath}.{DateTime.Now:yyyyMMddHHmmssfff}.bak" : plain;
     }
 
     /// <summary>Writes <paramref name="rules"/> to <paramref name="filePath"/>, intents by name.</summary>

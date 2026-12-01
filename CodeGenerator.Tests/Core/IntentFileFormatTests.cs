@@ -64,6 +64,21 @@ public sealed class IntentFileFormatTests
     }
 
     [TestMethod]
+    public void IntentRules_SecondRebuild_KeepsTheFirstBackup()
+    {
+        var file = Path.Combine(_folder, "intents.json");
+        File.WriteAllText(file + ".bak", "zzqq first backup");
+        File.WriteAllText(file, """[ { "Intent": 43 } ]""");
+
+        IntentRepository.ReadFile(file, out var rebuilt);
+
+        Assert.IsTrue(rebuilt);
+        Assert.AreEqual("zzqq first backup", File.ReadAllText(file + ".bak"));
+        Assert.AreEqual(2, Directory.GetFiles(_folder, "intents.json*.bak").Length,
+            "the second untrusted file was not kept beside the first backup");
+    }
+
+    [TestMethod]
     public void IntentRules_UnknownName_IsSkipped_NotACrash()
     {
         var file = Path.Combine(_folder, "intents.json");
