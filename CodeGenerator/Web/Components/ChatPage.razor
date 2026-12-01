@@ -128,6 +128,9 @@
     /// </remarks>
     private string _theme = WorkflowThemes.Default;
 
+    /// <summary>The workspace <see cref="_theme"/> was read from.</summary>
+    private string _themeRoot = string.Empty;
+
     /// <summary>Repaints in the chosen theme and saves it, so the build page opens in it too.</summary>
     private void ChooseTheme(string theme)
     {
@@ -228,7 +231,8 @@
     protected override void OnInitialized()
     {
         _picking = Session.ProjectCount == 0;
-        _theme = WorkflowThemeStore.Load(Session.Root);
+        _themeRoot = Session.Root;
+        _theme = WorkflowThemeStore.Load(_themeRoot);
 
         Session.Changed += Repaint;
     }
@@ -291,6 +295,14 @@
         // live Stop button rather than one still labelled from the last run.
         if (!Session.Running)
             _stopping = false;
+
+        // `load` moved the workspace, and the theme is kept per workspace: draw in the new one's,
+        // as the validation page it opens and the build page will.
+        if (_themeRoot != Session.Root)
+        {
+            _themeRoot = Session.Root;
+            _theme = WorkflowThemeStore.Load(_themeRoot);
+        }
 
         // A command has finished, so what is on disk may have moved under the tree: `create class`
         // adds one, `delete class` takes one away, `add property` changes what a class declares.

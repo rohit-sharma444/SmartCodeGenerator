@@ -84,6 +84,27 @@ public class ChatThemeTests
     }
 
     [TestMethod]
+    public void Loading_another_folder_repaints_in_that_folders_theme()
+    {
+        // The theme lives in the workspace. The page read it once, so after `load B` it stayed in
+        // A's theme while "Add validation…" opened B's, and the drop-down saved into B.
+        WorkflowThemeStore.Save(_root, "dark");
+        var other = Path.Combine(_root, "other");
+        Directory.CreateDirectory(other);
+        WorkflowThemeStore.Save(other, "warm");
+        using var context = ChatContext();
+        var session = context.Services.GetRequiredService<ChatSession>();
+        var page = context.Render<ChatPage>();
+        Assert.AreEqual("dark", page.Find("div.chat").GetAttribute("data-theme"));
+
+        var load = session.Load(other);
+
+        Assert.IsTrue(load.Ok, load.Problem);
+        page.WaitForAssertion(() =>
+            Assert.AreEqual("warm", page.Find("div.chat").GetAttribute("data-theme")));
+    }
+
+    [TestMethod]
     public void Choosing_a_theme_repaints_the_page_and_saves_it_for_the_build_page()
     {
         using var context = ChatContext();
