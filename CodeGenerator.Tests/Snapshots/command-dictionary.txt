@@ -1,0 +1,310 @@
+# CommandDictionary.Commands, declared order (103 entries)
+001 [Projects] create project
+    description: Creates a new project: a console project on net10.0 unless you say otherwise. It needs a name - a bare 'create project' is refused. Add a type (console, classlib, webapi, blazor, blazorwasm, wpf, winforms, worker, mvc), a framework such as net8.0, and in '<folder>' to put it somewhere other than a folder of its own name in the workspace.
+    example: create project EmployeeManagement
+002 [Projects] current project
+    description: Shows the currently selected project.
+    example: current project
+003 [Projects] use project
+    description: Switches the active project.
+    example: use project EmployeeManagement
+004 [Projects] list projects
+    description: Lists all available projects.
+    example: list projects
+005 [Projects] show project
+    description: Shows the currently selected project (same as 'current project').
+    example: show project
+006 [Projects] create console project
+    description: Creates a new console project.
+    example: create console project EmployeeManagement
+007 [Projects] create class library
+    description: Creates a new class library.
+    example: create class library EmployeeManagement
+008 [Projects] create webapi project
+    description: Creates a new Web API project.
+    example: create webapi project EmployeeManagement
+009 [Projects] create blazor project
+    description: Creates a new Blazor project.
+    example: create blazor project EmployeeManagement
+010 [Projects] create worker service
+    description: Creates a new Worker Service project.
+    example: create worker service BackgroundJobs
+011 [Projects] create wpf project
+    description: Creates a new WPF project.
+    example: create wpf project EmployeeManagement
+012 [Class] create class
+    description: Creates a new class. Refuses a name that already exists, and leaves that file as it is.
+    example: create class Employee
+013 [Class] create class <class name> with properties
+    description: Creates a new class with the specified properties. After them you can add 'and methods <list>', 'inherits <base>' and 'implements <interfaces>'. Refuses a name that already exists. A property can have 'default <value>' or '= <value>', and the modifiers readonly, private, static and required (the C# keyword) after its type, as in 'Id int readonly, Tax decimal = 0'.
+    example: create class Employee with properties EmpCode int, Name string
+014 [Class] create record|struct|abstract class|static class|sealed class <name>
+    description: Creates a record, a struct, or an abstract, static or sealed class. Every create class form works after the kind word ('with properties', 'and methods', 'inherits', 'implements'). A record's properties are init-only; a static class's members are static; an abstract class's listed methods are abstract, and a class that inherits it gets an override of each abstract member. Also 'sealed record' and 'abstract record'. Refuses what C# forbids, such as a static struct.
+    example: create record Money with properties Amount decimal and Code string
+015 [Class] create enum <name> with values <value>, ...
+    description: Creates a new enum with the values you list, split on commas and 'and'. Refuses a repeated value, a keyword, and a name that already exists.
+    example: create enum Status with values Active, Closed, Pending
+016 [Class] add value <value> to <enum name>
+    description: Adds a value to an enum, after the last. An enum that numbers its values gives it the next number. Refuses a repeated value, a keyword, and a [Flags] enum.
+    example: add value Archived to Status
+017 [Class] remove value <value> from <enum name>
+    description: Removes a value from an enum, then names the code that still uses it.
+    example: remove value Pending from Status
+018 [Class] show class
+    description: Displays the class source code.
+    example: show class Employee
+019 [Class] list classes
+    description: Lists all classes in the current project, or in the workspace when none is selected.
+    example: list classes
+020 [Class] list classes in <project name>
+    description: Lists all classes in a project.
+    example: list classes in EmployeeManagement
+021 [Class] delete class
+    description: Moves a class to DeletedClasses, every partial file of it. Drops the validation rules saved for it.
+    example: delete class Employee
+022 [Class] restore class
+    description: Restores a deleted class.
+    example: restore class Employee
+023 [Class] rename class
+    description: Renames a class and every reference to it in the workspace (read by the compiler, so a same-named word in a comment or string is left alone). Refuses a name that already exists.
+    example: rename class Employee to Staff
+024 [Class] list deleted classes
+    description: Lists all deleted classes.
+    example: list deleted classes
+025 [Class] <class name> inherits <base class name>
+    description: Adds a base type, keeping any existing interfaces; an abstract base's members get override stubs. Aliases: extends, derives from.
+    example: Order inherits AuditableBase
+026 [Class] <type name> implements <interface>[, <interface> ...]
+    description: Adds interfaces to an existing type (a struct or record too) and a stub for each member it lacks; a stub method throws NotImplementedException until you fill it in. Name interfaces only.
+    example: Order implements IAuditable, IExportable
+027 [RecycleBin] delete class <class name>
+    description: Moves a class to DeletedClasses.
+    example: delete class Employee
+028 [RecycleBin] restore class <class name>
+    description: Restores a deleted class by name, to the folder it was deleted from.
+    example: restore class Employee
+029 [RecycleBin] restore last class
+    description: Restores the class deleted most recently, without naming it.
+    example: restore last class
+030 [RecycleBin] show deleted classes
+    description: Displays all deleted classes.
+    example: show deleted classes
+031 [Properties] add property
+    description: Adds a property to a class or an interface. On an interface it names the classes that implement it and now lack the property. Add 'default <value>' or '= <value>' for a default, and readonly, private, static or required (the C# keyword) before the word property: 'add readonly property Id int to Order'.
+    example: add property Name string to Employee
+032 [Properties] remove property
+    description: Removes a property from a class or an interface, with the validation rules saved for it, and writes the class's validator again. On an interface it names the implementers it left as they were.
+    example: remove property Name from Employee
+033 [Properties] show properties <class name>
+    description: Lists all properties in a class.
+    example: show properties of Employee
+034 [Properties] list properties <class name>
+    description: Lists all properties in a class.
+    example: list properties of Employee
+035 [Properties] rename property <old> to <new> in <class name>
+    description: Renames a property on a class or an interface. Aliases: field for property; on/of for in.
+    example: rename property Name to FullName in Employee
+036 [Properties] change type of <property> to <type> in <class name>
+    description: Changes a property's type to any C# type (int, decimal?, List<string>). An initial value that still compiles for the new type is kept; one that does not, and an attribute that only suits text, is removed. The command refuses a change it cannot make safely. Works on interfaces too. Also: retype property <property> to <type> in <class name>.
+    example: change type of Pages to int in Book
+037 [Methods] add method <method name> to <class name>
+    description: Adds a method to a class or an interface. Give a return type with 'add method <name> returns <type> to <class name>'. Give parameters as 'add method <name>(<type> <name>, ...) to <class name>' or 'add method <name> with parameters <name> <type>, ... to <class name>'. On an interface it names the implementers that lack the method. Use 'add abstract method <name> to <class name>' to add a method with no body to an abstract class.
+    example: add method ApplyDiscount(decimal percent) returns decimal to Order
+038 [Methods] add constructor [with <property>, ...] to <class name>
+    description: Adds a constructor to a class, record or struct. With no list it takes every settable instance property the class declares that is not private, in order; 'with Total and Name' takes only those, in that order. Each parameter is assigned to its property. Refused on a static class, an interface, an enum and a positional record, and when the result would not compile.
+    example: add constructor with Total and Name to Order
+039 [Methods] show methods <class name>
+    description: Lists all methods in a class.
+    example: show methods of Employee
+040 [Methods] remove method <method name> from <class name>
+    description: Removes a method from a class or an interface. When the name is overloaded it lists them and removes none.
+    example: remove method Save from Employee
+041 [Methods] rename method <old> to <new> in <class name>
+    description: Renames a method on a class or an interface, every overload of it. References elsewhere are not updated; the command names the code that still uses the old name.
+    example: rename method Save to Store in Employee
+042 [Interfaces] create interface <interface name>
+    description: Creates a new interface. A name that is I followed by a capital letter (IShape) is kept as typed; any other name is PascalCased and given the I prefix, so Item makes IItem, invoice makes IInvoice, and an all lower case name is always prefixed (ishape makes IIshape - type IShape for that name). The reply names the interface when it differs from what you typed. Refuses a name that already exists. Add, remove, rename and retype members with the commands for properties and methods; they name the classes that implement it. A validation rule or a validator cannot go on an interface.
+    example: create interface IRepository
+043 [Validation] add validation <rule> on <property> in <class name>
+    description: Adds a field-level data rule to a class in plain English. Understands required (or 'should not be blank'), numeric bounds (between, at least, at most, greater/less than, positive, not negative, not zero, whole number), text bounds (length between, at most <n> characters, starts or ends with, contains, uppercase, digits only), named formats (email, URL, phone number, postcode, GUID, IP address, date), relative dates (in the past, in the future, at least <n> years ago, within the last <n> days), must match <regex>, and a list of allowed values. Rules are saved in the workspace (.codegen/validation-rules.json) and are there again in the next session. Refused on an interface.
+    example: add validation must be between 18 and 65 on Age in Employee
+044 [Validation] generate validator
+    description: Generates a validator for a class. Refused on an interface.
+    example: generate validator for Employee
+045 [Validation] show validation <class name>
+    description: Show data validation rules for a class.
+    example: show validation Employee
+046 [Validation] add business validation <rule> in <class name>
+    description: Adds an entity-level business rule, spanning more than one property: comparisons (after, before, must not exceed), required-when, either/or, arithmetic (equals A times B, plus, minus, divided by) and sameness (same as, different from). Refused on an interface.
+    example: add business validation EndDate must be after StartDate in Booking
+047 [Validation] show business validation <class name>
+    description: Show business rules for a class.
+    example: show business validation Booking
+048 [Validation] remove validation from <class name>.<property>
+    description: Removes every data rule on a field. Also: remove validation on <property> in <class name>; or remove validation <number> from <class name>, with the number show validation prints.
+    example: remove validation from Employee.Name
+049 [Validation] remove business validation <number> from <class name>
+    description: Removes one business rule, by the number show business validation prints. Also: remove business validation from <class name>.<property> removes every business rule that names that field.
+    example: remove business validation 1 from Booking
+050 [Utility] help
+    description: Shows a one-screen overview: a few commands to start with, and every category with its command count.
+    example: help
+051 [Utility] help <topic>
+    description: Shows one category's commands. A topic is any category name 'help' lists, spelled however you like; a command name works too, so 'help approve' explains that command.
+    example: help build app
+052 [Utility] help all
+    description: Every command in one list — the complete catalog, which is what plain 'help' used to print.
+    example: help all
+053 [Utility] status
+    description: Reports the version, whether colour is on, the workspace, the projects found and which is selected, any loaded rules, the AI state, and the Wikipedia store and its updater service. Startup prints only what is wrong; this prints everything.
+    example: status
+054 [Utility] undo
+    description: Reverses the last command that changed something: its files, the validation rules and the current project. A whole batch or build app is one step. This session only, up to 50 steps; refuses, naming the file, if you have edited one it would restore. Off for a workspace of more than 5,000 files or 200 MB. Loading another folder starts a new history. The chat page has Undo and Redo buttons, with a history of its own.
+    example: undo
+055 [Utility] redo
+    description: Puts back what undo reversed. The next command that changes something clears it.
+    example: redo
+056 [Class] show relationships
+    description: Draws the classes in the workspace and what each one is related to, as boxes and arrows on a page in the browser. A relationship is a pair - an int <Target>Id and a property typed as that class - so a class carrying only one half of it is drawn apart, which is what the tool offers to finish. Classes related to nothing are shown too rather than hidden. Aliases: show relationship, list relationships, relationships. A piped run gets the same answer as lines.
+    example: show relationships
+057 [Utility] chat
+    description: Opens a page in the browser where every command except 'build app', 'batch', 'demo' and 'chat' can be run in a conversation: a command's whole output appears below what you typed, tinted green when it worked, red when it failed and amber when the words were not understood. The header says which solution is loaded and which project the next command will act on, and 'Load' points the whole session - console included - at another .sln, .slnx, .csproj or folder. The box completes from the command catalog as you type, and shares its history with the prompt. Typing exit there ends the chat session only, not the console. Closing the tab ends the session. Alias: ui. Piped runs and CG_NO_WEB=1 keep the console.
+    example: chat
+058 [Utility] batch
+    description: Enter several commands, review what was detected, then run only the approved ones.
+    example: batch
+059 [Utility] run <file>
+    description: Runs a script of commands (.cgs) saved with save session or written by hand: every line, or none if one fails. Blank lines and lines starting with # are skipped. Only the commands the prompt runs one at a time, and build app blocks that end with approve or cancel, can be in a script; undo, batch, demo, chat, exit and the like are refused before anything runs. One undo reverses the whole run.
+    example: run library.cgs
+060 [Utility] save session <file> [replace]
+    description: Saves this session's commands that worked and changed something, as a script for run. A line a script cannot replay - a build app chosen on the page, a line only the AI could read, a relationship set from the offer, demo - is saved as a # note. Won't overwrite a file unless you add replace.
+    example: save session library.cgs
+061 [Utility] demo
+    description: Runs a short guided walkthrough: creates a small project, adds a class with two validation rules, generates the validator and shows the result. Asks before writing anything, and names the folder it creates so you can delete it afterwards.
+    example: demo
+062 [Utility] exit
+    description: Exits the application. Alias: quit. In the chat page it ends the chat session only.
+    example: exit
+063 [Utility] clear
+    description: Clears the screen (history is kept). Alias: cls.
+    example: clear
+064 [Utility] cls
+    description: Alias for clear (clears the screen; history is kept).
+    example: cls
+065 [Utility] history
+    description: Lists the last 20 commands (not itself recorded).
+    example: history
+066 [Analysis] analyze project
+    description: Analyzes the current project.
+    example: analyze project
+067 [Analysis] analyze class <class name>
+    description: Analyzes a specific class.
+    example: analyze class Employee
+068 [Analysis] validate project
+    description: Compiles every .cs file in the project as one workspace and reports real errors, grouped by .csproj. With no project selected it uses the workspace. Aliases: check project, compile project.
+    example: validate project
+069 [Documentation] generate project report
+    description: Generates a design document for the current project.
+    example: generate project report
+070 [Documentation] generate design document
+    description: Generates a design document for the current project.
+    example: generate design document
+071 [Documentation] generate documentation
+    description: Generates a design document for the current project.
+    example: generate documentation
+072 [Learning] show learning
+    description: Lists learned command signatures and their confidence, then the phrasings to review: each line that was not understood, paired with the next command that worked. Writes that list to .codegen/phrase-candidates.tsv. Aliases: list learning, view learning.
+    example: show learning
+073 [Learning] reset learning
+    description: Clears the learned command memory and the phrasings kept for review. Aliases: clear learning, forget learning.
+    example: reset learning
+074 [AI] ai status
+    description: Reports whether AI command recognition is on, the model and index in use, both confidence gates, and how many decisions have been logged. Plain 'ai' does the same.
+    example: ai status
+075 [AI] ai enable
+    description: Turns AI recognition back on in ai.json. On by default. Restart the CLI afterwards to load the model; it rebuilds its own index.
+    example: ai enable
+076 [AI] ai disable
+    description: Turns AI recognition off. Command recognition returns to the rule-based path exactly as it behaves with AI absent.
+    example: ai disable
+077 [AI] ai reindex
+    description: Rebuilds the phrase index from the current commands. The CLI does this itself at startup; run it only when 'ai status' reports REINDEX REQUIRED.
+    example: ai reindex
+078 [AI] ai mode <retrieval|generative|hybrid>
+    description: Sets how AI reads unrecognized input. Only retrieval works today; generative and hybrid are declined until a later phase.
+    example: ai mode retrieval
+079 [AI] ai why
+    description: Explains the last AI reading: what you typed, how it was read, the supporting examples, and whether you accepted it.
+    example: ai why
+080 [Build App] build app: <description>
+    description: Describes a system in plain English. Classes are found from a local Ollama model, then the Wikipedia store, then the 25 built-in domains, then Wikipedia online. Interactively this opens a workflow page in the browser — the console prints the address and waits — where the rest of the build happens: application type, data, look, domain discovery, model review, generate-and-build, then running the finished application. Every step that takes a while says what it is doing and how long it has been doing it, and the compiler's output appears line by line as it builds. Piped runs are unchanged, and CG_NO_WEB=1 keeps the console wizard.
+    example: build app: a library that lends books to members
+081 [Build App] build app
+    description: Starts the same flow with nothing filled in. Interactively it opens a workflow page in the browser drawn as ten connected stages, ending in one that starts the application it just built. The stages are the navigation: each box shows the answer it holds, the box being answered carries the step forward and an arrow back one stage, the next box lights up when that step is ready, and clicking a finished box goes back to change it — there are no Back and Next buttons. Generate and Run stay disabled until the project has actually been written. Review classes is where the model is corrected: every class can be renamed or removed and every property renamed, retyped or deleted, on the card itself; a class or a field can be added, and a suggestion promoted to a class. Output, the stage after it, draws how the classes connect and states in one table the screen each class will get — master, transaction, or the transaction a line is edited inside — and lets you change it before anything is written. Entry Template, the stage after that, chooses how a business-shell entry form arranges its fields, when the target is wpf and the layout is business. A long step reports its progress as it works, and changing the description or the data source asks first, because it discards the model that was discovered from the old one; Cancel asks the same way once there is an answer to lose. The panel that opens holds the keyboard and Enter takes the step it offers — never Generate or Run, which stay deliberate clicks. A named data file is summarised — how many rows and columns — before anything is built from it; a step that fails says why and stays clickable rather than ending the run; the application the last stage starts can be stopped from the page; and the console signs off with the `build app:` line that would do the same run again. Two tabs on the same workflow stay in step, and closing the last one ends the command. Piped runs skip both the page and the wizard and go straight to the review loop; CG_NO_WEB=1 keeps the console wizard.
+    example: build app
+082 [Build App] build app (with an unfinished build in the workspace)
+    description: Offers the build you left. Closing the browser tab no longer loses the work: the answers and the reviewed model - renames, added and removed fields, promoted suggestions, the master/transaction split - are saved to .codegen/build-in-progress.json after every change, and the next interactive run in that workspace offers to resume, start fresh or discard. Enter starts fresh and deletes nothing - that fresh run is not saved as you go, so the build you left is still offered next time. Your DATA is not saved, only where it came from, so the source is re-read on resume; a file that has moved, or a SQL connection string (which is never saved), opens the data stage instead of failing. A finished or cancelled build clears the snapshot; one abandoned by closing the tab keeps it. Piped runs neither write one nor read one.
+    example: build app
+083 [Build App] build app: <description> from <format> <location>
+    description: Builds the model from existing data with no prompts when piped; interactively the file is already answered and the workflow page opens on what is left. Formats: csv, txt, json, excel, sql (also typed as tsv, xlsx, sqlserver and the like). A relative path is looked for in the workspace first. For sql the location is a SQL Server connection string rather than a path. Add 'normalize' to apply every normalization change the data needs.
+    example: build app: order tracking from csv D:\data\orders.csv normalize
+084 [Build App] build app: <description> from sql "<connection>" [tables <A,B>]
+    description: Builds the model from a SQL Server database. Interactively the Data stage lists the tables with their column and row counts and you tick the ones you want; nothing is read until you take the step, and up to 100,000 rows of each table you ticked are then read - a bigger table is read that far and the build says so, and any rule offered from it says it came from the rows read. The rows SEEDED into the generated project are capped per class, and the build says that too. 'tables A,B,C' names them for a piped run, and naming none reads them all. Column types come from the database instead of being inferred from the text, and declared foreign keys become relationships rather than being guessed from column names. A bigint column becomes int, a uniqueidentifier becomes string and a time becomes string (hh:mm:ss); each is reported. Composite foreign keys are skipped. Any password in the connection string is masked wherever the run is echoed back, so the replay line needs the password typed in again before it will run.
+    example: build app: a shop from sql "Server=.;Database=Shop" tables Customer
+085 [Build App] build app: <description> [customization options]
+    description: Customizes the generated application. Options go LAST on the line, after any data source: company "<name>" sets the company (used in the project metadata, the window title and a copyright header); theme light|dark and accent #rrggbb colour the desktop front ends; icon <path> supplies a .ico or .png; title "<pattern>" overrides the window title, where {company} and {app} are substituted; namespace <prefix> puts the generated code under that namespace root (CodisLtd.Shop), leaving the project and assembly names alone, and namespace none clears a remembered prefix; layout tabs|sidebar|master-detail|dashboard|business chooses the shape of the window (wpf and winforms only); business is the default and is the shell with a dashboard home, a rail grouped into masters and transactions, and an editor for every record; the web app is always that shell, which is why naming a layout does not apply to it. entry-template classic|grouped|tabbed|two-column|split|ribbon chooses how a business-shell entry form arranges its fields (wpf only, for now, and only when the layout is business); grouped is the default. A layout you chose on an earlier interactive run is remembered in .codegen/app-profile.json and kept, default or not, so a run that is using a remembered one says so and names the file.
+    example: build app: a shop company "Codis Ltd" namespace CodisLtd theme dark
+086 [Build App] build app: <description> [novalidation] [logging] [noseed] [nologin]
+    description: Chooses which optional layers are generated. 'novalidation' omits the per-model validators and the field, entity and business checks; the permission matrix is always generated, because turning validation off must not turn permissions off; 'logging' adds a logging layer (off by default); 'noseed' omits the sample seed rows (rows imported from your own data file are unaffected); 'nologin' omits the login screen, the user accounts and the Users screen, which an app with screens is given by default. Interactively these are asked by the 'Customize appearance and features?' step, which remembers your answers in .codegen/app-profile.json.
+    example: build app: a shop novalidation logging noseed nologin
+087 [Build App] build app: <description> [transactions <A,B>] [masters <A,B>]
+    description: Overrules how the generator split your model into screens. It decides by itself which classes are transactions (a class with a foreign key AND either a date of its own or a transactional name) and which are masters (everything else); these name the ones it got wrong. Comma-joined with no spaces, or quoted. Naming a line entity as a master gives it a screen of its own instead of editing it inside its parent. Interactively you need name nothing: the workflow page's Output stage states the screen each class will get, in one table, and lets you change it there - which is the first point at which you know what the classes are called. A line names the transaction it is edited inside and offers one button to pull it out. Only the classes you move are recorded, so the run's command line names those and no others.
+    example: build app: a shop transactions Order,Invoice masters Region
+088 [Build App] approve [target] [sqlite]
+    description: Review loop: generates the app using the type chosen at the start. Type ? or help there for its commands. Name a target to override it: wpf (default), winforms, console, webapi, blazor, classlib, worker. Add 'sqlite' for EF Core persistence (JSON is the default; the wpf and winforms targets are JSON-only). Alias: a.
+    example: approve webapi sqlite
+089 [Build App] approve (when the app already exists)
+    description: Offers to add only what is new. When the project folder already holds a generated app, the guard reads the classes already there and compares them with the model you just reviewed: it has 8 class(es), this model has 10, of which 2 are new. Answering a writes those 2 classes and the files that list the entities so their screens appear - and nothing else, so every other generated file is left byte-identical. The run says how many files it did not touch. A class that exists with DIFFERENT fields is named and left alone: adding will not reconcile it, overwriting would. Your .Custom.cs validator rules are never overwritten - which is also why an app generated before the validation pipeline needs one hand edit: its kept stub still declares the old ValidateCustom hook, so the run names each such file and the line to put in it, and the project will not compile until you change them. a is offered only when something really is new, Enter still cancels, and a piped run overwrites in silence as it always has.
+    example: approve wpf
+090 [Build App] add <name>
+    description: Review loop: adds a class to the candidate model. The name keeps the shape you type, so a compound survives; several words become one class name.
+    example: add cash register
+091 [Build App] remove <name>
+    description: Review loop: removes a class from the candidate model.
+    example: remove Reservation
+092 [Build App] rename <old> <new>
+    description: Review loop: renames a class in the candidate model.
+    example: rename Member Borrower
+093 [Build App] field <class> <name>[:<type>]
+    description: Review loop: adds a field to a class. Omit the type to have it inferred; explicit types are string, int, decimal, bool or DateTime.
+    example: field Book Title:string
+094 [Build App] unfield <class> <name>
+    description: Review loop: removes a field from a class.
+    example: unfield Book Title
+095 [Build App] renamefield <class> <old> <new>
+    description: Review loop: renames a field, keeping its type, where it came from and the rules proposed for it - which removing it and adding it again would lose.
+    example: renamefield Book Name Title
+096 [Build App] retype <class> <field> <type>
+    description: Review loop: changes a field's type to string, int, decimal, bool or DateTime, or to int?, decimal?, bool? or DateTime? for a field that may be empty (int? to int makes an empty value 0).
+    example: retype Book Pages int
+097 [Build App] why [name]
+    description: Review loop: explains what discovery decided. Bare, it reports every decision grouped by outcome; with a name, it shows that name's whole trail — the stage, the reason and the evidence behind each step.
+    example: why Cash register
+098 [Build App] rules
+    description: Review loop: lists every validation rule your data supports, numbered, with the evidence for each and whether it is accepted. None is applied until you accept it.
+    example: rules
+099 [Build App] accept <n>
+    description: Review loop: accepts a rule `rules` listed, by its number, or `accept all` for every one.
+    example: accept 2
+100 [Build App] unaccept <n>
+    description: Review loop: takes an accepted rule back, by number, or `unaccept all` for every one.
+    example: unaccept 2
+101 [Build App] order status <values> in <class>
+    description: Review loop: for a class with an accepted status proposal, states its discovered values IN ORDER, comma-joined and naming every one exactly once, so a rule can tell an earlier stage of a workflow from a later one.
+    example: order status Draft,Approved,Shipped in Order
+102 [Build App] final status <values> in <class>
+    description: Review loop: for a class with an accepted status proposal, marks which of its discovered values are FINAL — no further transition is expected from them.
+    example: final status Cancelled,Delivered in Order
+103 [Build App] cancel
+    description: Review loop: abandons the model without generating anything. Alias: c.
+    example: cancel

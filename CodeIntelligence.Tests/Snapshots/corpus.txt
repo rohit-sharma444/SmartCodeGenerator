@@ -1,0 +1,171 @@
+# CorpusHarvester.Harvest(built-in rules): the (intent, text) pairs the AI index is built from
+# documents=169 content-hash-set=B8D506CD76DD73CB33CC1329BB53CA9260F1F8142D42AD2D807BC75546FC3122
+AddBusinessValidation | Adds an entity-level business rule, spanning more than one property: comparisons (after, before, must not exceed), required-when, either/or, arithmetic (equals A times B, plus, minus, divided by) and sameness (same as, different from). Refused on an interface
+AddBusinessValidation | add business validation
+AddBusinessValidation | add business validation EndDate must be after StartDate in Booking
+AddBusinessValidation | add business validation in
+AddValidation | Adds a field-level data rule to a class in plain English. Understands required (or 'should not be blank'), numeric bounds (between, at least, at most, greater/less than, positive, not negative, not zero, whole number), text bounds (length between, at most <n> characters, starts or ends with, contains, uppercase, digits only), named formats (email, URL, phone number, postcode, GUID, IP address, date), relative dates (in the past, in the future, at least <n> years ago, within the last <n> days), must match <regex>, and a list of allowed values. Rules are saved in the workspace (.codegen/validation-rules.json) and are there again in the next session. Refused on an interface
+AddValidation | add validation
+AddValidation | add validation must be between 18 and 65 on Age in Employee
+AddValidation | add validation on in
+AnalyzeClass | analyze class
+AnalyzeProject | Analyzes the current project
+AnalyzeProject | analyze project
+ClassInherit | derive class
+ClassInherit | extend class
+ClassInherit | inherit class
+CreateClass | Creates a new class. Refuses a name that already exists, and leaves that file as it is
+CreateClass | add class
+CreateClass | create class
+CreateClass | create class Employee
+CreateClass | generate class
+CreateClass | whip up a class
+CreateInterface | create interface
+CreateInterface | generate interface
+CreateMethod | add method
+CreateMethod | create method
+CreateMethod | generate method
+CreateProject | Creates a new Blazor project
+CreateProject | Creates a new WPF project
+CreateProject | Creates a new Web API project
+CreateProject | Creates a new Worker Service project
+CreateProject | Creates a new class library
+CreateProject | Creates a new console project
+CreateProject | Creates a new project: a console project on net10.0 unless you say otherwise. It needs a name - a bare 'create project' is refused. Add a type (console, classlib, webapi, blazor, blazorwasm, wpf, winforms, worker, mvc), a framework such as net8.0, and in '<folder>' to put it somewhere other than a folder of its own name in the workspace
+CreateProject | Generates a design document for the current project
+CreateProject | create blazor project
+CreateProject | create blazor project EmployeeManagement
+CreateProject | create class library
+CreateProject | create class library EmployeeManagement
+CreateProject | create console project
+CreateProject | create console project EmployeeManagement
+CreateProject | create project
+CreateProject | create project EmployeeManagement
+CreateProject | create webapi project
+CreateProject | create webapi project EmployeeManagement
+CreateProject | create worker service
+CreateProject | create worker service BackgroundJobs
+CreateProject | create wpf project
+CreateProject | create wpf project EmployeeManagement
+CreateProject | generate blazor project
+CreateProject | generate class library
+CreateProject | generate console project
+CreateProject | generate project
+CreateProject | generate project report
+CreateProject | generate webapi project
+CreateProject | generate worker service
+CreateProject | generate wpf project
+CreateProject | new blazor project
+CreateProject | new class library
+CreateProject | new console project
+CreateProject | new project
+CreateProject | new webapi project
+CreateProject | new worker service
+CreateProject | new wpf project
+CreateProject | spin up a project
+CreateProperty | Adds a property to a class or an interface. On an interface it names the classes that implement it and now lack the property. Add 'default <value>' or '= <value>' for a default, and readonly, private, static or required (the C# keyword) before the word property: 'add readonly property Id int to Order'
+CreateProperty | add property
+CreateProperty | add property Name string to Employee
+CreateProperty | create property
+CreateProperty | put a field on
+CurrentProject | Shows the currently selected project
+CurrentProject | active project
+CurrentProject | current project
+CurrentProject | selected project
+DeleteClass | Moves a class to DeletedClasses, every partial file of it. Drops the validation rules saved for it
+DeleteClass | delete class
+DeleteClass | delete class Employee
+DeleteClass | remove class
+DeleteProperty | Removes a property from a class or an interface, with the validation rules saved for it, and writes the class's validator again. On an interface it names the implementers it left as they were
+DeleteProperty | delete property
+DeleteProperty | remove property
+DeleteProperty | remove property Name from Employee
+GenerateDesignDocument | Generates a design document for the current project
+GenerateDesignDocument | generate architecture document
+GenerateDesignDocument | generate design document
+GenerateDesignDocument | generate technical document
+GenerateDocumentation | Generates a design document for the current project
+GenerateDocumentation | generate design document
+GenerateDocumentation | generate documentation
+GenerateDocumentation | generate project report
+GenerateValidator | Generates a validator for a class. Refused on an interface
+GenerateValidator | generate validator
+GenerateValidator | generate validator for Employee
+Help | Shows a one-screen overview: a few commands to start with, and every category with its command count
+Help | help
+Help | help help
+ListClasses | Lists all classes in the current project, or in the workspace when none is selected
+ListClasses | display classes
+ListClasses | give me a list of my classes
+ListClasses | list classes
+ListClasses | show classes
+ListClassesInProject | Lists all classes in a project
+ListClassesInProject | display classes in
+ListClassesInProject | list classes in
+ListClassesInProject | list classes in EmployeeManagement
+ListClassesInProject | show classes in
+ListDeletedClasses | Displays all deleted classes
+ListDeletedClasses | Lists all deleted classes
+ListDeletedClasses | list deleted classes
+ListDeletedClasses | show deleted classes
+ListMethods | list methods
+ListMethods | show methods
+ListProjects | Lists all available projects
+ListProjects | display project
+ListProjects | display projects
+ListProjects | list project
+ListProjects | list projects
+ListProjects | show project
+ListProjects | show projects
+ListProjects | view project
+ListProjects | view projects
+ListProperties | list properties
+ListProperties | show properties
+RenameClass | Renames a class and every reference to it in the workspace (read by the compiler, so a same-named word in a comment or string is left alone). Refuses a name that already exists
+RenameClass | rename class
+RenameClass | rename class Employee to Staff
+RenameProperty | rename property
+ResetLearning | Clears the learned command memory and the phrasings kept for review. Aliases: clear learning, forget learning
+ResetLearning | clear learning
+ResetLearning | forget learning
+ResetLearning | reset learning
+RestoreClass | Restores a deleted class
+RestoreClass | bring back class
+RestoreClass | recover class
+RestoreClass | restore class
+RestoreClass | restore class Employee
+RestoreLastClass | Restores the class deleted most recently, without naming it
+RestoreLastClass | restore last class
+ShowBusinessValidation | Show business rules for a class
+ShowBusinessValidation | list business validation
+ShowBusinessValidation | show business validation
+ShowBusinessValidation | show business validation Booking
+ShowBusinessValidation | view business validation
+ShowClass | Displays the class source code
+ShowClass | display class
+ShowClass | open class
+ShowClass | show class
+ShowClass | show class Employee
+ShowClass | view class
+ShowLearning | Lists learned command signatures and their confidence, then the phrasings to review: each line that was not understood, paired with the next command that worked. Writes that list to .codegen/phrase-candidates.tsv. Aliases: list learning, view learning
+ShowLearning | list learning
+ShowLearning | show learning
+ShowLearning | view learning
+ShowProject | Shows the currently selected project (same as 'current project')
+ShowProject | show project
+ShowValidation | Show data validation rules for a class
+ShowValidation | list validation
+ShowValidation | show validation
+ShowValidation | show validation Employee
+ShowValidation | view validation
+UseProject | Switches the active project
+UseProject | activate project
+UseProject | open project
+UseProject | select project
+UseProject | switch project
+UseProject | use project
+UseProject | use project EmployeeManagement
+ValidateProject | Compiles every .cs file in the project as one workspace and reports real errors, grouped by .csproj. With no project selected it uses the workspace. Aliases: check project, compile project
+ValidateProject | check project
+ValidateProject | compile project
+ValidateProject | validate project

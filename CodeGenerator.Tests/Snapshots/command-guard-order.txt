@@ -1,0 +1,147 @@
+# CommandFront.Parse: phrase, then the fields it fills (73 phrases)
+help
+    Intent=Help
+show validation
+    Intent=ShowValidation
+add business validation
+    Intent=AddBusinessValidation
+validate project
+    Intent=ValidateProject
+list classes in Shop
+    Intent=ListClassesInProject | Project=Shop
+use project Shop
+    Intent=UseProject | Project=Shop
+open project Shop
+    Intent=UseProject | Project=Shop
+Order inherits AuditableBase
+    Intent=ClassInherit | Class=Order | Base=AuditableBase
+Order class inherits AuditableBase
+    Intent=ClassInherit | Class=Order | Base=AuditableBase
+Order implements IAuditable, IComparable<Order> and IDisposable
+    Intent=ClassInherit | Class=Order | Base= | Interfaces=IAuditable,IComparable<Order>,IDisposable
+struct Point implements IShape
+    Intent=ClassInherit | Class=Point | Base= | Interfaces=IShape
+create class A inherits Shape
+    Intent=CreateClass | Class=A | Base=Shape
+create console project shop
+    Intent=CreateProject | Project=Shop | ProjectType=Console
+create class library Data.Core
+    Intent=CreateProject | Project=Data.Core | ProjectType=ClassLibrary
+create worker service Jobs
+    Intent=CreateProject | Project=Jobs | ProjectType=WorkerService
+create abstract class Shape
+    Intent=CreateClass | Class=Shape | Modifier=Abstract
+create record Point with properties X int and Y int
+    Intent=CreateClass | Class=Point | Kind=Record | Properties=X:int,Y:int
+create struct Point : IShape
+    Intent=CreateClass | Class=Point | Kind=Struct | Interfaces=IShape
+create static struct P
+    Intent=CreateClass | Class=P | Kind=Struct | Modifier=Static | KindError=A struct cannot be static.
+create class Kart : Shape and add property Size int
+    Intent=CreateClass | Class=Kart | Base=Shape | Properties=Size:int
+create class Sled and add method Slide
+    Intent=CreateClass | Class=Sled | Methods=Slide:void
+create class employee
+    Intent=CreateClass | Class=Employee
+create enum Status with values Draft, Sent and Paid
+    Intent=CreateEnum | Class=Status | Kind=Enum | EnumValues=Draft,Sent,Paid
+create enum Status inherits Base
+    Intent=CreateEnum | Class=Status | Kind=Enum | KindError=An enum cannot inherit from a type or implement an interface.
+add value Archived to Status
+    Intent=AddEnumValue | Class=Status | Kind=Enum | EnumValues=Archived
+remove value Draft from the Status enum
+    Intent=RemoveEnumValue | Class=Status | Kind=Enum | EnumValues=Draft
+add constructor with Name and Price to Product
+    Intent=AddConstructor | Class=Product | Constructor=Name,Price
+add default constructor to Product
+    Intent=AddConstructor | Class=Product | Parameterless=true
+create interface shape
+    Intent=CreateInterface | Class=IShape | Interface=IShape
+create interface IShape and add method Area
+    Intent=CreateInterface | Class=IShape | Interface=IShape | Methods=Area:void
+list methods of Employee
+    Intent=ListMethods | Class=Employee
+show properties for class customer
+    Intent=ListProperties | Class=Customer
+show methods Customer
+    Intent=ListMethods | Class=Customer
+show class customer
+    Intent=ShowClass | Class=Customer
+analyse class Order
+    Intent=AnalyzeClass | Class=Order
+delete class Order
+    Intent=DeleteClass | Class=Order
+remove class Order
+    Intent=DeleteClass | Class=Order
+recover class Order
+    Intent=RestoreClass | Class=Order
+rename class Order to Purchase
+    Intent=RenameClass | Class=Order | NewClass=Purchase
+rename class Order as Purchase
+    Intent=RenameClass | Class=Order | NewClass=Purchase
+add method Ship(string address) returns bool to Order
+    Intent=CreateMethod | Class=Order | Method=Ship | Returns=bool | Parameters=address:string
+add method Ship with parameters address string returns bool to Order
+    Intent=CreateMethod | Class=Order | Method=Ship | Returns=bool | Parameters=address:string
+add method save to Circle
+    Intent=CreateMethod | Class=Circle | Method=Save
+add property note string to Circle
+    Intent=CreateProperty | Class=Circle | Property=Note
+add field Count int to Circle
+    Intent=CreateProperty | Class=Circle | Property=Count | PropertyType=int
+add readonly property Total decimal to Order
+    Intent=CreateProperty | Class=Order | Property=Total | PropertyType=decimal | PropertyModifiers=ReadOnly
+add property City string default "New York" to Customer
+    Intent=CreateProperty | Class=Customer | Property=City | Default="New York"
+add property Tags Dictionary<string, int> to Order
+    Intent=CreateProperty | Class=Order | Property=Tags | PropertyType=Dictionary<string, int>
+add static property to Order
+    Intent=CreateProperty | Class=Order | PropertyError=This add property line could not be read. Type it as: add [readonly|private|static|required] property <Name> <type> [default <value>] to <Class>. A default of more than one word goes in quotes: default "New York".
+rename property Name to Title in Customer
+    Intent=RenameProperty | Class=Customer | Property=Name | NewProperty=Title
+rename field Name to Title
+    Intent=RenameProperty | Property=Name | NewProperty=Title
+remove method Save from Order
+    Intent=DeleteMethod | Class=Order | Method=Save
+delete method Save
+    Intent=DeleteMethod | Method=Save
+remove property price from item
+    Intent=DeleteProperty | Class=item | Property=price
+delete the Price property from Order class
+    Intent=DeleteProperty | Class=Order | Property=Price
+rename method Save to Store in Order
+    Intent=RenameMethod | Class=Order | Method=Save | NewMethod=Store
+change the type of property Price to decimal? in Order
+    Intent=ChangePropertyType | Class=Order | Property=Price | PropertyType=decimal?
+retype field Tags to Dictionary<string, int> in Order
+    Intent=ChangePropertyType | Class=Order | Property=Tags | PropertyType=Dictionary<string, int>
+remove validation 2 from Employee
+    Intent=RemoveValidation | Class=Employee | RuleNumber=2
+remove validation from Employee.Name
+    Intent=RemoveValidation | Class=Employee | Property=Name
+remove business validation on Name in Employee
+    Intent=RemoveBusinessValidation | Class=Employee | Property=Name
+remove validation from Employee
+    Intent=RemoveValidation | Class=Employee
+add business validation Total must be positive in Order
+    Intent=AddBusinessValidation | Class=Order | ValidationText=Total must be positive
+show business validation for Order
+    Intent=ShowBusinessValidation | Class=Order
+add validation Email should match ^(a|b)?$ on Email in Customer
+    Intent=AddValidation | Class=Customer | Property=Email | ValidationText=Email should match ^(a|b)?$
+show validation for Customer
+    Intent=ShowValidation | Class=Customer
+list validation Customer
+    Intent=ShowValidation | Class=Customer
+generate validator for Customer
+    Intent=GenerateValidator | Class=Customer
+create a validator for Customer class
+    Intent=GenerateValidator | Class=Customer
+list classes
+    Intent=ListClasses | Confidence=not 1
+list projects
+    Intent=ListProjects | Confidence=not 1
+show deleted classes
+    Intent=ListDeletedClasses | Confidence=not 1
+analyze project
+    Intent=AnalyzeProject | Confidence=not 1

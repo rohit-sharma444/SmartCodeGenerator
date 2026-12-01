@@ -1,0 +1,109 @@
+# IntentRepository built-in rules, declared order (27 rules)
+Help priority=100 enabled=True
+    actions: help
+    targets: help
+    keywords: 
+ListProjects priority=90 enabled=True
+    actions: list, show, display, view
+    targets: project, projects
+    keywords: 
+UseProject priority=100 enabled=True
+    actions: use, select, switch, open, activate
+    targets: project
+    keywords: 
+CurrentProject priority=100 enabled=True
+    actions: current, active, selected
+    targets: project
+    keywords: 
+CreateProject priority=100 enabled=True
+    actions: create, new, generate
+    targets: project, console project, webapi project, class library, worker service, blazor project, wpf project
+    keywords: 
+CreateClass priority=100 enabled=True
+    actions: create, add, generate
+    targets: class
+    keywords: 
+ClassInherit priority=90 enabled=True
+    actions: inherit, extend, derive
+    targets: class
+    keywords: 
+ShowClass priority=90 enabled=True
+    actions: show, view, display, open
+    targets: class
+    keywords: 
+ListClasses priority=90 enabled=True
+    actions: list, show, display
+    targets: classes
+    keywords: 
+ListClassesInProject priority=95 enabled=True
+    actions: list, show, display
+    targets: classes in
+    keywords: 
+DeleteClass priority=100 enabled=True
+    actions: delete, remove
+    targets: class
+    keywords: 
+RestoreClass priority=100 enabled=True
+    actions: restore, recover
+    targets: class
+    keywords: 
+RestoreLastClass priority=100 enabled=True
+    actions: restore
+    targets: last class
+    keywords: 
+ListDeletedClasses priority=90 enabled=True
+    actions: list, show
+    targets: deleted classes
+    keywords: 
+RenameClass priority=100 enabled=True
+    actions: rename
+    targets: class
+    keywords: 
+CreateProperty priority=100 enabled=True
+    actions: add, create
+    targets: property
+    keywords: 
+ListProperties priority=90 enabled=True
+    actions: list, show
+    targets: properties
+    keywords: 
+DeleteProperty priority=100 enabled=True
+    actions: delete, remove
+    targets: property
+    keywords: 
+RenameProperty priority=100 enabled=True
+    actions: rename
+    targets: property
+    keywords: 
+CreateMethod priority=90 enabled=True
+    actions: add, create, generate
+    targets: method
+    keywords: 
+ListMethods priority=90 enabled=True
+    actions: list, show
+    targets: methods
+    keywords: 
+CreateInterface priority=100 enabled=True
+    actions: create, generate
+    targets: interface
+    keywords: 
+AnalyzeProject priority=90 enabled=True
+    actions: analyze
+    targets: project
+    keywords: 
+AnalyzeClass priority=90 enabled=True
+    actions: analyze
+    targets: class
+    keywords: 
+ValidateProject priority=90 enabled=True
+    actions: validate
+    targets: project
+    keywords: 
+GenerateDocumentation priority=90 enabled=True
+    actions: generate
+    targets: documentation, design document, project report
+    keywords: 
+GenerateDesignDocument priority=90 enabled=True
+    actions: generate
+    targets: design document, architecture document, technical document
+    keywords: 
