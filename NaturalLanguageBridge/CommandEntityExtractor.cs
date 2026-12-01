@@ -1,3 +1,4 @@
+using CodeGenerationEngine.Commands;  // CommandRegistry
 using CodeGenerationEngine.Core;      // CommandParser
 using CodeGenerationEngine.Models;    // ParsedCommand, IntentType, SessionContext
 using System.Text.RegularExpressions;
@@ -36,8 +37,7 @@ public static class CommandEntityExtractor
         //
         // And add/remove property: a quoted name, the class A, string?, System.Double and
         // Dictionary<string, int> (see ExtractPropertyInfo).
-        var verbatim = intent is IntentType.AddValidation or IntentType.AddBusinessValidation
-            or IntentType.CreateProject or IntentType.CreateProperty or IntentType.DeleteProperty;
+        var verbatim = CommandRegistry.VerbatimIntents.Contains(intent);
         var sentence = verbatim
             ? Verbatim(rawSentence)
             : CommandParser.Normalize(rawSentence ?? string.Empty);
