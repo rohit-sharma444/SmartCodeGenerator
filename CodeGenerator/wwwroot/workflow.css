@@ -85,6 +85,15 @@
     --role-document-wash:    #ece9f6; --role-document-ink:    #4b3f8c;
     --role-place-wash:       #e3f0e8; --role-place-ink:       #12603a;
     --role-device-wash:      #eceff4; --role-device-ink:      #40506b;
+
+    /* The banner's colours. On the light themes it is the accent itself, with white type; on the
+       dark ones the accent at full strength would be the brightest thing on the page, so it is a
+       deep blue there and a black field with a yellow rule in high contrast. */
+    --banner-from:  var(--accent-ink);
+    --banner-to:    var(--accent);
+    --banner-ink:   var(--on-accent);
+    --banner-glow:  rgb(255 255 255 / 16%);
+    --banner-rule:  transparent;
 }
 
 /* The themes the page's drop-down offers besides Light, one block each, and each key matching
@@ -132,6 +141,11 @@
     --role-document-wash:    #29253f; --role-document-ink:    #bbb0f2;
     --role-place-wash:       #1a3325; --role-place-ink:       #80d4a6;
     --role-device-wash:      #232c38; --role-device-ink:      #aebbd0;
+
+    --banner-from:  #14243a;
+    --banner-to:    #24476f;
+    --banner-ink:   #eef3f9;
+    --banner-glow:  rgb(120 170 235 / 22%);
 }
 
 /* High contrast: black and white with a yellow accent, every line drawn at full strength and no
@@ -177,6 +191,12 @@
     --role-document-wash:    #000000; --role-document-ink:    #d0c4ff;
     --role-place-wash:       #000000; --role-place-ink:       #66ffb0;
     --role-device-wash:      #000000; --role-device-ink:      #cfe0ff;
+
+    --banner-from:  #000000;
+    --banner-to:    #000000;
+    --banner-ink:   #ffffff;
+    --banner-glow:  transparent;
+    --banner-rule:  #ffd400;
 }
 
 /* Warm: a light theme on cream rather than blue-grey, with a brown accent - softer on the eyes
@@ -2068,32 +2088,6 @@ body {
         radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
         var(--paper);
     background-attachment: fixed;
-}
-
-/* The banner's colours. On the light themes it is the accent itself, with white type; on the
-   dark ones the accent at full strength would be the brightest thing on the page, so it is a
-   deep blue there and a black field with a yellow rule in high contrast. */
-:root {
-    --banner-from:  var(--accent-ink);
-    --banner-to:    var(--accent);
-    --banner-ink:   var(--on-accent);
-    --banner-glow:  rgb(255 255 255 / 16%);
-    --banner-rule:  transparent;
-}
-
-:root:has(.workflow[data-theme="dark"]) {
-    --banner-from:  #14243a;
-    --banner-to:    #24476f;
-    --banner-ink:   #eef3f9;
-    --banner-glow:  rgb(120 170 235 / 22%);
-}
-
-:root:has(.workflow[data-theme="contrast"]) {
-    --banner-from:  #000000;
-    --banner-to:    #000000;
-    --banner-ink:   #ffffff;
-    --banner-glow:  transparent;
-    --banner-rule:  #ffd400;
 }
 
 /* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
