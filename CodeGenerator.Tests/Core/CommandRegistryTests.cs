@@ -1,5 +1,6 @@
 using CodeGenerationEngine.Commands;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 using NaturalLanguageBridge;
 
 namespace CodeGenerator.Tests.Core;
@@ -27,7 +28,7 @@ public sealed class CommandRegistryTests
     public void Every_definition_has_a_recognition_source()
     {
         var unrecognised = CommandRegistry.All
-            .Where(d => d.LiteralPhrases.Count == 0 && d.VerbTargets is null && !d.RecognisedByGuard)
+            .Where(d => !d.Hidden && d.LiteralPhrases.Count == 0 && d.VerbTargets is null && !d.RecognisedByGuard)
             .Select(d => d.Intent.ToString())
             .ToList();
 
@@ -172,23 +173,23 @@ public sealed class CommandRegistryTests
     public void Validate_finds_each_kind_of_problem()
     {
         CommandInfo help = new() { HelpOrder = 1, Category = "Test", Command = "test", Description = "Test." };
+        var run = CommandDefinition.FromBool(_ => true);
         CommandDefinition[] definitions =
         [
-            new(IntentType.CreateClass) { LiteralPhrases = ["a"], Help = [help] },
-            new(IntentType.CreateClass) { LiteralPhrases = ["b"], Help = [help] },
-            new(IntentType.ShowClass) { LiteralPhrases = ["c"] },
-            new(IntentType.ListClasses) { Help = [help] },
-            new(IntentType.ListClasses) { Hidden = true },
-            new(IntentType.DeleteClass) { RecognisedByGuard = true, Help = [help] },
-            new(IntentType.RenameClass) { LiteralPhrases = ["d"], Help = [help] },
+            new(IntentType.CreateClass) { Run = run, LiteralPhrases = ["a"], Help = [help] },
+            new(IntentType.CreateClass) { Run = run, LiteralPhrases = ["b"], Help = [help] },
+            new(IntentType.ShowClass) { Run = run, LiteralPhrases = ["c"] },
+            new(IntentType.ListClasses) { Run = run, Help = [help] },
+            new(IntentType.ListClasses) { Run = run, Hidden = true },
+            new(IntentType.DeleteClass) { Run = run, RecognisedByGuard = true, Help = [help] },
+            new(IntentType.RenameClass) { Run = run, LiteralPhrases = ["d"], Help = [help] },
             new(IntentType.CreateService) { LiteralPhrases = ["e"], Help = [help] },
-            new(IntentType.Unknown) { Hidden = true },
+            new(IntentType.Unknown) { Run = run, Hidden = true },
         ];
 
         var problems = CommandRegistry.Validate(
             definitions,
-            guardedIntents: [IntentType.RenameClass],
-            hasHandler: intent => intent is not IntentType.CreateService);
+            guardedIntents: [IntentType.RenameClass]);
 
         string[] expected =
         [
@@ -197,7 +198,7 @@ public sealed class CommandRegistryTests
             "ShowClass has no help entry. Add one, or mark the definition Hidden.",
             "ListClasses has no recognition source: no literal phrase, no mapper row and no CommandFront guard.",
             "DeleteClass is marked RecognisedByGuard, but no CommandFront guard produces it.",
-            "CreateService has a command definition but no handler, so it would print 'not supported yet'.",
+            "CreateService has a command definition but no Run (handler), so it would print 'not supported yet'.",
             "Unknown has a command definition; Unknown is not a command.",
             "A CommandFront guard produces RenameClass, but its definition is not marked RecognisedByGuard.",
         ];
@@ -209,8 +210,46 @@ public sealed class CommandRegistryTests
     public void Validate_lets_a_hidden_definition_have_no_help_and_no_recognition_source()
     {
         var problems = CommandRegistry.Validate(
-            [new(IntentType.ShowClass) { Hidden = true }], guardedIntents: null, hasHandler: _ => true);
+            [new(IntentType.ShowClass) { Run = CommandDefinition.FromBool(_ => true), Hidden = true }], guardedIntents: null);
 
         Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
+
+    // The migration adapter reads a bool handler as CommandHandlingService.Run always has.
+    [TestMethod]
+    public void FromBool_maps_false_nothing_found_and_true_to_the_three_outcomes()
+    {
+        static CommandExecutionContext Context() => new()
+        {
+            RawInput = "test",
+            Command = new ParsedCommand { Intent = IntentType.ListClasses },
+            WorkspaceRoot = Path.GetTempPath(),
+            ConfiguredRules = [],
+            CurrentProject = null,
+            SetLastCreatedProject = _ => { },
+        };
+
+        var failed = CommandDefinition.FromBool(_ => false)(Context());
+        var nothing = CommandDefinition.FromBool(ctx => ctx.NothingFound())(Context());
+        var reported = CommandDefinition.FromBool(ctx => ctx.Report(CommandOutcome.NothingFound))(Context());
+        var succeeded = CommandDefinition.FromBool(_ => true)(Context());
+
+        Assert.AreEqual(CommandOutcome.Failed, failed.Outcome);
+        Assert.AreEqual(CommandOutcome.NothingFound, nothing.Outcome);
+        Assert.AreEqual(CommandOutcome.NothingFound, reported.Outcome);
+        Assert.AreEqual(CommandOutcome.Succeeded, succeeded.Outcome);
+        Assert.IsEmpty(succeeded.Blocks);
+    }
+
+    // Every definition runs: the handler table is built from them.
+    [TestMethod]
+    public void Every_definition_is_supported_by_the_handler_table()
+    {
+        var unsupported = CommandRegistry.All
+            .Where(d => d.Run is null || !CodeGenerationEngine.Service.CommandHandlingService.IsSupported(d.Intent))
+            .Select(d => d.Intent.ToString())
+            .ToList();
+
+        Assert.IsEmpty(unsupported, "No Run, or not in the handler table: " + string.Join(", ", unsupported));
     }
 }

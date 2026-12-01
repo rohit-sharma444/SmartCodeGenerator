@@ -1,4 +1,11 @@
+using CodeGenerationEngine.Core;
+using CodeGenerationEngine.Core.Validation;
+using CodeGenerationEngine.Factory;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
+using CodeGenerationEngine.Service;
+using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -9,6 +16,7 @@ public static class MethodCommands
     [
         new(IntentType.CreateMethod)
         {
+            Run = CommandDefinition.FromBool(HandleCreateMethod),
             Preview = command => command.MethodName,
             VerbTargets = new(["add", "create", "generate"], ["method"], Priority: 90),
             RecognisedByGuard = true,
@@ -32,6 +40,7 @@ public static class MethodCommands
         },
         new(IntentType.ListMethods)
         {
+            Run = CommandDefinition.FromBool(HandleListMethods),
             VerbTargets = new(["list", "show"], ["methods"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -49,6 +58,7 @@ public static class MethodCommands
         },
         new(IntentType.DeleteMethod)
         {
+            Run = CommandDefinition.FromBool(HandleDeleteMethod),
             Preview = command => command.MethodName,
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -67,6 +77,7 @@ public static class MethodCommands
         },
         new(IntentType.RenameMethod)
         {
+            Run = CommandDefinition.FromBool(HandleRenameMethod),
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =
@@ -83,4 +94,73 @@ public static class MethodCommands
             ],
         },
     ];
+
+    // ----- Handlers -------------------------------------------------------
+
+    private static bool HandleCreateMethod(CommandExecutionContext ctx)
+    {
+        if (ctx.Command.Metadata.TryGetValue(ParsedCommand.ParameterErrorKey, out var parameterError))
+        {
+            Output.Error($"Method '{ctx.Command.MethodName}' was not added: {parameterError}");
+            return false;
+        }
+
+        UseDeclaredNames(ctx, member: null);
+        var ok = ClassMethodService.AddMethod(
+            ctx.WorkspaceRoot, ctx.Command.ClassName,
+            ctx.Command.MethodName, ctx.Command.ReturnType, ctx.Command.Parameters,
+            ctx.Command.Modifier == TypeModifier.Abstract, out var message);
+        Output.Result(ok, message);
+        if (ok)
+            WarnOfImplementersLacking(ctx, ctx.Command.MethodName);
+        return ok;
+    }
+
+    private static bool HandleListMethods(CommandExecutionContext ctx)
+    {
+        return ctx.Report(ClassMethodLister.ListMethods(ctx.WorkspaceRoot, ctx.Command.ClassName));
+    }
+
+    private static bool HandleDeleteMethod(CommandExecutionContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
+        {
+            Output.Line("No class specified for the method delete.");
+            return false;
+        }
+
+        UseDeclaredNames(ctx, member: "Method");
+
+        var ok = ClassMethodEditService.DeleteMethod(
+            ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.MethodName, out var message);
+        Output.Line(message);
+        if (ok)
+        {
+            WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "removed");
+            WarnOfImplementers(ctx, $"any {ctx.Command.MethodName} declared there stays, no longer part of the interface.");
+        }
+        return ok;
+    }
+
+    private static bool HandleRenameMethod(CommandExecutionContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
+        {
+            Output.Line("No class specified for the method rename.");
+            return false;
+        }
+
+        UseDeclaredNames(ctx, member: "Method");
+
+        var ok = ClassMethodEditService.RenameMethod(
+            ctx.WorkspaceRoot, ctx.Command.ClassName,
+            ctx.Command.MethodName, ctx.Command.NewMethodName, out var message);
+        Output.Line(message);
+        if (ok)
+        {
+            WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "renamed");
+            WarnOfImplementers(ctx, $"rename {ctx.Command.MethodName} to {ctx.Command.NewMethodName} there as well, or that code will not compile.");
+        }
+        return ok;
+    }
 }
