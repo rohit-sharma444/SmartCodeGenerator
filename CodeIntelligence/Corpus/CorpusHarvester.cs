@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using CodeGenerationEngine.Commands;
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
 using CodeIntelligence.Abstractions;
@@ -17,9 +18,10 @@ public static class CorpusHarvester
     public static IReadOnlyList<CorpusDocument> Harvest() => Harvest(IntentRepository.GetAll());
 
     /// <remarks>
-    /// Only intents with a handler: an intents.json written by an older build still holds rules for
-    /// intents nothing runs (CreateService, CreateController...), and the AI offered them as
-    /// commands that only printed "not supported yet". The same test the batch command uses.
+    /// Only intents with a definition and a handler (CommandRegistry.IsSupported): an intents.json
+    /// written by an older build still holds rules for intents nothing runs (CreateService,
+    /// CreateController...), and the AI offered them as commands that only printed "not supported
+    /// yet".
     /// </remarks>
     internal static IReadOnlyList<CorpusDocument> Harvest(IEnumerable<IntentRule> rules)
     {
@@ -32,7 +34,7 @@ public static class CorpusHarvester
 
         return collected
             .Where(d => d.Intent != IntentType.Unknown && d.Text.Length > 0
-                && CodeGenerationEngine.Service.CommandHandlingService.IsSupported(d.Intent))
+                && CommandRegistry.IsSupported(d.Intent))
             // Two documents with the same text but DIFFERENT intents are not
             // duplicates — they are a genuinely ambiguous phrase (e.g. "generate
             // design document" composes from both GenerateDocumentation and
@@ -66,15 +68,21 @@ public static class CorpusHarvester
 
     private static IEnumerable<CorpusDocument> FromLiteralTable()
     {
-        foreach (var intent in LiteralCommandTable.Intents)
-            foreach (var phrase in LiteralCommandTable.PhrasesFor(intent))
-                yield return Document(phrase, intent,
-                    CorpusSourceKind.LiteralCommand, nameof(LiteralCommandTable));
+        foreach (var (phrase, intent) in CommandRegistry.LiteralPhrases)
+            yield return Document(phrase, intent,
+                CorpusSourceKind.LiteralCommand, nameof(LiteralCommandTable));
     }
 
+    /// <summary>
+    /// Every help entry (CommandRegistry.HelpEntries), with the intent the parser reads from its
+    /// command text, not the intent of the definition that owns it. The two differ: the parser
+    /// reads no intent from most entries with a placeholder ("delete class &lt;class name&gt;"), and
+    /// those stay out; and it reads GenerateDocumentation's "generate project report" as
+    /// CreateProject. Taking the owner's intent would change the corpus and rebuild every index.
+    /// </summary>
     private static IEnumerable<CorpusDocument> FromCommandCatalog()
     {
-        foreach (var info in CommandDictionary.Commands)
+        foreach (var info in CommandRegistry.HelpEntries)
         {
             var intent = CommandIntentLookup.Resolve(info.Command);
             if (intent == IntentType.Unknown)

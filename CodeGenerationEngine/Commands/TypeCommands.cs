@@ -9,6 +9,7 @@ public static class TypeCommands
     [
         new(IntentType.CreateInterface)
         {
+            Preview = command => command.InterfaceName ?? string.Empty,
             VerbTargets = new(["create", "generate"], ["interface"], Priority: 100),
             RecognisedByGuard = true,
             Help =
@@ -31,6 +32,7 @@ public static class TypeCommands
         },
         new(IntentType.CreateEnum)
         {
+            Preview = CommandPreviews.Class,
             RecognisedByGuard = true,
             Help =
             [
@@ -47,6 +49,7 @@ public static class TypeCommands
         },
         new(IntentType.AddEnumValue)
         {
+            Preview = CommandPreviews.EnumValues,
             RecognisedByGuard = true,
             Help =
             [
@@ -63,6 +66,7 @@ public static class TypeCommands
         },
         new(IntentType.RemoveEnumValue)
         {
+            Preview = CommandPreviews.EnumValues,
             RecognisedByGuard = true,
             Help =
             [

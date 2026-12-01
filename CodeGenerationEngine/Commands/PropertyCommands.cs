@@ -9,6 +9,7 @@ public static class PropertyCommands
     [
         new(IntentType.CreateProperty)
         {
+            Preview = CommandPreviews.Property,
             VerbTargets = new(["add", "create"], ["property"], Priority: 100),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -55,6 +56,7 @@ public static class PropertyCommands
         },
         new(IntentType.DeleteProperty)
         {
+            Preview = CommandPreviews.Property,
             VerbTargets = new(["delete", "remove"], ["property"], Priority: 100),
             TargetsClass = true,
             VerbatimExtraction = true,

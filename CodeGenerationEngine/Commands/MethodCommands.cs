@@ -9,6 +9,7 @@ public static class MethodCommands
     [
         new(IntentType.CreateMethod)
         {
+            Preview = command => command.MethodName,
             VerbTargets = new(["add", "create", "generate"], ["method"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -48,6 +49,7 @@ public static class MethodCommands
         },
         new(IntentType.DeleteMethod)
         {
+            Preview = command => command.MethodName,
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =

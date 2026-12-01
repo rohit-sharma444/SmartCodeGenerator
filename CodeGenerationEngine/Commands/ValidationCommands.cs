@@ -28,6 +28,7 @@ public static class ValidationCommands
         },
         new(IntentType.AddValidation)
         {
+            Preview = CommandPreviews.Validation,
             LiteralPhrases = ["add validation"],
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -90,6 +91,7 @@ public static class ValidationCommands
         },
         new(IntentType.AddBusinessValidation)
         {
+            Preview = CommandPreviews.Validation,
             LiteralPhrases = ["add business validation"],
             RecognisedByGuard = true,
             TargetsClass = true,

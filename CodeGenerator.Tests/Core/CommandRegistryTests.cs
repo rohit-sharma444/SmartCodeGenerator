@@ -158,4 +158,59 @@ public sealed class CommandRegistryTests
         Assert.IsFalse(ReferenceEquals(first[0].Actions, second[0].Actions));
         Assert.AreEqual(IntentType.Help, first[0].Intent);
     }
+    // The main gate: the startup check finds nothing in the shipped definitions.
+    [TestMethod]
+    public void Validate_finds_no_problem()
+    {
+        var problems = CommandRegistry.Validate(CommandFront.GuardedIntents);
+
+        Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
+
+    // Each check finds its own problem, so the gate above cannot pass because a check is dead.
+    [TestMethod]
+    public void Validate_finds_each_kind_of_problem()
+    {
+        CommandInfo help = new() { HelpOrder = 1, Category = "Test", Command = "test", Description = "Test." };
+        CommandDefinition[] definitions =
+        [
+            new(IntentType.CreateClass) { LiteralPhrases = ["a"], Help = [help] },
+            new(IntentType.CreateClass) { LiteralPhrases = ["b"], Help = [help] },
+            new(IntentType.ShowClass) { LiteralPhrases = ["c"] },
+            new(IntentType.ListClasses) { Help = [help] },
+            new(IntentType.ListClasses) { Hidden = true },
+            new(IntentType.DeleteClass) { RecognisedByGuard = true, Help = [help] },
+            new(IntentType.RenameClass) { LiteralPhrases = ["d"], Help = [help] },
+            new(IntentType.CreateService) { LiteralPhrases = ["e"], Help = [help] },
+            new(IntentType.Unknown) { Hidden = true },
+        ];
+
+        var problems = CommandRegistry.Validate(
+            definitions,
+            guardedIntents: [IntentType.RenameClass],
+            hasHandler: intent => intent is not IntentType.CreateService);
+
+        string[] expected =
+        [
+            "CreateClass has 2 command definitions; it must have one.",
+            "ListClasses has 2 command definitions; it must have one.",
+            "ShowClass has no help entry. Add one, or mark the definition Hidden.",
+            "ListClasses has no recognition source: no literal phrase, no mapper row and no CommandFront guard.",
+            "DeleteClass is marked RecognisedByGuard, but no CommandFront guard produces it.",
+            "CreateService has a command definition but no handler, so it would print 'not supported yet'.",
+            "Unknown has a command definition; Unknown is not a command.",
+            "A CommandFront guard produces RenameClass, but its definition is not marked RecognisedByGuard.",
+        ];
+        CollectionAssert.AreEquivalent(expected, problems.ToList(), string.Join("\n", problems));
+    }
+
+    // A Hidden definition needs neither help nor a recognition source.
+    [TestMethod]
+    public void Validate_lets_a_hidden_definition_have_no_help_and_no_recognition_source()
+    {
+        var problems = CommandRegistry.Validate(
+            [new(IntentType.ShowClass) { Hidden = true }], guardedIntents: null, hasHandler: _ => true);
+
+        Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
 }
