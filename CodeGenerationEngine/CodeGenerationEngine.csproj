@@ -4,6 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CodeGenerator.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Remove="Core\CommandNormalizer.cs" />
     <Compile Remove="Core\CommandValidator.cs" />
   </ItemGroup>

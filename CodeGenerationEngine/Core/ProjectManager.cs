@@ -204,12 +204,12 @@ public static class ProjectManager
     {
         if (!Projects.Any())
         {
-            Console.WriteLine("No projects found.");
+            Output.Line("No projects found.");
             return false;
         }
 
-        Console.WriteLine("Available Projects:");
-        Console.WriteLine();
+        Output.Line("Available Projects:");
+        Output.Line();
 
         for (int i = 0; i < Projects.Count; i++)
         {
@@ -221,7 +221,7 @@ public static class ProjectManager
             string projectName = !string.IsNullOrWhiteSpace(project.ProjectName)
                     ? project.ProjectName : Path.GetFileName(project.ProjectPath);
 
-            Console.WriteLine($"{projectName}");
+            Output.Line($"{projectName}");
         }
         return true;
     }
@@ -268,7 +268,7 @@ public static class ProjectManager
             return false;
         }
 
-        Console.WriteLine(Path.GetFileNameWithoutExtension(ProjectManager.CurrentProject.ProjectPath));
+        Output.Line(Path.GetFileNameWithoutExtension(ProjectManager.CurrentProject.ProjectPath));
         return true;
     }
 
@@ -302,21 +302,21 @@ public static class ProjectManager
 
         if (classNames.Count == 0)
         {
-            Console.WriteLine("No classes found.");
+            Output.Line("No classes found.");
             return false;
         }
 
-        Console.WriteLine();
-        Console.WriteLine($"Classes in {scopeLabel}");
+        Output.Line();
+        Output.Line($"Classes in {scopeLabel}");
 
-        Console.WriteLine("--------------------------------");
+        Output.Line("--------------------------------");
 
         foreach (var name in classNames)
         {
-            Console.WriteLine(name);
+            Output.Line(name);
         }
 
-        Console.WriteLine();
+        Output.Line();
         return true;
     }
 
@@ -384,7 +384,7 @@ public static class ProjectManager
 
         if (project == null)
         {
-            Console.WriteLine($"Project '{projectName}' not found.");
+            Output.Line($"Project '{projectName}' not found.");
             return false;
         }
 
@@ -400,17 +400,17 @@ public static class ProjectManager
 
         var classNames = ClassesOf(project);
 
-        Console.WriteLine();
-        Console.WriteLine($"Classes in {Path.GetFileNameWithoutExtension(project.ProjectPath)}");
+        Output.Line();
+        Output.Line($"Classes in {Path.GetFileNameWithoutExtension(project.ProjectPath)}");
 
-        Console.WriteLine("--------------------------------");
+        Output.Line("--------------------------------");
 
         foreach (var name in classNames)
         {
-            Console.WriteLine(name);
+            Output.Line(name);
         }
 
-        Console.WriteLine();
+        Output.Line();
         return true;
     }
 
@@ -438,7 +438,7 @@ public static class ProjectManager
 
             if (ProjectManager.CurrentProject != null)
             {
-                Console.WriteLine($"Current Project: " +
+                Output.Line($"Current Project: " +
                     $"{Path.GetFileNameWithoutExtension(ProjectManager.CurrentProject.ProjectPath)}");
             }
         }

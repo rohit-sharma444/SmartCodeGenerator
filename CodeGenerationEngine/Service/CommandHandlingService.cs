@@ -150,7 +150,7 @@ public static class CommandHandlingService
         if (Handlers.TryGetValue(context.Command.Intent, out var handler))
             return handler(context);
 
-        Console.WriteLine($"Intent '{context.Command.Intent}' is not supported yet.");
+        Output.Line($"Intent '{context.Command.Intent}' is not supported yet.");
 
         // Nothing ran, so this is a failure. Reporting success here would let the
         // batch command count an unexecuted action as applied and skip its rollback.
@@ -183,7 +183,7 @@ public static class CommandHandlingService
     private static bool Print(CommandReport report)
     {
         if (report.Ok)
-            Console.WriteLine(report.Text);
+            Output.Line(report.Text);
         else
             Output.Warning(report.Text);
         return report.Ok;
@@ -200,7 +200,7 @@ public static class CommandHandlingService
     /// </remarks>
     private static bool HandleHelp(CommandExecutionContext ctx)
     {
-        Console.WriteLine(CommandDictionary.GetOverview());
+        Output.Line(CommandDictionary.GetOverview());
         return true;
     }
 
@@ -212,7 +212,7 @@ public static class CommandHandlingService
         // parser could not read (a quoted one, once) made it too, without a word.
         if (string.IsNullOrWhiteSpace(command.ProjectName))
         {
-            Console.WriteLine(
+            Output.Line(
                 "A project name is required, e.g. create console project EmployeeManagement");
             return false;
         }
@@ -235,7 +235,7 @@ public static class CommandHandlingService
         // Said only when one is really created: an existing project printed "Creating project..."
         // and then "Existing project loaded".
         if (ExistingProjectFile(projectReq, ctx.WorkspaceRoot) == null)
-            Console.WriteLine(
+            Output.Line(
                 $"Creating project '{projectReq.ProjectName}' of type '{projectReq.ProjectType}' " +
                 $"in '{projectReq.OutputFolder}' targeting '{projectReq.Framework}'...");
 
@@ -243,7 +243,7 @@ public static class CommandHandlingService
         ProjectManager.Register(projResult);
         ctx.CurrentProject = projResult;
         ctx.SetLastCreatedProject?.Invoke(projResult); // persist for later saves
-        Console.WriteLine(projResult.Message);
+        Output.Line(projResult.Message);
         return true;
     }
 
@@ -284,7 +284,7 @@ public static class CommandHandlingService
         if (classErrors.Count > 0)
         {
             foreach (var err in classErrors)
-                Console.WriteLine(err);
+                Output.Line(err);
 
             // No class was generated, so the command failed.
             return false;
@@ -306,7 +306,7 @@ public static class CommandHandlingService
             Output.Error(ownFile && !isEnum
                 ? $"Class '{name}' already exists: {existing}"
                 : $"'{name}' already exists: it is declared in {existing}");
-            Console.WriteLine(
+            Output.Line(
                 "  It was left as it is: creating it again would replace its "
                 + (isEnum ? "values." : "properties and methods.")
                 + Environment.NewLine
@@ -692,7 +692,7 @@ public static class CommandHandlingService
         var interfaces = ctx.Command.Interfaces.Where(i => !string.IsNullOrWhiteSpace(i)).ToList();
         if (interfaces.Count == 0 && string.IsNullOrWhiteSpace(ctx.Command.BaseClass))
         {
-            Console.WriteLine("No base class specified.");
+            Output.Line("No base class specified.");
             return false;
         }
 
@@ -737,7 +737,7 @@ public static class CommandHandlingService
 
     private static bool HandleListDeletedClasses(CommandExecutionContext ctx)
     {
-        Console.WriteLine(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot));
+        Output.Line(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot));
         return true;
     }
 
@@ -769,7 +769,7 @@ public static class CommandHandlingService
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
-            Console.WriteLine("No class specified for the method delete.");
+            Output.Line("No class specified for the method delete.");
             return false;
         }
 
@@ -777,7 +777,7 @@ public static class CommandHandlingService
 
         var ok = ClassMethodEditService.DeleteMethod(
             ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.MethodName, out var message);
-        Console.WriteLine(message);
+        Output.Line(message);
         if (ok)
         {
             WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "removed");
@@ -790,7 +790,7 @@ public static class CommandHandlingService
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
-            Console.WriteLine("No class specified for the method rename.");
+            Output.Line("No class specified for the method rename.");
             return false;
         }
 
@@ -799,7 +799,7 @@ public static class CommandHandlingService
         var ok = ClassMethodEditService.RenameMethod(
             ctx.WorkspaceRoot, ctx.Command.ClassName,
             ctx.Command.MethodName, ctx.Command.NewMethodName, out var message);
-        Console.WriteLine(message);
+        Output.Line(message);
         if (ok)
         {
             WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "renamed");
@@ -984,7 +984,7 @@ public static class CommandHandlingService
             // interface ishape" names the file Ishape.cs, which on Windows is IShape.cs.
             var name = EntityExtractor.DeclaredName(existing, ctx.Command.ClassName);
             Output.Error($"'{name}' already exists: {existing}");
-            Console.WriteLine(
+            Output.Line(
                 "  It was left as it is: creating it again would replace everything in it."
                 + Environment.NewLine
                 + $"  To start it again, delete class {name} first.");
@@ -1011,7 +1011,7 @@ public static class CommandHandlingService
             @"\binterface\s+(?:(?:a|an|new)\s+)?(?<name>[A-Za-z_]\w*)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var made = ctx.Command.InterfaceName ?? ctx.Command.ClassName;
         if (ok && typed.Success && !string.IsNullOrWhiteSpace(made) && typed.Groups["name"].Value != made)
-            Console.WriteLine($"Named the interface {made}: a name is kept as typed only when it is I followed by a "
+            Output.Line($"Named the interface {made}: a name is kept as typed only when it is I followed by a "
                 + $"capital letter, as IShape is; anything else is given the I prefix.");
 
         return ok;
@@ -1039,7 +1039,7 @@ public static class CommandHandlingService
         {
             var name = EntityExtractor.DeclaredName(existing, command.ClassName);
             Output.Error($"'{name}' already exists: {existing}");
-            Console.WriteLine(
+            Output.Line(
                 "  It was left as it is: creating it again would replace everything in it."
                 + Environment.NewLine
                 + $"  To start it again, delete class {name} first.");
@@ -1062,7 +1062,7 @@ public static class CommandHandlingService
         }
 
         var ok = EnumValueService.AddValue(ctx.WorkspaceRoot, command.ClassName, command.EnumValues[0], out var message);
-        Console.WriteLine(message);
+        Output.Line(message);
         return ok;
     }
 
@@ -1078,7 +1078,7 @@ public static class CommandHandlingService
         var ok = ConstructorService.AddConstructor(
             ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.ConstructorProperties,
             ctx.Command.ConstructorParameterless, out var message, out var notes);
-        Console.WriteLine(message);
+        Output.Line(message);
         foreach (var note in notes)
             Output.Warning(note);
         return ok;
@@ -1089,7 +1089,7 @@ public static class CommandHandlingService
         var command = ctx.Command;
         var ok = EnumValueService.RemoveValue(
             ctx.WorkspaceRoot, command.ClassName, command.EnumValues[0], out var message, out var removed);
-        Console.WriteLine(message);
+        Output.Line(message);
 
         // As remove property: the code the edit left naming the value, which no longer compiles.
         if (ok)
@@ -1123,13 +1123,13 @@ public static class CommandHandlingService
 
         if (properties.Count == 0)
         {
-            Console.WriteLine($"No properties found in '{className}'.");
+            Output.Line($"No properties found in '{className}'.");
             return true;
         }
 
-        Console.WriteLine($"Properties in {className}:");
+        Output.Line($"Properties in {className}:");
         foreach (var (type, name) in properties)
-            Console.WriteLine($"  {type} {name}");
+            Output.Line($"  {type} {name}");
         return true;
     }
 
@@ -1146,7 +1146,7 @@ public static class CommandHandlingService
             ctx.WorkspaceRoot, ctx.Command.ClassName,
             ctx.Command.PropertyName, ctx.Command.PropertyType,
             ctx.Command.PropertyModifiers, ctx.Command.PropertyDefault, out var message);
-        Console.WriteLine(message);
+        Output.Line(message);
         if (ok)
             WarnOfImplementersLacking(ctx, ctx.Command.PropertyName);
         return ok;
@@ -1158,7 +1158,7 @@ public static class CommandHandlingService
         var ok = ClassPropertyService.RemoveProperty(
             ctx.WorkspaceRoot, ctx.Command.ClassName,
             ctx.Command.PropertyName, out var message);
-        Console.WriteLine(message);
+        Output.Line(message);
 
         // A rule on a field that is gone is skipped by generate validator with only a comment
         // to show for it, so the rules go with the field.
@@ -1168,7 +1168,7 @@ public static class CommandHandlingService
                 .Concat(ValidationRegistry.RemoveOn(ctx.Command.ClassName, ValidationCategory.Business, ctx.Command.PropertyName))
                 .ToList();
             if (removed.Count > 0)
-                Console.WriteLine($"Also removed {removed.Count} validation rule(s) on it: "
+                Output.Line($"Also removed {removed.Count} validation rule(s) on it: "
                     + string.Join("; ", removed.Select(r => r.Describe())));
 
             // Regenerated first, so the users-of scan does not report the stale validator.
@@ -1184,14 +1184,14 @@ public static class CommandHandlingService
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
-            Console.WriteLine("No class specified for the property rename.");
+            Output.Line("No class specified for the property rename.");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(ctx.Command.PropertyName)
             || string.IsNullOrWhiteSpace(ctx.Command.NewPropertyName))
         {
-            Console.WriteLine("Both the current and the new property name are required.");
+            Output.Line("Both the current and the new property name are required.");
             return false;
         }
 
@@ -1201,7 +1201,7 @@ public static class CommandHandlingService
             ctx.WorkspaceRoot, ctx.Command.ClassName,
             ctx.Command.PropertyName, ctx.Command.NewPropertyName, out var message);
 
-        Console.WriteLine(message);
+        Output.Line(message);
 
         // Rules are parsed objects, not text, so they are not rewritten — but left unsaid,
         // generate validator would skip them quietly.
@@ -1226,7 +1226,7 @@ public static class CommandHandlingService
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
-            Console.WriteLine("No class specified for the type change.");
+            Output.Line("No class specified for the type change.");
             return false;
         }
 
@@ -1235,7 +1235,7 @@ public static class CommandHandlingService
         var ok = ClassPropertyTypeService.ChangeType(
             ctx.WorkspaceRoot, ctx.Command.ClassName,
             ctx.Command.PropertyName, ctx.Command.PropertyType, out var message);
-        Console.WriteLine(message);
+        Output.Line(message);
         if (ok)
         {
             var named = RefreshValidators(ctx, $"is now {ctx.Command.PropertyType}");
@@ -1261,7 +1261,7 @@ public static class CommandHandlingService
         var regenerated = StaleValidators.Regenerate(ctx.WorkspaceRoot, ctx.Command.ClassName);
         if (regenerated != null)
         {
-            Console.WriteLine($"Validator regenerated: {regenerated}");
+            Output.Line($"Validator regenerated: {regenerated}");
             handled.Add(regenerated);
         }
 
@@ -1298,13 +1298,13 @@ public static class CommandHandlingService
                 return false;
             }
 
-            Console.WriteLine($"No {heading.ToLowerInvariant()} for '{className}'.");
+            Output.Line($"No {heading.ToLowerInvariant()} for '{className}'.");
             return true;
         }
 
-        Console.WriteLine($"{heading} for {className}:");
+        Output.Line($"{heading} for {className}:");
         for (var i = 0; i < rules.Count; i++)
-            Console.WriteLine($"  {i + 1}. {rules[i].Describe()}");
+            Output.Line($"  {i + 1}. {rules[i].Describe()}");
         return true;
     }
 
@@ -1333,7 +1333,7 @@ public static class CommandHandlingService
                 return false;
             }
 
-            Console.WriteLine($"Removed rule {number} from {className}: {rule.Describe()}");
+            Output.Line($"Removed rule {number} from {className}: {rule.Describe()}");
             RegenerateValidatorAfterRuleRemoval(ctx.WorkspaceRoot, className);
             return true;
         }
@@ -1348,7 +1348,7 @@ public static class CommandHandlingService
                 return false;
             }
 
-            Console.WriteLine($"Removed {removed.Count} rule(s) from {className}.{property}: "
+            Output.Line($"Removed {removed.Count} rule(s) from {className}.{property}: "
                 + string.Join("; ", removed.Select(r => r.Describe())));
             RegenerateValidatorAfterRuleRemoval(ctx.WorkspaceRoot, className);
             return true;
@@ -1364,7 +1364,7 @@ public static class CommandHandlingService
     private static void RegenerateValidatorAfterRuleRemoval(string workspaceRoot, string className)
     {
         if (StaleValidators.Regenerate(workspaceRoot, className) is { } regenerated)
-            Console.WriteLine($"Validator regenerated: {regenerated}");
+            Output.Line($"Validator regenerated: {regenerated}");
     }
 
     /// <summary>
@@ -1381,7 +1381,7 @@ public static class CommandHandlingService
 
         var result = ProjectCompiler.CompileWorkspace(root);
 
-        Console.WriteLine(result.Report());
+        Output.Line(result.Report());
 
         return result.FileCount > 0 || result.Success;
     }
@@ -1394,20 +1394,20 @@ public static class CommandHandlingService
 
         if (entries.Count == 0)
         {
-            Console.WriteLine("No learned commands yet.");
+            Output.Line("No learned commands yet.");
         }
         else
         {
-            Console.WriteLine();
-            Console.WriteLine("Learned commands");
-            Console.WriteLine("--------------------------------");
+            Output.Line();
+            Output.Line("Learned commands");
+            Output.Line("--------------------------------");
             foreach (var entry in entries)
             {
-                Console.WriteLine(
+                Output.Line(
                     $"{entry.Intent,-22} conf={entry.Confidence:0.00} " +
                     $"(+{entry.SuccessCount}/-{entry.FailureCount})  [{entry.Signature}]");
             }
-            Console.WriteLine();
+            Output.Line();
         }
 
         ShowPhraseCandidates();
@@ -1424,16 +1424,16 @@ public static class CommandHandlingService
         if (review.Count == 0)
             return;
 
-        Console.WriteLine($"Phrasings to review ({review.Count})");
-        Console.WriteLine("--------------------------------");
+        Output.Line($"Phrasings to review ({review.Count})");
+        Output.Line("--------------------------------");
         foreach (var line in review)
-            Console.WriteLine($"{line.Intent,-22} x{line.Count,-3} \"{line.Phrase}\"   e.g. {line.Example}");
+            Output.Line($"{line.Intent,-22} x{line.Count,-3} \"{line.Phrase}\"   e.g. {line.Example}");
 
         var file = PhraseCandidates.WriteReviewFile();
         if (file is not null)
-            Console.WriteLine($"Written to {file}");
+            Output.Line($"Written to {file}");
 
-        Console.WriteLine();
+        Output.Line();
     }
 
     private static bool HandleResetLearning()
@@ -1441,7 +1441,7 @@ public static class CommandHandlingService
         LearnedIntentStore.Current.Reset();
         LearnedIntentStore.Save();
         PhraseCandidates.Clear();
-        Console.WriteLine("Learned command memory cleared.");
+        Output.Line("Learned command memory cleared.");
         return true;
     }
 
