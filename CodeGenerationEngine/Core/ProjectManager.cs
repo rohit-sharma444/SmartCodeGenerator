@@ -1,5 +1,6 @@
 ﻿using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 using System.Text.Json;
 
 namespace CodeGenerationEngine.Core;
@@ -200,12 +201,12 @@ public static class ProjectManager
         }
     }
 
-    public static bool ListProjects()
+    public static CommandOutcome ListProjects()
     {
         if (!Projects.Any())
         {
             Output.Line("No projects found.");
-            return false;
+            return CommandOutcome.NothingFound;
         }
 
         Output.Line("Available Projects:");
@@ -223,7 +224,7 @@ public static class ProjectManager
 
             Output.Line($"{projectName}");
         }
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
     public static IReadOnlyList<ProjectMetaData> GetProjects()
@@ -272,7 +273,7 @@ public static class ProjectManager
         return true;
     }
 
-    public static bool ListClasses(string? workspaceRoot = null)
+    public static CommandOutcome ListClasses(string? workspaceRoot = null)
     {
         var project = ProjectManager.CurrentProject;
 
@@ -295,7 +296,7 @@ public static class ProjectManager
         else
         {
             Output.Warning("No project selected. Use 'use project <name>' first.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var classNames = ClassNamesIn(folder);
@@ -303,7 +304,7 @@ public static class ProjectManager
         if (classNames.Count == 0)
         {
             Output.Line("No classes found.");
-            return false;
+            return CommandOutcome.NothingFound;
         }
 
         Output.Line();
@@ -317,7 +318,7 @@ public static class ProjectManager
         }
 
         Output.Line();
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
     // Distinct, alphabetically ordered class (file) names under a folder,
@@ -373,7 +374,7 @@ public static class ProjectManager
             : ClassNamesIn(folder);
     }
 
-    public static bool ListClassesInProject(string projectName)
+    public static CommandOutcome ListClassesInProject(string projectName)
     {
         projectName = (projectName ?? string.Empty).Trim();
 
@@ -385,18 +386,18 @@ public static class ProjectManager
         if (project == null)
         {
             Output.Line($"Project '{projectName}' not found.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         return ListClassesForProject(project);
     }
 
-    private static bool ListClassesForProject(ProjectMetaData project)
+    private static CommandOutcome ListClassesForProject(ProjectMetaData project)
     {
         var projectFolder = ProjectFolderOf(project);
 
         if (string.IsNullOrWhiteSpace(projectFolder) || !Directory.Exists(projectFolder))
-            return false;
+            return CommandOutcome.Failed;
 
         var classNames = ClassesOf(project);
 
@@ -411,7 +412,7 @@ public static class ProjectManager
         }
 
         Output.Line();
-        return true;
+        return classNames.Count == 0 ? CommandOutcome.NothingFound : CommandOutcome.Succeeded;
     }
 
     public static void InitializeExistingProjects()

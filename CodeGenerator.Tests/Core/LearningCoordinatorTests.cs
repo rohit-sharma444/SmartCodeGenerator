@@ -1,5 +1,6 @@
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerator.Tests.Core;
 
@@ -34,6 +35,19 @@ public sealed class LearningCoordinatorTests
         var entry = LearnedIntentStore.Current.Entries.Single();
         Assert.AreEqual(0, entry.SuccessCount);
         Assert.AreEqual(1, entry.FailureCount);
+    }
+
+    [TestMethod]
+    public void RecordOutcome_NothingFound_NeitherReinforcesNorWeakens()
+    {
+        LearningCoordinator.RecordOutcome("show my widgets", IntentType.ListClasses, success: true, command: null);
+
+        LearningCoordinator.RecordOutcome(
+            "show my widgets", IntentType.ListClasses, CommandOutcome.NothingFound, command: null);
+
+        var entry = LearnedIntentStore.Current.Entries.Single();
+        Assert.AreEqual(1, entry.SuccessCount);
+        Assert.AreEqual(0, entry.FailureCount);
     }
 
     [TestMethod]

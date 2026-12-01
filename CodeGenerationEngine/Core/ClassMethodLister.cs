@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerationEngine.Core;
 
@@ -78,20 +79,20 @@ public static class ClassMethodLister
     public static string? FileOf(string searchRoot, string className) =>
         ClassFiles.FileOf(searchRoot, className);
 
-    public static bool ListMethods(string workspaceRoot, string className)
+    public static CommandOutcome ListMethods(string workspaceRoot, string className)
     {
         // Through the lookup the edit commands use: the selected project's class, and a name two
         // files share refused. The tree draws one project folder at a time through FileOf.
         if (!ClassFiles.TryFindToRead(workspaceRoot, className, out var file, out var ambiguous))
         {
             Output.Error(ambiguous);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (file == null)
         {
             Output.Warning($"Class '{className}' not found.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var methods = MethodsIn(file);
@@ -99,7 +100,7 @@ public static class ClassMethodLister
         if (methods.Count == 0)
         {
             Output.Line("No methods found.");
-            return false;
+            return CommandOutcome.NothingFound;
         }
 
         Output.Line();
@@ -110,6 +111,6 @@ public static class ClassMethodLister
         {
             Output.Line(method.Display);
         }
-        return true;
+        return CommandOutcome.Succeeded;
     }
 }

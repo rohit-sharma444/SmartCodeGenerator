@@ -677,6 +677,8 @@ public sealed class ChatSession
                 UnrecognizedCommand.Describe(input, CommandSuggester.Closest(input)));
         }
 
+        // Nothing found is handled, so its badge reads Succeeded until the chat has a badge of its
+        // own for it.
         return CommandColour.Verdict(outcome.Recognized, outcome.Handled) switch
         {
             CommandVerdict.Succeeded => ChatVerdict.Succeeded,

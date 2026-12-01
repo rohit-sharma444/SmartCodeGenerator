@@ -1,4 +1,5 @@
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 using CodeGenerator.App;
 
 namespace CodeGenerator.Tests.App;
@@ -54,6 +55,25 @@ public class CommandColourTests
         Assert.AreEqual(CommandVerdict.Succeeded,
             CommandColour.Verdict(recognized: false, handled: true));
     }
+
+    [TestMethod]
+    public void NothingFoundIsAmberNotGreenOrRed()
+    {
+        // "No methods found" is neither a success nor a failure (the owner's decision). It was red
+        // when it returned false, and green once it became handled; neither said what happened.
+        Assert.AreEqual(CommandVerdict.NothingFound,
+            CommandColour.Verdict(recognized: true, CommandOutcome.NothingFound));
+
+        Assert.AreEqual(OutputRole.Warning, CommandColour.Role(CommandVerdict.NothingFound));
+    }
+
+    [TestMethod]
+    [DataRow(true, CommandOutcome.Succeeded, "Succeeded")]
+    [DataRow(true, CommandOutcome.Failed, "Failed")]
+    [DataRow(false, CommandOutcome.Failed, "Unrecognized")]
+    public void TheOutcomeVerdictAgreesWithTheBoolOneOtherwise(
+        bool recognized, CommandOutcome outcome, string expected)
+        => Assert.AreEqual(Enum.Parse<CommandVerdict>(expected), CommandColour.Verdict(recognized, outcome));
 
     [TestMethod]
     public void EveryVerdictHasAColour()

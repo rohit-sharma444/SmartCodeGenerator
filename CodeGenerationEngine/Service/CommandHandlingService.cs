@@ -3,6 +3,7 @@ using CodeGenerationEngine.Core.Validation;
 using CodeGenerationEngine.Factory;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerationEngine.Service;
 
@@ -27,13 +28,53 @@ public static class CommandHandlingService
         // parameter and persistence callback stay in sync.
         public required ProjectMetaData? CurrentProject { get; set; }
         public required Action<ProjectMetaData?> SetLastCreatedProject { get; init; }
+
+        /// <summary>
+        /// Set by a handler whose answer is empty but valid - <c>No properties found</c> and the
+        /// like. The handler still returns true: the command did not fail.
+        /// </summary>
+        public bool FoundNothing { get; private set; }
+
+        /// <summary>Marks the answer as nothing found, and returns true (not a failure).</summary>
+        public bool NothingFound()
+        {
+            FoundNothing = true;
+            return true;
+        }
+
+        /// <summary>
+        /// For a handler that already has an outcome: records nothing found, and returns whether
+        /// the command did not fail.
+        /// </summary>
+        public bool Report(CommandOutcome outcome)
+        {
+            if (outcome == CommandOutcome.NothingFound)
+                FoundNothing = true;
+            return outcome != CommandOutcome.Failed;
+        }
     }
+
+    /// <summary>
+    /// Executes an already-parsed command and says whether it did not fail - nothing found counts
+    /// as not failing (<see cref="CommandResult.Ok"/>). See <see cref="Run"/>.
+    /// </summary>
+    public static bool Execute(
+        ParsedCommand command,
+        ref ProjectMetaData? currentProject,
+        List<PropertyRule> configuredRules,
+        string workspaceRoot,
+        Action<ProjectMetaData?> setLastCreatedProject)
+        => Run(command, ref currentProject, configuredRules, workspaceRoot, setLastCreatedProject).Ok;
 
     /// <summary>
     /// Executes an already-parsed command. This is the seam: the bridge is the
     /// producer of <see cref="ParsedCommand"/>; CodeGenerationEngine only executes.
     /// </summary>
-    public static bool Execute(
+    /// <remarks>
+    /// The output still goes to the console as it is written; the result's blocks are empty until
+    /// the hosts render from them.
+    /// </remarks>
+    public static CommandResult Run(
         ParsedCommand command,
         ref ProjectMetaData? currentProject,
         List<PropertyRule> configuredRules,
@@ -56,14 +97,16 @@ public static class CommandHandlingService
             && ClassTargetIntents.Contains(command.Intent))
             Output.Detail($"Using the current class '{command.ClassName}'.");
 
-        bool result = Dispatch(context);
+        var outcome = !Dispatch(context) ? CommandOutcome.Failed
+            : context.FoundNothing ? CommandOutcome.NothingFound
+            : CommandOutcome.Succeeded;
 
         // Feed the outcome back to the learning layer.
-        LearningCoordinator.RecordOutcome(command.OriginalSentence, command.Intent, result, command);
+        LearningCoordinator.RecordOutcome(command.OriginalSentence, command.Intent, outcome, command);
 
         // Propagate any project change made by a handler back to the caller.
         currentProject = context.CurrentProject;
-        return result;
+        return new CommandResult(outcome, []);
     }
 
     /// <summary>
@@ -94,16 +137,16 @@ public static class CommandHandlingService
             [IntentType.GenerateDesignDocument] = HandleGenerateDocument,
             [IntentType.AnalyzeClass] = HandleAnalyzeClass,
             [IntentType.AnalyzeProject] = HandleAnalyzeProject,
-            [IntentType.ListClasses] = ctx => ProjectManager.ListClasses(ctx.WorkspaceRoot),
-            [IntentType.ShowLearning] = _ => HandleShowLearning(),
+            [IntentType.ListClasses] = ctx => ctx.Report(ProjectManager.ListClasses(ctx.WorkspaceRoot)),
+            [IntentType.ShowLearning] = ctx => ctx.Report(HandleShowLearning()),
             [IntentType.ResetLearning] = _ => HandleResetLearning(),
-            [IntentType.ListClassesInProject] = ctx => ProjectManager.ListClassesInProject(ctx.Command.ProjectName),
+            [IntentType.ListClassesInProject] = ctx => ctx.Report(ProjectManager.ListClassesInProject(ctx.Command.ProjectName)),
             [IntentType.Help] = HandleHelp,
             [IntentType.ShowProject] = _ => ProjectManager.ShowCurrentProject(),
             [IntentType.CurrentProject] = _ => ProjectManager.ShowCurrentProject(),
             [IntentType.CreateProject] = HandleCreateProject,
             [IntentType.UseProject] = ctx => ProjectManager.UseProject(ctx.Command.ProjectName),
-            [IntentType.ListProjects] = _ => ProjectManager.ListProjects(),
+            [IntentType.ListProjects] = ctx => ctx.Report(ProjectManager.ListProjects()),
             [IntentType.CreateClass] = HandleCreateClass,
             [IntentType.ShowClass] = HandleShowClass,
             [IntentType.RenameClass] = HandleRenameClass,
@@ -170,23 +213,23 @@ public static class CommandHandlingService
 
     // Shared by GenerateDocumentation and GenerateDesignDocument (identical behavior).
     private static bool HandleGenerateDocument(CommandExecutionContext ctx) =>
-        Print(DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
+        Print(ctx, DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
 
     private static bool HandleAnalyzeClass(CommandExecutionContext ctx) =>
-        Print(AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
+        Print(ctx, AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
 
     private static bool HandleAnalyzeProject(CommandExecutionContext ctx) =>
-        Print(AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
+        Print(ctx, AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
 
     // A failure is a failure to the caller too: a batch rolls back on it and learning does not
     // reinforce the reading that produced it.
-    private static bool Print(CommandReport report)
+    private static bool Print(CommandExecutionContext ctx, CommandReport report)
     {
         if (report.Ok)
             Output.Line(report.Text);
         else
             Output.Warning(report.Text);
-        return report.Ok;
+        return ctx.Report(report.Outcome);
     }
 
     /// <summary>
@@ -737,8 +780,8 @@ public static class CommandHandlingService
 
     private static bool HandleListDeletedClasses(CommandExecutionContext ctx)
     {
-        Output.Line(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot));
-        return true;
+        Output.Line(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot, out var count));
+        return count == 0 ? ctx.NothingFound() : true;
     }
 
     private static bool HandleCreateMethod(CommandExecutionContext ctx)
@@ -762,7 +805,7 @@ public static class CommandHandlingService
 
     private static bool HandleListMethods(CommandExecutionContext ctx)
     {
-        return ClassMethodLister.ListMethods(ctx.WorkspaceRoot, ctx.Command.ClassName);
+        return ctx.Report(ClassMethodLister.ListMethods(ctx.WorkspaceRoot, ctx.Command.ClassName));
     }
 
     private static bool HandleDeleteMethod(CommandExecutionContext ctx)
@@ -958,7 +1001,7 @@ public static class CommandHandlingService
             successPrefix: $"Business rule added to {ctx.Command.ClassName}: {ctx.Command.ValidationText}");
 
     private static bool HandleShowBusinessValidation(CommandExecutionContext ctx) =>
-        ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Business, "Business rules");
+        ctx.Report(ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Business, "Business rules"));
 
     private static bool HandleGenerateValidator(CommandExecutionContext ctx)
     {
@@ -1124,7 +1167,7 @@ public static class CommandHandlingService
         if (properties.Count == 0)
         {
             Output.Line($"No properties found in '{className}'.");
-            return true;
+            return ctx.NothingFound();
         }
 
         Output.Line($"Properties in {className}:");
@@ -1277,9 +1320,10 @@ public static class CommandHandlingService
     }
 
     private static bool HandleShowValidation(CommandExecutionContext ctx) =>
-        ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Data, "Validation rules");
+        ctx.Report(ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Data, "Validation rules"));
 
-    private static bool ShowRules(string workspaceRoot, string className, ValidationCategory category, string heading)
+    // A class with no rules is nothing found; a class that is not there is a failure.
+    private static CommandOutcome ShowRules(string workspaceRoot, string className, ValidationCategory category, string heading)
     {
         var rules = ValidationRegistry.Get(className, category);
         if (rules.Count == 0)
@@ -1288,24 +1332,24 @@ public static class CommandHandlingService
             if (!ClassFiles.TryFindToRead(workspaceRoot, className, out var classFile, out var ambiguous))
             {
                 Output.Error(ambiguous);
-                return false;
+                return CommandOutcome.Failed;
             }
 
             if (classFile == null)
             {
                 Output.Warning($"Class '{className}' not found."
                     + CloseNames.Hint(className, EntityExtractor.ClassNames(workspaceRoot)));
-                return false;
+                return CommandOutcome.Failed;
             }
 
             Output.Line($"No {heading.ToLowerInvariant()} for '{className}'.");
-            return true;
+            return CommandOutcome.NothingFound;
         }
 
         Output.Line($"{heading} for {className}:");
         for (var i = 0; i < rules.Count; i++)
             Output.Line($"  {i + 1}. {rules[i].Describe()}");
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
     // Shared by `remove validation` and `remove business validation`: by field, or by the
@@ -1386,7 +1430,8 @@ public static class CommandHandlingService
         return result.FileCount > 0 || result.Success;
     }
 
-    private static bool HandleShowLearning()
+    // Nothing found only when there is neither a learned command nor a phrasing to review.
+    private static CommandOutcome HandleShowLearning()
     {
         var entries = LearnedIntentStore.Current.Entries
             .OrderByDescending(e => e.Confidence)
@@ -1410,19 +1455,19 @@ public static class CommandHandlingService
             Output.Line();
         }
 
-        ShowPhraseCandidates();
-        return true;
+        var reviewed = ShowPhraseCandidates();
+        return entries.Count == 0 && !reviewed ? CommandOutcome.NothingFound : CommandOutcome.Succeeded;
     }
 
     /// <summary>
     /// The phrasings typed that were not understood, each with what the next, working command
     /// showed it meant - and the review file a person copies the right ones out of.
     /// </summary>
-    private static void ShowPhraseCandidates()
+    private static bool ShowPhraseCandidates()
     {
         var review = PhraseCandidates.Review();
         if (review.Count == 0)
-            return;
+            return false;
 
         Output.Line($"Phrasings to review ({review.Count})");
         Output.Line("--------------------------------");
@@ -1434,6 +1479,7 @@ public static class CommandHandlingService
             Output.Line($"Written to {file}");
 
         Output.Line();
+        return true;
     }
 
     private static bool HandleResetLearning()

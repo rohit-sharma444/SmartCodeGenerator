@@ -1,5 +1,6 @@
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 using NaturalLanguageBridge;
 
 namespace CodeGenerator.Tests.Bridge;
@@ -58,6 +59,18 @@ public sealed class CommandTargetTests
     }
 
     private string Item => File.ReadAllText(Path.Combine(_workspace, "Shop", "Item.cs"));
+
+    // Nothing found is handled: CommandFront keeps the parse state (it restores only on a
+    // failure), and every caller that reads Handled carries on.
+    [TestMethod]
+    public void A_command_that_found_nothing_is_handled_with_its_outcome()
+    {
+        var (result, output) = Run("list methods of Item");
+
+        Assert.AreEqual(CommandOutcome.NothingFound, result.Outcome, output);
+        Assert.IsTrue(result.Handled, output);
+        StringAssert.Contains(output, "No methods found.");
+    }
 
     [TestMethod]
     [DataRow("delete the Ids property from Item")]

@@ -426,7 +426,8 @@ internal class CodeGeneratorStarter
                     // Inside the buffered region so it is part of the coloured block.
                     handled = outcome.Handled;
                     neededAi = outcome.NeededAi;
-                    return CommandColour.Verdict(outcome.Recognized, outcome.Handled);
+                    // From the outcome, not Handled: nothing found is handled, but it is amber.
+                    return CommandColour.Verdict(outcome.Recognized, outcome.Outcome);
                 });
 
                 // What save session writes: the line as typed when it worked — or a note, when only

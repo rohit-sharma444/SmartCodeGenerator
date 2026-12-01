@@ -4,6 +4,7 @@ using CodeGenerationEngine.Helper;
 using CodeIntelligence.Abstractions;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Service;
+using CodeGenerationEngine.Results;
 using NaturalLanguageEngine.Models.Semantics;
 
 namespace NaturalLanguageBridge;
@@ -947,14 +948,21 @@ public static class CommandFront
     }
 
     /// <summary>Outcome of running one command: whether the action succeeded
-    /// (<paramref name="Handled"/>) and, distinctly, whether the input was a
+    /// (<see cref="Handled"/>) and, distinctly, whether the input was a
     /// command we understood at all (<paramref name="Recognized"/>). A recognized
     /// command whose handler fails for a real reason ("No project selected") is
     /// Handled=false but Recognized=true, so the CLI must not offer it the
     /// "did you mean" help meant for genuinely unintelligible input.</summary>
     /// <param name="NeededAi">True when the rules could not read the input and the AI's reading was
     /// accepted: a script, which never asks the AI, could not replay it as typed.</param>
-    public readonly record struct RunResult(bool Handled, bool Recognized, bool NeededAi = false);
+    /// <param name="Result">How the command turned out; nothing found is handled, not failed.</param>
+    public readonly record struct RunResult(CommandResult Result, bool Recognized, bool NeededAi = false)
+    {
+        /// <summary>Whether the command did not fail (<see cref="CommandResult.Ok"/>).</summary>
+        public bool Handled => Result.Ok;
+
+        public CommandOutcome Outcome => Result.Outcome;
+    }
 
     /// <summary>Parse then execute one command. The demo shortcut and the NLE
     /// analysis callback (for display) live here so callers need only one entry.</summary>
@@ -1008,7 +1016,7 @@ public static class CommandFront
             Output.Error($"This line holds {count} commands. Type them one at a time:");
             foreach (var part in commands)
                 Output.Detail($"  {part}");
-            return new RunResult(Handled: false, Recognized: true, NeededAi: false);
+            return new RunResult(new CommandResult(CommandOutcome.Failed, []), Recognized: true, NeededAi: false);
         }
 
         if (onAnalyzed is not null)
@@ -1039,9 +1047,11 @@ public static class CommandFront
         }
 
         var recognized = command.Intent != IntentType.Unknown;
-        var handled = CommandHandlingService.Execute(command, ref project, configuredRules, workspace, setLastCreatedProject);
-        if (!handled)
+        var result = CommandHandlingService.Run(command, ref project, configuredRules, workspace, setLastCreatedProject);
+
+        // Only a failure puts the parse state back: a command that found nothing still ran.
+        if (!result.Ok)
             before.Restore();
-        return new RunResult(handled, recognized, neededAi);
+        return new RunResult(result, recognized, neededAi);
     }
 }
