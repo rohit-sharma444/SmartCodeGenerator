@@ -25,7 +25,6 @@ public sealed class ParsingStateSnapshot
     private readonly string? _semanticFile;
     private readonly string? _semanticLastEntity;
 
-    private readonly string? _sessionProject;
     private readonly string? _sessionClass;
     private readonly string? _sessionNamespace;
 
@@ -38,7 +37,6 @@ public sealed class ParsingStateSnapshot
         _semanticFile = context.CurrentFile;
         _semanticLastEntity = context.LastEntity;
 
-        _sessionProject = SessionContext.CurrentProject;
         _sessionClass = SessionContext.CurrentClass;
         _sessionNamespace = SessionContext.CurrentNamespace;
     }
@@ -56,7 +54,6 @@ public sealed class ParsingStateSnapshot
         context.CurrentFile = _semanticFile;
         context.LastEntity = _semanticLastEntity;
 
-        SessionContext.CurrentProject = _sessionProject;
         SessionContext.CurrentClass = _sessionClass;
         SessionContext.CurrentNamespace = _sessionNamespace;
     }

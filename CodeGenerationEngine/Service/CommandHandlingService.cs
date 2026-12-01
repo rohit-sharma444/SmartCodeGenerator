@@ -1471,39 +1471,30 @@ public static class CommandHandlingService
     }
 
     /// <summary>
-    /// Generates code for the current command, runs semantic/compile checks,
-    /// and persists the result. Shared by CreateClass, CreateEnum and CreateInterface.
+    /// Generates the type for the current command, completes and checks it beside the rest of its
+    /// project, and saves it. Shared by CreateClass, CreateEnum and CreateInterface, its only callers.
     /// </summary>
     private static bool GenerateAndSave(CommandExecutionContext ctx)
     {
-        var code = NaturalLanguageCodeEngine.ExecuteCommand(ctx.Command, ctx.WorkspaceRoot);
+        var code = Core.CodeGenerationEngine.Generate(ctx.Command);
         if (string.IsNullOrWhiteSpace(code))
             return false;
 
-        if (ctx.Command.Intent is IntentType.CreateClass or IntentType.CreateEnum or IntentType.CreateInterface)
-        {
-            // Checked beside the rest of its project, which also fills in the members of the
-            // interfaces it implements: compiled alone, a project interface was "CS0246 not found".
-            var target = ProjectLocator.Resolve(ctx.Command, ctx.CurrentProject, ctx.WorkspaceRoot);
-            var completed = NewClassCompletion.Complete(code, target);
+        // Checked beside the rest of its project, which also fills in the members of the
+        // interfaces it implements: compiled alone, a project interface was "CS0246 not found".
+        var target = ProjectLocator.Resolve(ctx.Command, ctx.CurrentProject, ctx.WorkspaceRoot);
+        var completed = NewClassCompletion.Complete(code, target);
 
-            // Checked with its project's files, an error is the class's own: saved, it made the
-            // project fail dotnet build while create class reported success.
-            if (completed.Errors.Count > 0 && !string.IsNullOrWhiteSpace(target.ProjectFile))
-            {
-                NewClassCompletion.ReportRefused(completed);
-                return false;
-            }
-
-            NewClassCompletion.Report(completed);
-            code = completed.Code;
-        }
-        else
+        // Checked with its project's files, an error is the class's own: saved, it made the
+        // project fail dotnet build while create class reported success.
+        if (completed.Errors.Count > 0 && !string.IsNullOrWhiteSpace(target.ProjectFile))
         {
-            SemanticCompilerRunner.RunSemanticAndCompile(ctx.Command, code, ctx.ConfiguredRules);
+            NewClassCompletion.ReportRefused(completed);
+            return false;
         }
 
-        GeneratedCodeService.Save(ctx.Command, code, ctx.CurrentProject, ctx.WorkspaceRoot);
+        NewClassCompletion.Report(completed);
+        GeneratedCodeService.Save(ctx.Command, completed.Code, ctx.CurrentProject, ctx.WorkspaceRoot);
         return true;
     }
 

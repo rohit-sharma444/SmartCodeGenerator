@@ -52,8 +52,8 @@ has a handler, so a caller can preview a command without running it.
 
 Lower-level building blocks are also public, e.g.:
 
-- `NaturalLanguageCodeEngine.ExecuteCommand(command, workspaceRoot)` — generate
-  code for an already-parsed command.
+- `CodeGenerationEngine.Generate(command)` — generate the source of a class,
+  interface or enum for an already-parsed create command.
 - `RoslynClassGenerator` — build C# source from a `ClassDefinition`.
 - `Compiler.Compile` / `Compiler.CompileSources` — compile one source, or every
   class in a workspace together.
