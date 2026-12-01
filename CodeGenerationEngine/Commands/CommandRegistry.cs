@@ -27,6 +27,14 @@ public static class CommandRegistry
         .. LearningCommands.All,
     ];
 
+    /// <summary>
+    /// Every help entry: the definitions' and <see cref="HostCommands"/>', sorted by
+    /// <see cref="CommandInfo.HelpOrder"/>. The keys are explicit so the order does not depend on
+    /// which file or group an entry is declared in. CommandDictionary.Commands is a view of this.
+    /// </summary>
+    public static IReadOnlyList<CommandInfo> HelpEntries { get; } =
+        [.. All.SelectMany(d => d.Help).Concat(HostCommands.Help).OrderBy(entry => entry.HelpOrder)];
+
     public static CommandDefinition? Find(IntentType intent) =>
         All.FirstOrDefault(definition => definition.Intent == intent);
 
