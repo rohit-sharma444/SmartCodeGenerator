@@ -58,6 +58,7 @@ public static class PropertyCommands
         {
             Preview = CommandPreviews.Property,
             VerbTargets = new(["delete", "remove"], ["property"], Priority: 100),
+            RecognisedByGuard = true,
             TargetsClass = true,
             VerbatimExtraction = true,
             Help =

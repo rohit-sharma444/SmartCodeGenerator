@@ -35,7 +35,7 @@ public sealed class CommandRegistryTests
             "No literal phrase, no verb list and no guard: " + string.Join(", ", unrecognised));
     }
 
-    /// <summary>Until CommandFront computes GuardedIntents from its guards, the two lists must agree.</summary>
+    /// <summary>GuardedIntents is computed from the guards' Produces, so this proves the definitions match the real guards.</summary>
     [TestMethod]
     public void RecognisedByGuard_matches_CommandFront_GuardedIntents()
     {
