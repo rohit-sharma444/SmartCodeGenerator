@@ -16,7 +16,7 @@
     --surface:     #ffffff;
     --ink:         #161d26;
     --muted:       #5c6875;
-    --faint:       #8a94a1;
+    --faint:       #5f6b78;
     --line:        #d5dce4;
     --line-soft:   #e4e9ef;
 
@@ -98,7 +98,7 @@
     --surface:     #18202a;
     --ink:         #e3e8ee;
     --muted:       #9ba7b4;
-    --faint:       #6e7a87;
+    --faint:       #8b97a5;
     --line:        #2d3846;
     --line-soft:   #232c38;
     --machine:     #131a23;
@@ -188,7 +188,7 @@
     --surface:     #fbf8f1;
     --ink:         #2b241a;
     --muted:       #6b5e4d;
-    --faint:       #978a77;
+    --faint:       #706354;
     --line:        #dbd0bd;
     --line-soft:   #e7dfd0;
     --machine:     #f4eee2;
@@ -354,7 +354,6 @@ body {
 /* State by weight rather than by depth. Every box carrying its own shadow made nine of them a
    column of floating chips; now only the ACTIVE one is a surface, and the rest are text on the
    page. The mark still says the state for anyone who cannot see the colour. */
-.stage-node.pending { opacity: 0.62; }
 .stage-node.pending .stage-title { font-weight: 500; color: var(--muted); }
 
 .stage-node.done .stage-title { color: var(--ink); }
@@ -2185,9 +2184,10 @@ body {
 
 .stage-node.pending .stage-mark { color: var(--muted); }
 
-/* Not dimmed as a whole: the number, the title and the line stay readable, and the lighter
-   colour alone says "not yet". */
-.stage-node.pending { opacity: 0.8; }
+/* Not dimmed: an opacity on the whole box took the muted title below 4.5:1 on the page ground.
+   "Not yet" is the muted colour, the lighter weight and a dashed ring round the number instead,
+   so every word on the rail stays readable. */
+.stage-node.pending .stage-mark { border-style: dashed; border-color: var(--faint); }
 
 /* The step count over the panel title, and the title tightened up under it. */
 .panel-step {

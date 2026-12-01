@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace CodeGenerator.Tests.Web;
@@ -40,5 +41,66 @@ public class AccessibilityStylesTests
         Assert.IsTrue(
             Regex.IsMatch(rule.Body, @"outline\s*:\s*2px\s+solid\s+var\(--accent"),
             $"the focus rule in {file} draws no solid accent outline");
+    }
+
+    /// <remarks>
+    /// --faint was #8a94a1, 3.07:1 on white and 2.67:1 on the page ground; warm's was 3.18:1. It
+    /// carries real words - placeholders, provenance, hints - so it is held to the 4.5:1 that WCAG
+    /// AA asks of body text, on every ground a theme paints it on.
+    /// </remarks>
+    [TestMethod]
+    [DataRow(":root")]
+    [DataRow(""":root:has(.workflow[data-theme="dark"])""")]
+    [DataRow(""":root:has(.workflow[data-theme="contrast"])""")]
+    [DataRow(""":root:has(.workflow[data-theme="warm"])""")]
+    public void Faint_text_on_the_build_page_is_readable(string theme)
+    {
+        var tokens = Tokens(Stylesheet("workflow.css"), theme);
+
+        foreach (var ground in new[] { "--surface", "--paper", "--machine" })
+        {
+            var ratio = Contrast(tokens["--faint"], tokens[ground]);
+            Assert.IsGreaterThanOrEqualTo(4.5, ratio, $"{theme}: --faint on {ground} is {ratio:0.00}:1");
+        }
+    }
+
+    [TestMethod]
+    public void Faint_text_on_the_chat_page_is_readable()
+    {
+        var tokens = Tokens(Stylesheet("chat.css"), ".chat");
+
+        foreach (var ground in new[] { "--panel", "--surface", "--sunken" })
+        {
+            var ratio = Contrast(tokens["--ink-faint"], tokens[ground]);
+            Assert.IsGreaterThanOrEqualTo(4.5, ratio, $"--ink-faint on {ground} is {ratio:0.00}:1");
+        }
+    }
+
+    /// <summary>The first block with exactly this selector, as name to hex colour.</summary>
+    private static Dictionary<string, string> Tokens(string css, string selector)
+    {
+        var block = Regex.Match(css, @"(?:^|\})\s*" + Regex.Escape(selector) + @"\s*\{([^}]*)\}");
+        Assert.IsTrue(block.Success, $"no {selector} block");
+
+        return Regex.Matches(block.Groups[1].Value, @"(--[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;")
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+    }
+
+    /// <summary>The WCAG 2 contrast ratio of two #rrggbb colours.</summary>
+    private static double Contrast(string a, string b)
+    {
+        static double Luminance(string hex)
+        {
+            double Channel(int at)
+            {
+                var v = int.Parse(hex.AsSpan(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0;
+                return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+            }
+
+            return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
+        }
+
+        var (x, y) = (Luminance(a), Luminance(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
     }
 }
