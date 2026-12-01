@@ -821,6 +821,7 @@ public static class CommandFront
     {
         try
         {
+            // Any project on purpose: this only restores the declared casing of a typed name.
             if (ClassFiles.FileOf(workspace, typed) is { } file)
                 return Path.GetFileNameWithoutExtension(file);
         }

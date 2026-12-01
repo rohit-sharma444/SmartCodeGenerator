@@ -16,7 +16,7 @@ public static class NaturalLanguageCodeEngine
             or IntentType.CreateInterface or IntentType.CreateEnum
                 => CodeGenerationEngine.Generate(command),
 
-            IntentType.ShowClass => ClassValidator.ShowClass(command.ClassName!),
+            IntentType.ShowClass => ClassValidator.ShowClass(workspaceRoot, command.ClassName!),
 
             IntentType.RenameClass => ClassRenameService.RenameClass(
                 workspaceRoot, command.ClassName!, command.NewClassName!, out var msg, out var renameWarnings)

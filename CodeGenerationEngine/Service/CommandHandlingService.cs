@@ -671,7 +671,7 @@ public static class CommandHandlingService
     {
         // ShowClass prints the class, or the warning that says why not; its return value is a
         // status, and echoing it printed "Class 'Nope' not found." and then "Class not found.".
-        return ClassValidator.ShowClass(ctx.Command.ClassName) == ClassValidator.ClassShown;
+        return ClassValidator.ShowClass(ctx.WorkspaceRoot, ctx.Command.ClassName) == ClassValidator.ClassShown;
     }
 
     private static bool HandleRenameClass(CommandExecutionContext ctx)
@@ -904,7 +904,12 @@ public static class CommandHandlingService
         // A rule on a class or property that is not there was accepted and reported as added, and
         // generate validator later skipped it with only a source comment to show for it.
         var className = ctx.Command.ClassName;
-        var classFile = EntityExtractor.FindClassFile(ctx.WorkspaceRoot, className);
+        if (!ClassFiles.TryFind(ctx.WorkspaceRoot, className, out var classFile, out var ambiguous))
+        {
+            Output.Error(ambiguous);
+            return false;
+        }
+
         if (classFile == null)
         {
             Output.Error($"Class '{className}' not found, so the rule was not added."
@@ -1092,10 +1097,14 @@ public static class CommandHandlingService
 
     private static bool HandleListProperties(CommandExecutionContext ctx)
     {
-        // Locate the class by name anywhere in the workspace (the old code built
-        // a path from the selected project without a ".cs" extension, so it never
-        // found the file).
-        var file = FindClassFile(ctx.WorkspaceRoot, ctx.Command.ClassName);
+        // Found the way the edit commands find it: the selected project's class, and a name two
+        // files share refused.
+        if (!ClassFiles.TryFindToRead(ctx.WorkspaceRoot, ctx.Command.ClassName, out var file, out var ambiguous))
+        {
+            Output.Error(ambiguous);
+            return false;
+        }
+
         if (file == null)
         {
             Console.WriteLine($"Class '{ctx.Command.ClassName}' not found.");
@@ -1120,16 +1129,6 @@ public static class CommandHandlingService
         foreach (var (type, name) in properties)
             Console.WriteLine($"  {type} {name}");
         return true;
-    }
-
-    private static string? FindClassFile(string workspaceRoot, string className)
-    {
-        if (string.IsNullOrWhiteSpace(className))
-            return null;
-
-        return Directory.GetFiles(workspaceRoot, "*.cs", SearchOption.AllDirectories)
-            .FirstOrDefault(f => Path.GetFileNameWithoutExtension(f)
-                .Equals(className, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool HandleCreateProperty(CommandExecutionContext ctx)
@@ -1284,7 +1283,13 @@ public static class CommandHandlingService
         if (rules.Count == 0)
         {
             // "No validation rules for 'Nope'" read as though Nope were a class with none.
-            if (EntityExtractor.FindClassFile(workspaceRoot, className) == null)
+            if (!ClassFiles.TryFindToRead(workspaceRoot, className, out var classFile, out var ambiguous))
+            {
+                Output.Error(ambiguous);
+                return false;
+            }
+
+            if (classFile == null)
             {
                 Output.Warning($"Class '{className}' not found."
                     + CloseNames.Hint(className, EntityExtractor.ClassNames(workspaceRoot)));
