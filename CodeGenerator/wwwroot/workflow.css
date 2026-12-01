@@ -372,11 +372,12 @@ body {
        stays reachable without scrolling back up, which is the point of moving it here. */
     position: sticky;
     top: 1.25rem;
+
+    /* A number in each step's circle, so the rail reads as one to ten. */
+    counter-reset: stage;
 }
 
-/* Too narrow for seven: wrap, and drop the connectors with the row. A connector drawn to the
-   left of the first node of a wrapped row points at nothing — there is no selector for
-   "first in row", so the honest answer is to draw none. */
+/* Too narrow for the rail: a wrapped row. */
 @media (max-width: 900px) {
     .stage-diagram {
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -386,8 +387,6 @@ body {
         /* A sticky row across the top would cover the panel it belongs to. */
         position: static;
     }
-
-    .stage-node + .stage-node::before { display: none; }
 }
 
 /* A row, not a pill. The stadium held a centred title over a centred answer, which cost width
@@ -411,54 +410,45 @@ body {
     background: transparent;
     text-align: left;
     transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+    counter-increment: stage;
 }
+
+.stage-title { display: block; font-weight: 600; }
+.stage-blurb { display: block; font-size: 0.82em; color: var(--pending); }
 
 /* Smaller, to match. The rail is a map of where you are, not a place to read from. */
 .stage-node .stage-title { font-size: 0.86em; font-weight: 600; }
 .stage-node .stage-answer { font-size: 0.76em; }
 
-/* The one box that is allowed to grow: it carries the back arrow and the step forward. */
-.stage-node.active { padding-top: var(--space-2); padding-bottom: var(--space-2); }
-
-/* State by weight rather than by depth. Every box carrying its own shadow made nine of them a
-   column of floating chips; now only the ACTIVE one is a surface, and the rest are text on the
-   page. The mark still says the state for anyone who cannot see the colour. */
+/* State by weight rather than by depth: only the ACTIVE box is a surface, and the rest are text
+   on the page. The mark still says the state for anyone who cannot see the colour. */
 .stage-node.pending .stage-title { font-weight: 500; color: var(--muted); }
 
 .stage-node.done .stage-title { color: var(--ink); }
 
+/* The open step: a soft accent ground with a bar down its left edge. The one box that is
+   allowed to grow: it carries the back arrow and the step forward. */
 .stage-node.active {
-    background: var(--surface);
-    border-color: var(--accent);
-    box-shadow: var(--lift-raised);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-color: transparent;
+    background: var(--accent-wash);
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .stage-node.active .stage-title { color: var(--accent-ink); }
+
+/* A step already answered is plain text with a green tick, not a green box: nine outlined boxes
+   was most of what made the rail look busy. The tick still says the state. */
+.stage-node.done { border-color: transparent; }
 
 .stage-node.failed { background: var(--surface); border-color: var(--failed); }
 
 /* Only where there is something to click. Lifting a pending box invites a click it refuses. */
 .stage-node.done:hover,
-.stage-node.next:hover { background: var(--line-soft); }
+.stage-node.next:hover { background: var(--machine); transform: translateY(-1px); }
 
-/* The connector. On the node rather than between nodes, so it cannot get out of step with the
-   grid's own wrapping; hidden on the last of a row by the grid overflowing invisibly. */
-/* No connector between rows. It was drawn for centred pills, where the eye needed help getting
-   from one shape to the next; rows four pixels apart already read as one list, and a stub
-   hanging off the left of each one only added ink. */
-.stage-node + .stage-node::before { content: none; }
-
-/* Narrow, where the rail is a row again: back to a horizontal stub on the left. */
-@media (max-width: 900px) {
-    .stage-node + .stage-node::before {
-        left: -1.4rem;
-        top: 50%;
-        width: 1rem;
-        height: auto;
-        border-left: 0;
-        border-top: 2px solid var(--line);
-    }
-}
+.stage-node.failed:hover { transform: translateY(-1px); }
 
 /* The whole box is the click target where the box is clickable: a small link inside a card is a
    worse target than the card, and the card is what the user is looking at. */
@@ -489,10 +479,39 @@ body {
     color: var(--faint);
 }
 
-.stage-node.done .stage-mark { background: var(--ok-wash); border-color: var(--done); }
-.stage-node.active .stage-mark { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.stage-node.done .stage-mark { background: var(--ok-wash); border-color: var(--done); color: var(--done); }
+
+/* The open step shows its number (see the counter below), not the glyph the markup writes. */
+.stage-node.active .stage-mark {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-size: 0;
+}
 
 .stage-node.failed .stage-mark { color: var(--failed); border-color: var(--failed); }
+
+/* Not dimmed: an opacity on the whole box took the muted title below 4.5:1 on the page ground.
+   "Not yet" is the muted colour, the lighter weight and a dashed ring round the number instead,
+   so every word on the rail stays readable. */
+.stage-node.pending .stage-mark {
+    border-style: dashed;
+    border-color: var(--faint);
+    color: var(--muted);
+}
+
+/* A number in each step's circle. The marks the markup writes (a tick, a dot, an arrow) stay for
+   done, failed and next steps; the open and pending steps show their number instead. */
+.stage-node.pending .stage-mark::before,
+.stage-node.active .stage-mark::before {
+    content: counter(stage);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* The next step keeps its arrow: it is the click forward. */
+.stage-node.next .stage-mark::before { content: none; }
 
 /* The answer the box holds. Darker than the blurb it replaces: it is what the user came back to
    the diagram to read. */
@@ -531,9 +550,6 @@ body {
     color: var(--active);
 }
 
-.stage-node.done:hover,
-.stage-node.failed:hover { transform: translateY(-1px); }
-
 .stage-node.done:hover .stage-change,
 .stage-node.failed:hover .stage-change,
 .node-open:focus-visible .stage-change { display: block; }
@@ -549,14 +565,14 @@ body {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin-top: 0.15rem;
+    margin-top: 0.4rem;
 }
 
 /* Quiet next to the step forward: going back is available, not encouraged. */
 .stage-back {
-    padding: 0.3rem 0.5rem;
+    padding: 0.4rem 0.6rem;
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--pending);
     font: inherit;
@@ -584,18 +600,20 @@ body {
 
 /* The step forward, inside the box the user is answering. The one loud thing on the page. */
 .stage-continue {
-    padding: 0.3rem 0.7rem;
+    padding: 0.4rem 0.95rem;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--active);
+    box-shadow: var(--lift-flat);
     color: var(--on-accent);
     font: inherit;
     font-size: 0.85em;
     font-weight: 600;
     cursor: pointer;
+    transition: filter 120ms ease, box-shadow 120ms ease;
 }
 
-.stage-continue:hover:not(:disabled) { filter: brightness(1.08); }
+.stage-continue:hover:not(:disabled) { filter: brightness(1.08); box-shadow: var(--lift-raised); }
 
 /* Disabled rather than hidden: what the user is working towards should stay visible. */
 .stage-continue:disabled {
@@ -611,7 +629,8 @@ body {
     color: var(--ink);
 }
 
-.stage-node.next:hover { transform: translateY(-1px); }
+/* After .next: the next box is also pending, and pending's colour wins. */
+.stage-node.pending { color: var(--pending); }
 
 /* One answer per line. Inline labels run seven application types into a single paragraph, which
    reads as prose rather than as a choice. */
@@ -872,17 +891,6 @@ body {
 /* The Generate stage's own lines ("Generated test project at C:\...\Name.Tests"): a path has no
    space to wrap at, and at 1024 px a long app name ran it past the panel's right edge. */
 .report-line { overflow-wrap: anywhere; }
-
-.stage-node.pending { color: var(--pending); }
-/* Colour only. The ring this used to add lived here, later in the file than the elevation
-   rules, so it silently replaced the active stage's lift - the one box meant to float highest
-   had no shadow at all. The ring is now part of --lift-active instead of competing with it. */
-.stage-node.active  { border-color: var(--active); }
-.stage-node.done    { border-color: var(--done); }
-.stage-node.failed  { border-color: var(--failed); }
-
-.stage-title { display: block; font-weight: 600; }
-.stage-blurb { display: block; font-size: 0.82em; color: var(--pending); }
 
 /* Panel buttons: one loud action per panel at most, everything else quiet. Navigation is not
    here any more — it is in the boxes. The Data stage's connect button sits in the format block
@@ -1675,12 +1683,11 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     .stage-node:not(.active) .stage-answer { display: none; }
 
     .stage-node.active { grid-column: 1 / -1; }
-
-    .stage-node + .stage-node::before { display: none; }
 }
 
 /* The help icon on each stage box. A sibling of the box button, pinned to the top right, so it is
-   one click on any box - including one not reached yet, which can be read about in advance. */
+   one click on any box - including one not reached yet, which can be read about in advance.
+   Present on every step, so quiet until the step is pointed at. */
 .stage-node .stage-help {
     position: absolute;
     top: var(--space-2);
@@ -1697,6 +1704,8 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     color: var(--muted);
     background: var(--surface);
     text-decoration: none;
+    opacity: 0.45;
+    transition: opacity 120ms ease;
 }
 
 .stage-node .stage-help:hover,
@@ -1704,6 +1713,18 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     color: var(--accent-ink);
     border-color: var(--accent);
     background: var(--accent-wash);
+}
+
+.stage-node:hover .stage-help,
+.stage-node.active .stage-help,
+.stage-node .stage-help:focus-visible { opacity: 1; }
+
+/* The mark is drawn at 16px; a transparent ring round it makes the part that takes the click
+   24px without moving anything. */
+.stage-node .stage-help::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
 }
 
 .workflow.stage-help-page { display: block; max-width: 42rem; }
@@ -1810,38 +1831,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     }
 
     .stage-node.done:not(:last-child)::after { background: var(--done); opacity: 0.55; }
-}
-
-/* A step already answered is plain text with a green tick, not a green box: nine outlined boxes
-   was most of what made the rail look busy. The tick still says the state. */
-.stage-node.done { border-color: transparent; }
-
-.stage-node.done .stage-mark { color: var(--done); }
-
-/* The open step: a soft accent ground with a bar down its left edge. */
-.stage-node.active {
-    border-color: transparent;
-    background: var(--accent-wash);
-    box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.stage-node.done:hover,
-.stage-node.next:hover { background: var(--machine); }
-
-.stage-move { margin-top: 0.4rem; }
-
-.stage-continue {
-    padding: 0.4rem 0.95rem;
-    border-radius: var(--radius-sm);
-    box-shadow: var(--lift-flat);
-    transition: filter 120ms ease, box-shadow 120ms ease;
-}
-
-.stage-continue:hover:not(:disabled) { box-shadow: var(--lift-raised); }
-
-.stage-back {
-    padding: 0.4rem 0.6rem;
-    border-radius: var(--radius-sm);
 }
 
 /* The panel: a soft border all round and the accent as a band along the top, drawn inside the
@@ -2115,32 +2104,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 /* The closing view sits under the banner, not in its row. */
 .workflow:not(.stage-help-page) > .finished { grid-row: 3; }
 
-/* A number in each step's circle, so the rail reads as one to ten. The marks the markup writes
-   (a tick, a dot, an arrow) stay for done, failed and next steps; the open and pending steps
-   show their number instead. */
-.stage-diagram { counter-reset: stage; }
-.stage-node { counter-increment: stage; }
-
-.stage-node.pending .stage-mark::before,
-.stage-node.active .stage-mark::before {
-    content: counter(stage);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-.stage-node.active .stage-mark { font-size: 0; }
-
-/* The next step keeps its arrow: it is the click forward. */
-.stage-node.next .stage-mark::before { content: none; }
-
-.stage-node.pending .stage-mark { color: var(--muted); }
-
-/* Not dimmed: an opacity on the whole box took the muted title below 4.5:1 on the page ground.
-   "Not yet" is the muted colour, the lighter weight and a dashed ring round the number instead,
-   so every word on the rail stays readable. */
-.stage-node.pending .stage-mark { border-style: dashed; border-color: var(--faint); }
-
 /* The step count over the panel title, and the title tightened up under it. */
 .panel-step {
     margin: 0 0 0.2rem;
@@ -2308,16 +2271,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     font-weight: 600;
 }
 
-/* The help marks on the rail: present on every step, so quiet until the step is pointed at. */
-.stage-node .stage-help {
-    opacity: 0.45;
-    transition: opacity 120ms ease;
-}
-
-.stage-node:hover .stage-help,
-.stage-node.active .stage-help,
-.stage-node .stage-help:focus-visible { opacity: 1; }
-
 /* The Review page's offered rules: read as sentences, so in the reading face rather than in
    code type, with the checkbox lined up on the first line. */
 .proposal-row {
@@ -2452,14 +2405,6 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
 }
 
 .workflow.stage-help-page > h1 { margin-top: 0; }
-
-/* The help mark on each rail box is drawn at 16px; a transparent ring round it makes the part
-   that takes the click 24px without moving anything. */
-.stage-node .stage-help::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-}
 
 /* The file picker's button in the secondary buttons' weight and hover. */
 .panel input[type="file"]::file-selector-button {
