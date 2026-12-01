@@ -21,8 +21,8 @@
 <rect x="270.0" y="363.0" width="260.0" height="34.0" rx="8" fill="#dcfce7" stroke="#238636" stroke-width="1.5"/>
 <text x="400.0" y="384.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >NaturalLanguagePipeline.Handle</text>
 <rect x="270.0" y="424.0" width="260.0" height="52.0" rx="8" fill="#dcfce7" stroke="#238636" stroke-width="1.5"/>
-<text x="400.0" y="445.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >NaturalLanguageEngine.Analyze</text>
-<text x="400.0" y="463.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >primary action verb</text>
+<text x="400.0" y="445.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >CommandFront.Parse: literal phrases,</text>
+<text x="400.0" y="463.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >guards, then NLE + mapper</text>
 <rect x="275.0" y="513.0" width="250.0" height="34.0" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
 <text x="400.0" y="534.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >Rules recognize the line?</text>
 <rect x="35.0" y="585.0" width="190.0" height="70.0" rx="8" fill="#dcfce7" stroke="#238636" stroke-width="1.5"/>
@@ -30,8 +30,8 @@
 <text x="130.0" y="624.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >suggest the nearest command;</text>
 <text x="130.0" y="642.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >runs only after you confirm</text>
 <rect x="265.0" y="594.0" width="270.0" height="52.0" rx="8" fill="#dcfce7" stroke="#238636" stroke-width="1.5"/>
-<text x="400.0" y="615.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >CommandHandlingService</text>
-<text x="400.0" y="633.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >parse, detect intent, extract entities</text>
+<text x="400.0" y="615.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >CommandHandlingService.Run</text>
+<text x="400.0" y="633.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >Run: the handler, a CommandResult</text>
 <rect x="350.0" y="693.0" width="100.0" height="34.0" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
 <text x="400.0" y="714.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1f2937" >intent?</text>
 <rect x="35.0" y="755.0" width="150.0" height="70.0" rx="8" fill="#dcfce7" stroke="#238636" stroke-width="1.5"/>
