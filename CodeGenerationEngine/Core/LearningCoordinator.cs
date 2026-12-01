@@ -1,4 +1,5 @@
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerationEngine.Core;
 
@@ -30,7 +31,27 @@ public static class LearningCoordinator
         IntentType intent,
         bool success,
         ParsedCommand? command)
+        => RecordOutcome(
+            sentence, intent, success ? CommandOutcome.Succeeded : CommandOutcome.Failed, command);
+
+    /// <summary>
+    /// Reinforces the reading of <paramref name="sentence"/> when the command succeeded and
+    /// weakens it when it failed.
+    /// </summary>
+    /// <remarks>
+    /// Nothing found does neither: the command was read and ran correctly, and an empty answer
+    /// says nothing about whether the reading was the one meant. Nor does it confirm a retry of an
+    /// earlier miss as a phrasing. A rephrase of the previous command still weakens that command's
+    /// reading, as it does whatever this one's outcome.
+    /// </remarks>
+    public static void RecordOutcome(
+        string sentence,
+        IntentType intent,
+        CommandOutcome outcome,
+        ParsedCommand? command)
     {
+        var success = outcome == CommandOutcome.Succeeded;
+
         if (!LearnedIntentStore.Enabled || string.IsNullOrWhiteSpace(sentence))
             return;
 
@@ -54,7 +75,11 @@ public static class LearningCoordinator
             LearnedIntentStore.Current.Weaken(_lastSentence, _lastIntent);
         }
 
-        if (intent == IntentType.Unknown || !success)
+        if (outcome == CommandOutcome.NothingFound)
+        {
+            // Neither reinforced nor weakened.
+        }
+        else if (intent == IntentType.Unknown || !success)
         {
             if (intent != IntentType.Unknown)
                 LearnedIntentStore.Current.Weaken(sentence, intent);
