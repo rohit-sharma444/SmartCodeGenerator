@@ -517,6 +517,10 @@ body:has(:is(.chat, .val-page, .rel-page)[data-theme="warm"]) {
     font: 15px/1.55 var(--sans, "Segoe UI Variable Text"), "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
+/* workflow.css pads the body for the build page's card. This page paints its own full-height
+   ground, so that padding showed as a strip of the body's gradient along the top and left. */
+body:has(.rel-page) { padding: 0; }
+
 .rel-page *,
 .rel-page *::before,
 .rel-page *::after { box-sizing: border-box; }
