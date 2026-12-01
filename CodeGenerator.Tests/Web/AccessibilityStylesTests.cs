@@ -93,6 +93,121 @@ public class AccessibilityStylesTests
         }
     }
 
+    /// <summary>
+    /// Every text colour on the chat, validation and menu surfaces, against every ground the page
+    /// paints it on, in every theme the drop-down offers. Light is the <c>.chat</c> block; the
+    /// others are the blocks keyed on <c>.chat[data-theme="..."]</c>.
+    /// </summary>
+    /// <remarks>
+    /// The pairs are the ones the rules draw: body text on the three grounds, the accent as a link
+    /// and on its own wash, white-or-black on the accent's buttons, each verdict on its own wash
+    /// (the badge) and on the panel (the validation page's results), and code on the sunken
+    /// ground its blocks sit on.
+    /// </remarks>
+    [TestMethod]
+    [DataRow("light")]
+    [DataRow("dark")]
+    [DataRow("contrast")]
+    [DataRow("warm")]
+    public void Text_on_the_chat_page_is_readable_in_every_theme(string theme)
+    {
+        var tokens = ChatTheme(theme);
+        var pairs = new List<(string Ink, string Ground)>();
+
+        foreach (var ink in new[] { "--ink", "--ink-soft", "--ink-faint", "--accent" })
+            foreach (var ground in new[] { "--panel", "--surface", "--sunken" })
+                pairs.Add((ink, ground));
+
+        pairs.AddRange([
+            ("--ink", "--accent-soft"), ("--accent", "--accent-soft"), ("--accent-ink", "--accent"),
+            ("--done", "--done-soft"), ("--done", "--panel"),
+            ("--failed", "--failed-soft"), ("--failed", "--panel"), ("--failed", "--sunken"),
+            ("--unsure", "--unsure-soft"), ("--unsure", "--panel"),
+        ]);
+
+        foreach (var code in new[] { "--tok-keyword", "--tok-text", "--tok-comment", "--tok-number" })
+            pairs.AddRange([(code, "--sunken"), (code, "--panel")]);
+
+        foreach (var (ink, ground) in pairs)
+        {
+            var ratio = Contrast(tokens[ink], tokens[ground]);
+            Assert.IsGreaterThanOrEqualTo(4.5, ratio, $"{theme}: {ink} on {ground} is {ratio:0.00}:1");
+        }
+    }
+
+    /// <summary>The focus ring is a 2px outline in --accent; it must stand off every ground at
+    /// the 3:1 WCAG asks of a control's boundary, in every theme.</summary>
+    [TestMethod]
+    [DataRow("light")]
+    [DataRow("dark")]
+    [DataRow("contrast")]
+    [DataRow("warm")]
+    public void The_focus_ring_on_the_chat_page_is_visible_in_every_theme(string theme)
+    {
+        var tokens = ChatTheme(theme);
+
+        foreach (var ground in new[] { "--panel", "--surface", "--sunken" })
+        {
+            var ratio = Contrast(tokens["--accent"], tokens[ground]);
+            Assert.IsGreaterThanOrEqualTo(3.0, ratio, $"{theme}: the ring on {ground} is {ratio:0.00}:1");
+        }
+    }
+
+    /// <summary>A theme block that leaves a colour out paints that colour light: white panels
+    /// under light text on the dark page.</summary>
+    [TestMethod]
+    [DataRow("dark")]
+    [DataRow("contrast")]
+    [DataRow("warm")]
+    public void Every_chat_colour_has_a_value_in_every_theme(string theme)
+    {
+        var css = Stylesheet("chat.css");
+        var light = Regex.Match(css, @"(?:^|\})\s*\.chat\s*\{([^}]*)\}").Groups[1].Value;
+        var block = ChatThemeBlock(css, theme);
+
+        foreach (var name in Regex.Matches(light, @"(--[a-z0-9-]+)\s*:\s*(?:#|rgba?\()").Select(m => m.Groups[1].Value))
+            Assert.IsTrue(Regex.IsMatch(block, Regex.Escape(name) + @"\s*:"), $"{theme} sets no {name}");
+
+        // The page ground and the relationship page's heading read workflow.css's names.
+        foreach (var name in new[] { "--paper", "--accent-wash", "--pending", "color-scheme" })
+            Assert.IsTrue(Regex.IsMatch(block, Regex.Escape(name) + @"\s*:"), $"{theme} sets no {name}");
+    }
+
+    /// <summary>Each theme block reaches the menu and the two pages outside <c>.chat</c> through
+    /// body, and every theme the drop-down offers has one.</summary>
+    [TestMethod]
+    public void Every_theme_reaches_the_chat_validation_and_relationship_pages()
+    {
+        var css = Stylesheet("chat.css");
+
+        foreach (var theme in CodeGenerator.Web.Workflow.WorkflowThemes.All
+                     .Where(t => t.Key != CodeGenerator.Web.Workflow.WorkflowThemes.Default))
+        {
+            StringAssert.Contains(css, $$""".chat[data-theme="{{theme.Key}}"],""");
+            StringAssert.Contains(css, $$"""body:has(:is(.chat, .val-page, .rel-page)[data-theme="{{theme.Key}}"])""");
+        }
+    }
+
+    /// <summary>A chat theme's colours: the light <c>.chat</c> block, or the block keyed on
+    /// <c>.chat[data-theme="..."]</c>.</summary>
+    private static Dictionary<string, string> ChatTheme(string theme)
+    {
+        if (theme == "light")
+            return Tokens(Stylesheet("chat.css"), ".chat");
+
+        return Regex.Matches(ChatThemeBlock(Stylesheet("chat.css"), theme), @"(--[a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*;")
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+    }
+
+    private static string ChatThemeBlock(string css, string theme)
+    {
+        var block = Regex.Match(css,
+            @"(?:^|\})\s*" + Regex.Escape($".chat[data-theme=\"{theme}\"]") + @"\s*,[^{]*\{([^}]*)\}");
+        Assert.IsTrue(block.Success, $"no chat block for {theme}");
+
+        return block.Groups[1].Value;
+    }
+
     /// <summary>The first block with exactly this selector, as name to hex colour.</summary>
     private static Dictionary<string, string> Tokens(string css, string selector)
     {
