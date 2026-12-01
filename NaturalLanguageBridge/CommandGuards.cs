@@ -135,6 +135,12 @@ public static partial class CommandFront
             && (kindMatch.Groups["mods"].Value.Length > 0
                 || !kindMatch.Groups["kind"].Value.Equals("class", StringComparison.OrdinalIgnoreCase)))
         {
+            // `create static class library X`: a class library is a project, which takes no modifier.
+            // Refused here, so the line is not read as a class or a project and nothing is created.
+            if (kindMatch.Groups["kind"].Value.Equals("class", StringComparison.OrdinalIgnoreCase)
+                && ClassLibraryRestRe.Match(kindMatch.Groups["rest"].Value) is { Success: true } library)
+                return ModifiedClassLibrary(kindMatch, library, input);
+
             var plain = Parse($"{kindMatch.Groups["verb"].Value} class {kindMatch.Groups["rest"].Value}", workspace);
             if (plain.Intent == IntentType.CreateClass)
             {
@@ -153,6 +159,27 @@ public static partial class CommandFront
             }
         }
         return null;
+    }
+
+    private static readonly Regex ClassLibraryRestRe =
+        new(@"^library\b(?:\s+(?<name>[A-Za-z_][\w.]*))?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static ParsedCommand ModifiedClassLibrary(Match kindMatch, Match library, string? input)
+    {
+        var modifier = kindMatch.Groups["mods"].Value
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
+        var name = library.Groups["name"].Success ? library.Groups["name"].Value : "<name>";
+        var cmd = new ParsedCommand
+        {
+            Intent = IntentType.CreateClass,
+            ClassName = library.Groups["name"].Value,
+            OriginalSentence = input ?? string.Empty,
+            Confidence = 1.0
+        };
+        cmd.Metadata[ParsedCommand.KindErrorKey] =
+            $"A class library is a project, and a project cannot be {modifier}. "
+            + $"Did you mean 'create class library {name}' or 'create {modifier} class {name}'?";
+        return cmd;
     }
 
     private static ParsedCommand? ParseCreateClass(string text, string? input, string workspace)

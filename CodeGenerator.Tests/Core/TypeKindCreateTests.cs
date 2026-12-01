@@ -241,4 +241,21 @@ public sealed class TypeKindCreateTests
         Assert.IsFalse(File.Exists(Path.Combine(Shop, file)));
         CollectionAssert.AreEqual(before, Directory.GetFiles(Shop).Order().ToArray());
     }
+
+    [TestMethod]
+    [DataRow("create static class library Data", "static")]
+    [DataRow("create abstract class library Data", "abstract")]
+    [DataRow("create sealed class library Data", "sealed")]
+    public void A_modifier_on_a_class_library_is_refused_and_nothing_is_created(string sentence, string modifier)
+    {
+        var before = Directory.GetFileSystemEntries(_workspace, "*", SearchOption.AllDirectories).Order().ToArray();
+
+        Assert.IsFalse(Run(sentence), LastOutput);
+
+        StringAssert.Contains(LastOutput,
+            $"A class library is a project, and a project cannot be {modifier}. "
+            + $"Did you mean 'create class library Data' or 'create {modifier} class Data'?");
+        CollectionAssert.AreEqual(before,
+            Directory.GetFileSystemEntries(_workspace, "*", SearchOption.AllDirectories).Order().ToArray());
+    }
 }

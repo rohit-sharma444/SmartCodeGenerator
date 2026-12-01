@@ -40,6 +40,7 @@ public sealed class CommandGuardOrderSnapshotTests
         // CreateProjectRe, ahead of create class ("class library" is a project).
         "create console project shop",
         "create class library Data.Core",
+        "create static class library Data",
         "create worker service Jobs",
         // TypeKindRe, then CreateClassRe.
         "create abstract class Shape",

@@ -114,6 +114,31 @@ public sealed class TypeKindParseTests
     }
 
     [TestMethod]
+    [DataRow("create static class library Data", "static", "Data")]
+    [DataRow("create a static class library Data", "static", "Data")]
+    [DataRow("create abstract class library Data", "abstract", "Data")]
+    [DataRow("create sealed class library Data", "sealed", "Data")]
+    [DataRow("create static class library", "static", "<name>")]
+    public void A_modifier_on_a_class_library_is_refused(string sentence, string modifier, string name)
+    {
+        var cmd = CommandFront.Parse(sentence, _workspace);
+
+        Assert.AreEqual(IntentType.CreateClass, cmd.Intent);
+        Assert.IsTrue(cmd.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var error));
+        Assert.AreEqual(
+            $"A class library is a project, and a project cannot be {modifier}. "
+            + $"Did you mean 'create class library {name}' or 'create {modifier} class {name}'?",
+            error);
+    }
+
+    [TestMethod]
+    public void A_class_library_with_no_modifier_is_still_a_project()
+    {
+        Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create class library Data", _workspace).Intent);
+        Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create a class library Data", _workspace).Intent);
+    }
+
+    [TestMethod]
     [DataRow("create enum Status with values")]
     [DataRow("create enum Status with members")]
     [DataRow("create enum Status having values")]

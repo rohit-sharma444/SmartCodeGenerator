@@ -283,6 +283,15 @@ public static class ClassCommands
     {
         var command = ctx.Command;
 
+        // A line the parser refused by its kind (`create static class library X` names a project)
+        // may have no class name; its reason is the clearer message.
+        if (command.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var parseError)
+            && !string.IsNullOrWhiteSpace(parseError))
+        {
+            Output.Error(parseError);
+            return CommandOutcome.Failed;
+        }
+
         if (!ClassValidator.IsValidClassName(command.ClassName))
         {
             Output.Error("Error: Could not determine a valid class name from input.");
