@@ -116,6 +116,17 @@ plain `Line`. Four and no more: a screen painted in six colours reads as less
 considered, not more, so anything that is not one of those goes through `Line` and
 keeps the terminal's own colour.
 
+When colour is on, `CommandColour.Run` captures a command's output as blocks
+(`CommandOutput.Capture`) and prints them when the command has finished, through
+`ConsoleRenderer`, in the colour of its verdict: green when it succeeded, red when it
+failed, amber when it was not recognized or found nothing (`CommandVerdict.NothingFound`,
+for an empty `list methods` and the like). A warning or error line inside the output
+keeps its own colour; every other line takes the verdict's. A question asked during a
+command (the AI confirm menu) goes through `CommandPrompts.Ask`, which first prints what
+was captured so far, so the question is visible. `build app`, `batch` and `demo` are not
+captured, because they show progress as they go. With colour off, nothing is captured
+and the bytes are those the command printed.
+
 `ColourDelivery` decides **how** colour is delivered, once per process:
 
 - **ANSI escape sequences** when virtual-terminal processing can be enabled — which
@@ -233,8 +244,8 @@ build app: a shop that sells books nologin
 ## Commands
 
 The command reference is [`docs/commands.md`](../docs/commands.md). It is generated from the
-catalog in `CodeGenerationEngine/Core/CommandDictionary.cs`, and a test fails when the two
-differ, so it lists every command this build understands. This file used to keep its own table
+help entries of the command registry (`CodeGenerationEngine/Commands/`, read through
+`CommandDictionary`), and a test fails when the two differ, so it lists every command this build understands. This file used to keep its own table
 by hand, and that table had fallen far behind — undo and redo, `run` and
 `save session`, the method and property edits, the AI and learning commands, `chat` among them.
 
@@ -320,9 +331,12 @@ pair and says they stay JSON.
 `chat` (or `ui`) serves a second Blazor Server page from this process, the same way
 `BuildAppWebHost` serves the workflow: `ChatWebHost` on `LoopbackHost`, a loopback port and a
 one-off token, alive for exactly one command. `ChatSession` is a singleton per host, so two tabs
-see one conversation. It runs the commands one at a time, because the output capture swaps the
-process-wide `Console.Out` and the engine keeps static state; the composer is disabled in every
-tab while one runs. The page draws the transcript, a Solution Explorer–style tree of the
+see one conversation. It runs the commands one at a time, because the engine keeps static state;
+the composer is disabled in every tab while one runs. Each command runs inside a
+`CommandOutput` capture scope, and its card is drawn from the blocks: code, tables and lists
+as such, warning, error, success and detail lines each in their colour, and a grey *Nothing
+found* badge for an empty answer. The page follows the theme saved in
+`.codegen/workflow-theme.json` and has its own Theme drop-down in the header. The page draws the transcript, a Solution Explorer–style tree of the
 registered projects (`ProjectTree`), and Undo and Redo beside Send. A tab closed and never
 replaced ends the session, so the console is not left waiting on a page nobody has open.
 `show relationships` and the validation page are served the same way.

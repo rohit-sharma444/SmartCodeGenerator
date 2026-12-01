@@ -21,14 +21,46 @@ command for `create class Customer with properties Name string`, the engine:
    `AnalyzeClass`, and so on).
 2. **Generates and persists code** using Roslyn, then runs semantic and
    compilation checks over the result.
-3. **Reports the outcome** to `LearningCoordinator`, which reinforces or weakens
+3. **Reports the outcome** — `Succeeded`, `NothingFound` or `Failed` — as a
+   `CommandResult`, and to `LearningCoordinator`, which reinforces or weakens
    the learned intent memory (`LearnedIntentMemory`, stored by
-   `LearnedIntentStore`). Learning of whole phrases from a miss followed by a
-   retry (`PhraseCandidates`) is also recorded here, and shipped phrases are
-   reviewed by hand.
+   `LearnedIntentStore`; nothing found changes neither). Learning of whole
+   phrases from a miss followed by a retry (`PhraseCandidates`) is also recorded
+   here, and shipped phrases are reviewed by hand.
 
 `CommandParser`, `CommandNormalizer`, `CommandDictionary` and `EntityExtractor`
 in `Core/` normalize text and read entities back out of generated class files.
+
+### The command registry
+
+Every command is declared once, as a `CommandDefinition` in `Commands/` (one
+group file per area, such as `ClassCommands.cs` and `ValidationCommands.cs`):
+its literal phrases, its verbs and targets (which build both the bridge's
+`NlpCommandMapper` table and the `IntentRepository` default rules for the AI
+corpus), its help entries, its batch preview, and flags such as `TargetsClass`
+and `RecognisedByGuard`. `CommandRegistry` collects them; `CommandDictionary.Commands`
+is a view over `CommandRegistry.HelpEntries`; `CommandRegistry.Validate` is checked
+by a test and at startup. Today the handlers are still in the
+`CommandHandlingService` table; moving them next to their definitions is the next
+step (R6). See *Command registry* in [`docs/architecture.md`](../docs/architecture.md)
+for the checklist to add a command.
+
+### Command output
+
+Handlers never write to the console directly: they use `Helper/Output`
+(`Line`, `Success`, `Error`, `Warning`, `Detail`, `Code`, `Table`, `List`).
+Inside a `CommandOutput.Capture` scope (`Output/`) those calls add blocks to a
+collector, which the CLI renders with `ConsoleRenderer` and the chat page draws
+as a card; with no scope they print to the console as before. A handler that
+finds nothing to show calls `ctx.NothingFound()`.
+
+### Finding a class
+
+Every command that names a class — edits and read commands alike (`list
+properties`, `list methods`, `show class`, `analyze class`, `show validation`,
+`generate validator`) — finds it through `ClassFiles.TryFind` /
+`TryFindToRead`: in the selected project's folder when a project is selected,
+otherwise the whole workspace, and refused when two files share the name.
 
 ## Entry points
 
@@ -37,7 +69,7 @@ Most callers go through one façade:
 ```csharp
 using CodeGenerationEngine.Service;
 
-bool handled = CommandHandlingService.Execute(
+CommandResult result = CommandHandlingService.Run(
     command:               parsedCommand,        // ParsedCommand, made by the bridge
     currentProject:        ref project,          // ProjectMetaData? (updated in place)
     configuredRules:       rules,                // List<PropertyRule>
@@ -45,10 +77,12 @@ bool handled = CommandHandlingService.Execute(
     setLastCreatedProject: p => { /* persist selection */ });
 ```
 
-`Execute` looks the command's intent up in a handler table, runs the handler,
-records the outcome for the learning layer, and returns whether the command
-succeeded. `CommandHandlingService.IsSupported(intent)` says whether an intent
-has a handler, so a caller can preview a command without running it.
+`Run` looks the command's intent up in a handler table, runs the handler,
+records the outcome for the learning layer, and returns a `CommandResult`
+(`Outcome` plus `Ok`, which is true unless it failed). `Execute` is the older
+`bool` form (`Run(...).Ok`), kept until the registry work removes it.
+`CommandHandlingService.IsSupported(intent)` says whether an intent has a
+handler, so a caller can preview a command without running it.
 
 Lower-level building blocks are also public, e.g.:
 
@@ -66,6 +100,8 @@ Lower-level building blocks are also public, e.g.:
 | `Core/Validation/` | The extensible validation rule registry (see below). |
 | `Core/Relationships/` | Class relationships: `RelationshipDetector` proposes missing ones; `RelationshipWriter` and `JoinClassWriter` write them and verify the whole workspace still compiles. |
 | `Core/Undo/` | Undo and redo: `UndoJournal` (capacity 50), `UndoScope`, `SessionState` and `SessionRecorder`. `WorkspaceSnapshot` (in `Core/`) is the file copy it restores from. |
+| `Commands/` | The command registry: `CommandDefinition`, `CommandRegistry`, `HostCommands` and one group file per area. |
+| `Output/` | Command results: `CommandOutcome`, `CommandResult`, `OutputBlock` types, the `CommandOutput` collector and `ConsoleRenderer` (namespace `CodeGenerationEngine.Results`). |
 | `Service/` | `CommandHandlingService` (the dispatch façade) and `GeneratedCodeService` (persistence). |
 | `Models/` | Command, semantic, project, and validation record/DTO types. |
 | `Factory/` | `DotNetProjectFactory` — scaffolds `.csproj` projects by type. |
@@ -83,7 +119,9 @@ analysis and documentation (`AnalyzeClass`, `AnalyzeProject`,
 `GenerateDocumentation`, `GenerateDesignDocument`), `ValidateProject` and
 `CompileProject`, `ListClasses`, `ListClassesInProject`, `Help`, and
 `ShowLearning` / `ResetLearning`. An intent with no entry (for example
-`GenerateCrud`) fails with a "not supported yet" report.
+`GenerateCrud`, `CreateService`, `CreateRepository`, `CreateController`,
+`CreateApi`) fails with a "not supported yet" report, and the AI layer never
+offers one.
 
 ## Validation
 
