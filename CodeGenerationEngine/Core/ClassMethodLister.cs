@@ -103,14 +103,7 @@ public static class ClassMethodLister
             return CommandOutcome.NothingFound;
         }
 
-        Output.Line();
-        Output.Line($"Methods in {className}:");
-        Output.Line();
-
-        foreach (var method in methods)
-        {
-            Output.Line(method.Display);
-        }
+        Output.List($"Methods in {className}", [.. methods.Select(m => m.Display)], ListLayout.Methods);
         return CommandOutcome.Succeeded;
     }
 }
