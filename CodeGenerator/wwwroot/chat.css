@@ -1734,9 +1734,10 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
  *
  * Its colour tokens live on `.val-page` and never on `:root`, for the reason at the top of this
  * file: App.razor links every stylesheet on every page, so a `:root` block here would repaint the
- * chat page and the workflow page too. Light only, like the workflow and relationship pages -
- * workflow.css paints `body` light whatever the OS is set to, and a page that followed
- * prefers-color-scheme on its own would be a dark card on a light page. */
+ * chat page and the workflow page too. It follows the theme chosen on the build or chat page,
+ * never prefers-color-scheme: the theme blocks near the top key on its data-theme through
+ * body:has(), so the card and the body ground around it change together - a page that followed
+ * the OS on its own would be a dark card on a light page. */
 .val-page {
     /* The chat palette under this page's own names, which the rules below read. The page is not
        inside `.chat`, so each falls back to the value `.chat` gives that token - one palette,
