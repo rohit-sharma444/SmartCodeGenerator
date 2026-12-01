@@ -31,7 +31,7 @@ Models/ - ParsedCommand, IntentType, ClassDefinition, PropertyDefinition, Method
 Service/ - CommandHandlingService and GeneratedCodeService.
 Factory/ - DotNetProjectFactory.CreateProject scaffolds a project from a ProjectRequest.
 Rules/ - IPropertyRule and DefaultTypeRules.
-Helper/ - FileHelper, FileReader, PathHelper, ProcessRunner, Output, OutputCapture, AnsiCodes, CloseNames, CommandHistoryFile and similar.
+Helper/ - FileHelper, FileReader, PathHelper, ProcessRunner, Output, AnsiCodes, CloseNames, CommandHistoryFile and similar.
 
 Handled intents
 

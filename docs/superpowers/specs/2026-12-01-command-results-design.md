@@ -1,6 +1,6 @@
 # Command results instead of console text — design
 
-Approved 2026-12-01. Status: in progress.
+Approved 2026-12-01. Status: Done (all six steps merged).
 
 ## Problem
 
@@ -78,6 +78,10 @@ About 36 test files assert on captured console text.
    commands now. Left as text: `analyze class/project` and the document generators (one
    pre-built report), `show learning`'s "Phrasings to review" part, `current project` (one line).
 6. Delete `OutputCapture`, `OutputBlocks.Parse` and the CLI console swap.
+   Done: `OutputCapture` and its colour suppression (`Output.TransportFor`) are gone - a
+   `CommandOutput` scope holds blocks, so colour is never applied to captured output. `OutputBlocks.From`
+   turns each run of plain lines into one `TextBlock`; nothing reads a shape back out of text. No
+   production code swaps `Console.Out` for commands.
 
 The vscode-extension reads only the `CodeGenerator >>` prompt and question endings from stdout; prompts
 must not change.

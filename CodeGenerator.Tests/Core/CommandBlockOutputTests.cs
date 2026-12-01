@@ -11,7 +11,7 @@ namespace CodeGenerator.Tests.Core;
 /// <summary>
 /// The commands that print a source file, a table or a list build a code, table or list block
 /// (step 5 of the command-results design) - and the console still gets the exact text it got when
-/// they printed plain lines (decision 2), and the chat draws the same blocks it parsed back before.
+/// they printed plain lines (decision 2), and the chat draws those blocks as they are.
 /// </summary>
 /// <remarks>
 /// Each expected console string is the text the plain-line handler printed, written out from its
@@ -125,16 +125,15 @@ public sealed class CommandBlockOutputTests
     }
 
     [TestMethod]
-    public void Show_class_draws_in_the_chat_as_parse_read_it()
+    public void Show_class_draws_in_the_chat_as_one_code_block_with_lf_line_breaks()
     {
         WriteBook();
         Func<CommandOutcome> run = () => Run(IntentType.ShowClass, "show class Book", "Book");
 
-        var before = Single<CodeBlock>(OutputBlocks.Parse("show class Book", Console_(run)));
-        var now = Single<CodeBlock>(OutputBlocks.From("show class Book", Captured(run)));
+        var code = Single<CodeBlock>(OutputBlocks.From(Captured(run)));
 
-        Assert.AreEqual(before.Heading, now.Heading);
-        Assert.AreEqual(before.Code, now.Code);
+        Assert.AreEqual("Book", code.Heading);
+        Assert.AreEqual(BookSource.Replace("\r\n", "\n"), code.Code);
     }
 
     // ---- list properties ----
@@ -154,17 +153,16 @@ public sealed class CommandBlockOutputTests
     }
 
     [TestMethod]
-    public void List_properties_draws_in_the_chat_as_parse_read_it()
+    public void List_properties_draws_in_the_chat_as_one_table()
     {
         WriteBook();
         Func<CommandOutcome> run = () => Run(IntentType.ListProperties, "list properties of Book", "Book");
 
-        var before = Single<TableBlock>(OutputBlocks.Parse("x", Console_(run)));
-        var now = Single<TableBlock>(OutputBlocks.From("x", Captured(run)));
+        var table = Single<TableBlock>(OutputBlocks.From(Captured(run)));
 
-        Assert.AreEqual(before.Heading, now.Heading);
-        CollectionAssert.AreEqual(before.Headers.ToArray(), now.Headers.ToArray());
-        CollectionAssert.AreEqual(Rows(before), Rows(now));
+        Assert.AreEqual("Properties in Book", table.Heading);
+        CollectionAssert.AreEqual(new[] { "Type", "Name" }, table.Headers.ToArray());
+        CollectionAssert.AreEqual(new[] { "int Pages", "string Title" }, Rows(table));
     }
 
     // ---- list classes, list classes in project ----
@@ -182,10 +180,9 @@ public sealed class CommandBlockOutputTests
 
         Assert.AreEqual(NL + "Classes in workspace" + NL + Rule32 + NL + "Book" + NL + NL, Console_(run));
 
-        var before = Single<ListBlock>(OutputBlocks.Parse("x", Console_(run)));
-        var now = Single<ListBlock>(OutputBlocks.From("x", Captured(run)));
-        Assert.AreEqual(before.Heading, now.Heading);
-        CollectionAssert.AreEqual(before.Items.ToArray(), now.Items.ToArray());
+        var drawn = Single<ListBlock>(OutputBlocks.From(Captured(run)));
+        Assert.AreEqual("Classes in workspace", drawn.Heading);
+        CollectionAssert.AreEqual(new[] { "Book" }, drawn.Items.ToArray());
     }
 
     [TestMethod]
@@ -206,10 +203,9 @@ public sealed class CommandBlockOutputTests
 
         Assert.AreEqual(NL + "Classes in " + name + NL + Rule32 + NL + "Book" + NL + NL, Console_(run));
 
-        var before = Single<ListBlock>(OutputBlocks.Parse("x", Console_(run)));
-        var now = Single<ListBlock>(OutputBlocks.From("x", Captured(run)));
-        Assert.AreEqual(before.Heading, now.Heading);
-        CollectionAssert.AreEqual(before.Items.ToArray(), now.Items.ToArray());
+        var drawn = Single<ListBlock>(OutputBlocks.From(Captured(run)));
+        Assert.AreEqual("Classes in " + name, drawn.Heading);
+        CollectionAssert.AreEqual(new[] { "Book" }, drawn.Items.ToArray());
     }
 
     // ---- list projects ----

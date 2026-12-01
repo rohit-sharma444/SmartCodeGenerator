@@ -11,7 +11,7 @@ namespace CodeGenerationEngine.Results;
 /// <para>
 /// The active collector is held in an <see cref="AsyncLocal{T}"/>, not a static field: it follows
 /// the command into any task it starts and does not leak into code running on other flows, unlike
-/// the process-wide <c>Console.SetOut</c> swap it is meant to replace.
+/// the process-wide <c>Console.SetOut</c> swap it replaced.
 /// </para>
 /// </remarks>
 public sealed class CommandOutput
