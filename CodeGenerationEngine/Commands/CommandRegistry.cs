@@ -1,5 +1,4 @@
 using CodeGenerationEngine.Models;
-using CodeGenerationEngine.Service;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -40,11 +39,12 @@ public static class CommandRegistry
         All.FirstOrDefault(definition => definition.Intent == intent);
 
     /// <summary>
-    /// Whether <paramref name="intent"/> has a definition and a handler, so it can run. The batch
-    /// command and the AI corpus offer only these intents.
+    /// Whether <paramref name="intent"/> has a definition and a handler (its
+    /// <see cref="CommandDefinition.Run"/>), so it can run. The batch command and the AI corpus
+    /// offer only these intents.
     /// </summary>
     public static bool IsSupported(IntentType intent) =>
-        Find(intent) is not null && CommandHandlingService.IsSupported(intent);
+        Find(intent)?.Run is not null;
 
     /// <summary>Every exact phrase with its intent, in declared order.</summary>
     public static IReadOnlyList<(string Phrase, IntentType Intent)> LiteralPhrases { get; } =
@@ -89,14 +89,15 @@ public static class CommandRegistry
     /// which references this assembly, so the caller passes them. Null skips the guard checks.
     /// </param>
     public static IReadOnlyList<string> Validate(IReadOnlyCollection<IntentType>? guardedIntents = null) =>
-        Validate(All, guardedIntents, CommandHandlingService.IsSupported);
+        Validate(All, guardedIntents);
 
     /// <summary>
     /// The checks behind <see cref="Validate(IReadOnlyCollection{IntentType}?)"/>, on any list of
     /// definitions, so a test can show each check finds its problem:
     /// <list type="bullet">
     /// <item>no intent has two definitions, and no definition is for Unknown;</item>
-    /// <item>each definition's intent has a handler;</item>
+    /// <item>each definition has a <see cref="CommandDefinition.Run"/>, the handler
+    /// CommandHandlingService builds its table from;</item>
     /// <item>each definition not marked Hidden has a help entry and a recognition source (a
     /// literal phrase, a mapper row or a CommandFront guard);</item>
     /// <item>each RecognisedByGuard intent is one a guard produces, and each intent a guard
@@ -105,8 +106,7 @@ public static class CommandRegistry
     /// </summary>
     internal static IReadOnlyList<string> Validate(
         IReadOnlyList<CommandDefinition> definitions,
-        IReadOnlyCollection<IntentType>? guardedIntents,
-        Func<IntentType, bool> hasHandler)
+        IReadOnlyCollection<IntentType>? guardedIntents)
     {
         var problems = new List<string>();
 
@@ -120,8 +120,8 @@ public static class CommandRegistry
             if (intent == IntentType.Unknown)
                 problems.Add("Unknown has a command definition; Unknown is not a command.");
 
-            if (!hasHandler(intent))
-                problems.Add($"{intent} has a command definition but no handler, so it would print 'not supported yet'.");
+            if (definition.Run is null)
+                problems.Add($"{intent} has a command definition but no Run (handler), so it would print 'not supported yet'.");
 
             if (!definition.Hidden && definition.Help.Count == 0)
                 problems.Add($"{intent} has no help entry. Add one, or mark the definition Hidden.");

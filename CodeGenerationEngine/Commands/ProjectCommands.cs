@@ -1,4 +1,7 @@
+using CodeGenerationEngine.Core;
+using CodeGenerationEngine.Factory;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Helper;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -9,6 +12,7 @@ public static class ProjectCommands
     [
         new(IntentType.ListProjects)
         {
+            Run = CommandDefinition.FromBool(ctx => ctx.Report(ProjectManager.ListProjects())),
             VerbTargets = new(["list", "show", "display", "view"], ["project", "projects"], Priority: 90),
             Help =
             [
@@ -24,6 +28,7 @@ public static class ProjectCommands
         },
         new(IntentType.UseProject)
         {
+            Run = CommandDefinition.FromBool(ctx => ProjectManager.UseProject(ctx.Command.ProjectName)),
             Preview = CommandPreviews.Project,
             VerbTargets = new(["use", "select", "switch", "open", "activate"], ["project"], Priority: 100),
             RecognisedByGuard = true,
@@ -41,6 +46,7 @@ public static class ProjectCommands
         },
         new(IntentType.CurrentProject)
         {
+            Run = CommandDefinition.FromBool(_ => ProjectManager.ShowCurrentProject()),
             VerbTargets = new(["current", "active", "selected"], ["project"], Priority: 100),
             Help =
             [
@@ -56,6 +62,7 @@ public static class ProjectCommands
         },
         new(IntentType.CreateProject)
         {
+            Run = CommandDefinition.FromBool(HandleCreateProject),
             Preview = CommandPreviews.Project,
             VerbTargets = new(
                 ["create", "new", "generate"],
@@ -129,6 +136,7 @@ public static class ProjectCommands
         },
         new(IntentType.ShowProject)
         {
+            Run = CommandDefinition.FromBool(_ => ProjectManager.ShowCurrentProject()),
             LiteralPhrases = ["show project"],
             Help =
             [
@@ -143,4 +151,75 @@ public static class ProjectCommands
             ],
         },
     ];
+
+    // ----- Handlers -------------------------------------------------------
+
+    private static bool HandleCreateProject(CommandExecutionContext ctx)
+    {
+        var command = ctx.Command;
+
+        // No name used to make a project called NewProject, which nobody asked for - and a name the
+        // parser could not read (a quoted one, once) made it too, without a word.
+        if (string.IsNullOrWhiteSpace(command.ProjectName))
+        {
+            Output.Line(
+                "A project name is required, e.g. create console project EmployeeManagement");
+            return false;
+        }
+
+        string projectName = command.ProjectName;
+
+        var projectReq = new ProjectRequest
+        {
+            ProjectName = projectName,
+            // A relative folder is under the workspace, resolved once here: passed on as typed,
+            // `dotnet new -o` ran inside it and nested it twice, and the registry kept a relative
+            // path that counted as inside whatever the current directory was.
+            OutputFolder = string.IsNullOrWhiteSpace(command.OutputFolder)
+                ? Path.Combine(ctx.WorkspaceRoot, projectName)
+                : Path.GetFullPath(Path.Combine(ctx.WorkspaceRoot, command.OutputFolder)),
+            ProjectType = command.ProjectType ?? DotNetProjectType.Console,
+            Framework = string.IsNullOrWhiteSpace(command.Framework) ? "net10.0" : command.Framework
+        };
+
+        // Said only when one is really created: an existing project printed "Creating project..."
+        // and then "Existing project loaded".
+        if (ExistingProjectFile(projectReq, ctx.WorkspaceRoot) == null)
+            Output.Line(
+                $"Creating project '{projectReq.ProjectName}' of type '{projectReq.ProjectType}' " +
+                $"in '{projectReq.OutputFolder}' targeting '{projectReq.Framework}'...");
+
+        var projResult = LoadOrCreateProject(projectReq, ctx.WorkspaceRoot);
+        ProjectManager.Register(projResult);
+        ctx.CurrentProject = projResult;
+        ctx.SetLastCreatedProject?.Invoke(projResult); // persist for later saves
+        Output.Line(projResult.Message);
+        return true;
+    }
+
+    private static string? ExistingProjectFile(ProjectRequest request, string workspaceRoot) =>
+        Directory.GetFiles(workspaceRoot, $"{request.ProjectName}.csproj", SearchOption.AllDirectories)
+            .FirstOrDefault();
+
+    // FIX #8: Correct path handling - store .csproj path and directory separately
+    private static ProjectMetaData LoadOrCreateProject(ProjectRequest request, string workspaceRoot)
+    {
+        var existingProject = ExistingProjectFile(request, workspaceRoot);
+
+        if (existingProject != null)
+        {
+            var projectDir = Path.GetDirectoryName(existingProject);
+            return new ProjectMetaData
+            {
+                Success = true,
+                ProjectPath = projectDir ?? Path.GetDirectoryName(workspaceRoot) ?? workspaceRoot,
+                CsProjPath = existingProject,
+                ProjectName = Path.GetFileNameWithoutExtension(existingProject),
+                Message = $"Project '{Path.GetFileNameWithoutExtension(existingProject)}' already exists ({existingProject}); "
+                    + "nothing was created, and it is now the current project."
+            };
+        }
+
+        return DotNetProjectFactory.CreateProject(request);
+    }
 }

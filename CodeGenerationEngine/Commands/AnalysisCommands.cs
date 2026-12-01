@@ -1,4 +1,6 @@
+using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
+using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -9,6 +11,7 @@ public static class AnalysisCommands
     [
         new(IntentType.AnalyzeProject)
         {
+            Run = CommandDefinition.FromBool(HandleAnalyzeProject),
             Preview = CommandPreviews.Project,
             VerbTargets = new(["analyze"], ["project"], Priority: 90),
             Help =
@@ -25,6 +28,7 @@ public static class AnalysisCommands
         },
         new(IntentType.AnalyzeClass)
         {
+            Run = CommandDefinition.FromBool(HandleAnalyzeClass),
             Preview = CommandPreviews.Class,
             VerbTargets = new(["analyze"], ["class"], Priority: 90),
             RecognisedByGuard = true,
@@ -42,4 +46,12 @@ public static class AnalysisCommands
             ],
         },
     ];
+
+    // ----- Handlers -------------------------------------------------------
+
+    private static bool HandleAnalyzeClass(CommandExecutionContext ctx) =>
+        Print(ctx, AnalyzeClassCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
+
+    private static bool HandleAnalyzeProject(CommandExecutionContext ctx) =>
+        Print(ctx, AnalyzeProjectCommand.Execute(ctx.Command, ctx.WorkspaceRoot));
 }
