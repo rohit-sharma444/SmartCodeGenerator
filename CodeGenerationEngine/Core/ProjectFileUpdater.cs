@@ -1,5 +1,6 @@
 ﻿﻿using System.Xml.Linq;
 using CodeGenerationEngine.Core.Validation;
+using CodeGenerationEngine.Helper;
 
 namespace CodeGenerationEngine.Core;
 
@@ -51,7 +52,7 @@ public static class ProjectFileUpdater
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
         {
-            Console.WriteLine(
+            Output.Line(
                 $"Project update failed: {ex.Message}");
         }
     }

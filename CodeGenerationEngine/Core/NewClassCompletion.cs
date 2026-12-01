@@ -76,7 +76,7 @@ public static class NewClassCompletion
     {
         Output.Error($"{result.ClassName ?? "The class"} was not created: it does not compile in its project.");
         foreach (var d in result.Errors)
-            Console.WriteLine("  " + d);
+            Output.Line("  " + d);
         Output.Detail("  Create the types it names first, or correct the command, then run it again.");
     }
 
@@ -89,7 +89,7 @@ public static class NewClassCompletion
 
         // An abstract class declares them abstract, with no body to fill in.
         if (result.Added.Count > 0)
-            Console.WriteLine(
+            Output.Line(
                 $"{result.ClassName} takes members from {string.Join(" and ", result.Interfaces)}: "
                 + $"{string.Join(", ", result.Added)}, which it lacked, "
                 + (result.IsAbstract
@@ -102,7 +102,7 @@ public static class NewClassCompletion
             // looks missing here, and refusing would block a class that does build.
             Output.Warning("Saved, but it does not compile on its own. Diagnostics:");
             foreach (var d in result.Errors)
-                Console.WriteLine("  " + d);
+                Output.Line("  " + d);
             return;
         }
 

@@ -16,7 +16,7 @@ public static class EntityExtractor
     {
         if (string.IsNullOrWhiteSpace(command.ClassName))
         {
-            Console.WriteLine("Class name is required.");
+            Output.Line("Class name is required.");
             return false;
         }
 
@@ -32,7 +32,7 @@ public static class EntityExtractor
 
         if (rules.Count == 0)
         {
-            Console.WriteLine($"No validation rules found for {command.ClassName}.");
+            Output.Line($"No validation rules found for {command.ClassName}.");
             return false;
         }
 

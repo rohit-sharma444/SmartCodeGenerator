@@ -98,17 +98,17 @@ public static class ClassMethodLister
 
         if (methods.Count == 0)
         {
-            Console.WriteLine("No methods found.");
+            Output.Line("No methods found.");
             return false;
         }
 
-        Console.WriteLine();
-        Console.WriteLine($"Methods in {className}:");
-        Console.WriteLine();
+        Output.Line();
+        Output.Line($"Methods in {className}:");
+        Output.Line();
 
         foreach (var method in methods)
         {
-            Console.WriteLine(method.Display);
+            Output.Line(method.Display);
         }
         return true;
     }
