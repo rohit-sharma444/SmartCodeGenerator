@@ -1,7 +1,5 @@
 ﻿using CodeGenerationEngine.Commands;
 using CodeGenerationEngine.Core;
-using CodeGenerationEngine.Core.Validation;
-using CodeGenerationEngine.Factory;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Results;
@@ -9,7 +7,9 @@ using CodeGenerationEngine.Results;
 namespace CodeGenerationEngine.Service;
 
 /// <summary>
-/// Centralized command handler for handling user input commands, generating code, and managing projects.
+/// Runs a parsed command: makes its <see cref="CommandExecutionContext"/>, dispatches it to the
+/// handler its command definition gives (<see cref="CommandDefinition.Run"/>, in the Commands group
+/// files), and maps the outcome. Dispatch only; the handlers do the work.
 /// </summary>
 public static class CommandHandlingService
 {

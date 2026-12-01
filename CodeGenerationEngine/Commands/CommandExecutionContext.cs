@@ -6,7 +6,8 @@ namespace CodeGenerationEngine.Commands;
 /// <summary>
 /// Immutable bundle of everything a single command needs to execute.
 /// Replaces the previous mutable static <c>_workspaceRoot</c> field so
-/// the handler is free of hidden, non-thread-safe state.
+/// the handler is free of hidden, non-thread-safe state. CommandHandlingService makes one per
+/// command and passes it to the command definition's <see cref="CommandDefinition.Run"/>.
 /// </summary>
 public sealed class CommandExecutionContext
 {
