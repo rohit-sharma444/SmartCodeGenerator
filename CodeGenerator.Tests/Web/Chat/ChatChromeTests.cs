@@ -201,6 +201,20 @@ public class ChatChromeTests
         }
     }
 
+    /// <summary>The live region is the page's scroll area (see ChatPageTests). A second one on the
+    /// transcript inside it would make a screen reader read each reply twice.</summary>
+    [TestMethod]
+    public void The_transcript_is_not_a_second_live_region()
+    {
+        using var context = new BunitContext();
+
+        var rendered = context.Render<ChatTranscript>(p => p.Add(c => c.Turns, new List<ChatTurn>()));
+
+        var transcript = rendered.Find(".transcript");
+        Assert.IsNull(transcript.GetAttribute("aria-live"));
+        Assert.IsNull(transcript.GetAttribute("role"));
+    }
+
     /// <summary>The rail's colour is not readable to everyone, and Declined and Unrecognized draw
     /// the same amber. The word is what separates them.</summary>
     [TestMethod]

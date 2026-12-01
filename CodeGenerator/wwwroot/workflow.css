@@ -16,7 +16,7 @@
     --surface:     #ffffff;
     --ink:         #161d26;
     --muted:       #5c6875;
-    --faint:       #8a94a1;
+    --faint:       #5f6b78;
     --line:        #d5dce4;
     --line-soft:   #e4e9ef;
 
@@ -98,7 +98,7 @@
     --surface:     #18202a;
     --ink:         #e3e8ee;
     --muted:       #9ba7b4;
-    --faint:       #6e7a87;
+    --faint:       #8b97a5;
     --line:        #2d3846;
     --line-soft:   #232c38;
     --machine:     #131a23;
@@ -188,7 +188,7 @@
     --surface:     #fbf8f1;
     --ink:         #2b241a;
     --muted:       #6b5e4d;
-    --faint:       #978a77;
+    --faint:       #706354;
     --line:        #dbd0bd;
     --line-soft:   #e7dfd0;
     --machine:     #f4eee2;
@@ -354,7 +354,6 @@ body {
 /* State by weight rather than by depth. Every box carrying its own shadow made nine of them a
    column of floating chips; now only the ACTIVE one is a surface, and the rest are text on the
    page. The mark still says the state for anyone who cannot see the colour. */
-.stage-node.pending { opacity: 0.62; }
 .stage-node.pending .stage-title { font-weight: 500; color: var(--muted); }
 
 .stage-node.done .stage-title { color: var(--ink); }
@@ -2185,9 +2184,10 @@ body {
 
 .stage-node.pending .stage-mark { color: var(--muted); }
 
-/* Not dimmed as a whole: the number, the title and the line stay readable, and the lighter
-   colour alone says "not yet". */
-.stage-node.pending { opacity: 0.8; }
+/* Not dimmed: an opacity on the whole box took the muted title below 4.5:1 on the page ground.
+   "Not yet" is the muted colour, the lighter weight and a dashed ring round the number instead,
+   so every word on the rail stays readable. */
+.stage-node.pending .stage-mark { border-style: dashed; border-color: var(--faint); }
 
 /* The step count over the panel title, and the title tightened up under it. */
 .panel-step {
@@ -2457,4 +2457,87 @@ body {
     flex: none;
     padding: 0.55rem 1rem;
     font-size: 0.85em;
+}
+
+/* Keyboard focus. The rules above draw it as a 3px ring in --accent-wash, which is 1.17:1 on the
+   white panel - there, but not something anyone can see. Every control on the page gets a solid
+   ring in the accent as well, and the wash stays as decoration. main.workflow rather than
+   .workflow so this outranks `.panel textarea.answer:focus { outline: none }`. Theme tokens only,
+   so every theme follows; on the banner the accent IS the background, so the drop-down there
+   takes the banner's ink instead. tabindex="-1" holders (the panel, the zoom card) take focus by
+   script, not by Tab, so they get no ring - it drew round the panel on every page load. */
+main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.workflow:not(.stage-help-page) > .theme-picker .theme-choice:focus-visible {
+    outline-color: var(--banner-ink);
+}
+
+/* The help page: the panel's card - surface, line, radius, lift and the accent strip on top -
+   rather than text straight on the dotted page ground. */
+.workflow.stage-help-page {
+    position: relative;
+    max-width: 46rem;
+    margin: var(--space-4) auto;
+    padding: 2rem 2.25rem 2.25rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--lift-raised);
+}
+
+.workflow.stage-help-page::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    right: -1px;
+    height: 4px;
+    border-radius: 14px 14px 0 0;
+    background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--surface)));
+}
+
+.workflow.stage-help-page > h1 { margin-top: 0; }
+
+/* The help mark on each rail box is drawn at 16px; a transparent ring round it makes the part
+   that takes the click 24px without moving anything. */
+.stage-node .stage-help::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+/* The file picker's button in the secondary buttons' weight and hover. */
+.panel input[type="file"]::file-selector-button {
+    font-weight: 500;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.panel input[type="file"]::file-selector-button:hover { box-shadow: var(--lift-flat); }
+
+@media (max-width: 600px) {
+    /* The theme drop-down on a phone: inside the banner, under the tagline, rather than floating
+       on its own between the banner and the rail. The banner grows a row to hold it. */
+    .workflow:not(.stage-help-page)::before { grid-row: 1 / span 3; }
+
+    .workflow:not(.stage-help-page) > .tagline { margin-bottom: 0; padding-bottom: 0.75rem; }
+
+    .workflow:not(.stage-help-page) > .theme-picker {
+        grid-row: 3;
+        z-index: 2;
+        justify-content: flex-start;
+        margin: 0 0 2rem;
+        padding: 0 1.25rem;
+        color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
+    }
+
+    .workflow:not(.stage-help-page) > .theme-picker .theme-choice {
+        border-color: color-mix(in srgb, var(--banner-ink) 35%, transparent);
+    }
+
+    .workflow:not(.stage-help-page) > .finished { grid-row: 4; }
+
+    .workflow.stage-help-page { margin: 0 auto; padding: 1.5rem 1rem; }
 }

@@ -29,7 +29,7 @@
 
     --ink: #161d26;
     --ink-soft: #5c6875;
-    --ink-faint: #8a94a1;
+    --ink-faint: #5f6b78;
 
     --line: #e4e9ef;
     --line-strong: #d5dce4;
@@ -840,13 +840,14 @@
     letter-spacing: 0.05em;
     cursor: pointer;
 
-    /* Out of the way until the row is under the pointer: one of these on every project turns the
-       tree into a column of buttons. */
-    opacity: 0;
+    /* Quiet by colour, not by opacity: the faint ink with no border keeps the tree from turning
+       into a column of buttons, and still reads at 4.5:1. Opacity under that made an enabled
+       button's text too light to read. */
     transition: opacity 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .tree-row:hover .tree-use,
+.tree-use:hover,
 .tree-use:focus-visible { opacity: 1; }
 
 .tree-use:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
@@ -1546,12 +1547,15 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
  * workflow.css paints `body` light whatever the OS is set to, and a page that followed
  * prefers-color-scheme on its own would be a dark card on a light page. */
 .val-page {
-    --val-bg: #ffffff;
-    --val-ink: #161d26;
-    --val-muted: #5c6875;
-    --val-line: #d5dce4;
-    --val-good: #1a7f4b;
-    --val-bad: #b3261e;
+    /* The chat palette under this page's own names, which the rules below read. The page is not
+       inside `.chat`, so each falls back to the value `.chat` gives that token - one palette,
+       written once, rather than a copy that drifts. */
+    --val-bg: var(--panel, #ffffff);
+    --val-ink: var(--ink, #161d26);
+    --val-muted: var(--ink-soft, #5c6875);
+    --val-line: var(--line-strong, #d5dce4);
+    --val-good: var(--done, #1a7f4b);
+    --val-bad: var(--failed, #b3261e);
 
     max-width: 60rem;
     margin: 0 auto;
@@ -1560,7 +1564,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     background: var(--val-bg);
     border: 1px solid var(--val-line);
     border-radius: 10px;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 .val-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
@@ -1600,9 +1604,26 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
  * it is not clipped by the tree's own scrolling box. The z-indexes clear `.chat`, which is fixed
  * over the whole viewport. */
 .tree-menu-veil { position: fixed; inset: 0; z-index: 40; }
-.tree-menu { position: fixed; z-index: 41; background: #ffffff; color: #1c1c1c;
-             border: 1px solid #d0d0d0; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+/* Drawn outside `.chat`, so each token carries the value `.chat` gives it as a fallback. */
+.tree-menu { position: fixed; z-index: 41; background: var(--panel, #ffffff); color: var(--ink, #161d26);
+             border: 1px solid var(--line-strong, #d5dce4); border-radius: var(--radius-sm, 7px);
+             box-shadow: var(--shadow-2, 0 6px 16px rgba(16, 24, 40, 0.08), 0 16px 32px rgba(16, 24, 40, 0.08));
              padding: .25rem; }
 .tree-menu button { display: block; width: 100%; text-align: left; padding: .4rem .9rem;
                     background: none; border: 0; font: inherit; cursor: pointer; white-space: nowrap; }
-.tree-menu button:hover { background: #f0f0f0; }
+.tree-menu button:hover { background: var(--sunken, #f2f5f9); }
+
+/* Keyboard focus. The composer's ring was a 3px --accent-soft wash, 1.17:1 on white: present, but
+   not visible. Every control on the chat, validation and menu surfaces gets a solid accent ring.
+   The composer's textarea has no border of its own, so its ring goes on the box around it. */
+:is(.chat, .val-page, .tree-menu) :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent, #1e5fa8);
+    outline-offset: 2px;
+}
+
+.chat .composer textarea:focus-visible { outline: none; }
+
+.chat .composer-box:has(textarea:focus-visible) {
+    outline: 2px solid var(--accent, #1e5fa8);
+    outline-offset: 2px;
+}

@@ -69,7 +69,7 @@
             </p>
 
             @* Not a form: a form posts, and this page is interactive. *@
-            <textarea class="val-box" rows="4" @bind="_text" @bind:event="oninput"
+            <textarea class="val-box" rows="4" aria-label="Validation rules, one per line" @bind="_text" @bind:event="oninput"
                       disabled="@_busy" placeholder="Age must be at least 18"></textarea>
 
             @* Says it is working: the first add loads the rule catalog and compiles nothing, but

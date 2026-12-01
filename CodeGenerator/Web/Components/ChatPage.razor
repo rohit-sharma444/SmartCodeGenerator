@@ -41,8 +41,11 @@
         }
 
         @* The class says the tree is beside it, so the transcript can stop centring itself in a
-           box that is no longer the page. *@
-        <div class="chat-scroll @(Session.TreeOpen ? "chat-scroll-beside" : "")" @ref="_scroll">
+           box that is no longer the page. The live region is here, not on the transcript: the
+           transcript only exists once there is a turn, and screen readers do not read content that
+           arrives inside a live region created with it. *@
+        <div class="chat-scroll @(Session.TreeOpen ? "chat-scroll-beside" : "")" @ref="_scroll"
+             role="log" aria-live="polite" aria-label="Conversation">
             @if (Session.Turns.Count == 0)
             {
                 <ChatWelcome OnPick="Prefill" />
