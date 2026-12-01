@@ -1,0 +1,238 @@
+# ActionFormatter.Format per IntentType: full | no class | empty
+Help
+  full:     [Help]
+  no class: [Help]
+  empty:    [Help]
+CreateProject
+  full:     [CreateProject  Shop]
+  no class: [CreateProject  Shop]
+  empty:    [CreateProject]
+UseProject
+  full:     [UseProject     Shop]
+  no class: [UseProject     Shop]
+  empty:    [UseProject]
+ListProjects
+  full:     [ListProjects]
+  no class: [ListProjects]
+  empty:    [ListProjects]
+CurrentProject
+  full:     [CurrentProject]
+  no class: [CurrentProject]
+  empty:    [CurrentProject]
+CreateClass
+  full:     [CreateClass    Customer]
+  no class: [CreateClass]
+  empty:    [CreateClass]
+ShowClass
+  full:     [ShowClass      Customer]
+  no class: [ShowClass]
+  empty:    [ShowClass]
+RenameClass
+  full:     [RenameClass    Customer -> Client]
+  no class: [RenameClass     -> Client]
+  empty:    [RenameClass     -> ]
+DeleteClass
+  full:     [DeleteClass    Customer]
+  no class: [DeleteClass]
+  empty:    [DeleteClass]
+RestoreClass
+  full:     [RestoreClass   Customer]
+  no class: [RestoreClass]
+  empty:    [RestoreClass]
+RestoreLastClass
+  full:     [RestoreLastClass]
+  no class: [RestoreLastClass]
+  empty:    [RestoreLastClass]
+ListDeletedClasses
+  full:     [ListDeletedClasses]
+  no class: [ListDeletedClasses]
+  empty:    [ListDeletedClasses]
+ClassInherit
+  full:     [ClassInherit   Customer]
+  no class: [ClassInherit]
+  empty:    [ClassInherit]
+CreateProperty
+  full:     [CreateProperty Customer.Email : string]
+  no class: [CreateProperty Email : string]
+  empty:    [CreateProperty  : string]
+ListProperties
+  full:     [ListProperties]
+  no class: [ListProperties]
+  empty:    [ListProperties]
+DeleteProperty
+  full:     [DeleteProperty Customer.Email : string]
+  no class: [DeleteProperty Email : string]
+  empty:    [DeleteProperty  : string]
+RenameProperty
+  full:     [RenameProperty]
+  no class: [RenameProperty]
+  empty:    [RenameProperty]
+CreateMethod
+  full:     [CreateMethod   Save]
+  no class: [CreateMethod   Save]
+  empty:    [CreateMethod]
+ListMethods
+  full:     [ListMethods]
+  no class: [ListMethods]
+  empty:    [ListMethods]
+DeleteMethod
+  full:     [DeleteMethod   Save]
+  no class: [DeleteMethod   Save]
+  empty:    [DeleteMethod]
+RenameMethod
+  full:     [RenameMethod]
+  no class: [RenameMethod]
+  empty:    [RenameMethod]
+AddValidation
+  full:     [AddValidation  Customer: Name is required]
+  no class: [AddValidation  Name is required]
+  empty:    [AddValidation]
+RemoveValidation
+  full:     [RemoveValidation]
+  no class: [RemoveValidation]
+  empty:    [RemoveValidation]
+GenerateValidator
+  full:     [GenerateValidator]
+  no class: [GenerateValidator]
+  empty:    [GenerateValidator]
+CreateInterface
+  full:     [CreateInterface ICustomer]
+  no class: [CreateInterface ICustomer]
+  empty:    [CreateInterface]
+CreateEnum
+  full:     [CreateEnum     Customer]
+  no class: [CreateEnum]
+  empty:    [CreateEnum]
+AddEnumValue
+  full:     [AddEnumValue   Customer.Red, Green]
+  no class: [AddEnumValue   .Red, Green]
+  empty:    [AddEnumValue   .]
+RemoveEnumValue
+  full:     [RemoveEnumValue Customer.Red, Green]
+  no class: [RemoveEnumValue .Red, Green]
+  empty:    [RemoveEnumValue .]
+AddConstructor
+  full:     [AddConstructor Customer]
+  no class: [AddConstructor]
+  empty:    [AddConstructor]
+CreateService
+  full:     [CreateService  PaymentService]
+  no class: [CreateService  PaymentService]
+  empty:    [CreateService]
+CreateRepository
+  full:     [CreateRepository OrderRepository]
+  no class: [CreateRepository OrderRepository]
+  empty:    [CreateRepository]
+CreateController
+  full:     [CreateController HomeController]
+  no class: [CreateController HomeController]
+  empty:    [CreateController]
+CreateApi
+  full:     [CreateApi      BillingApi]
+  no class: [CreateApi      BillingApi]
+  empty:    [CreateApi]
+AnalyzeClass
+  full:     [AnalyzeClass   Customer]
+  no class: [AnalyzeClass]
+  empty:    [AnalyzeClass]
+AnalyzeProject
+  full:     [AnalyzeProject Shop]
+  no class: [AnalyzeProject Shop]
+  empty:    [AnalyzeProject]
+FindUnusedClasses
+  full:     [FindUnusedClasses]
+  no class: [FindUnusedClasses]
+  empty:    [FindUnusedClasses]
+FindUnusedMethods
+  full:     [FindUnusedMethods]
+  no class: [FindUnusedMethods]
+  empty:    [FindUnusedMethods]
+FindCircularDependencies
+  full:     [FindCircularDependencies]
+  no class: [FindCircularDependencies]
+  empty:    [FindCircularDependencies]
+GenerateConstructor
+  full:     [GenerateConstructor]
+  no class: [GenerateConstructor]
+  empty:    [GenerateConstructor]
+GenerateToString
+  full:     [GenerateToString]
+  no class: [GenerateToString]
+  empty:    [GenerateToString]
+GenerateEquals
+  full:     [GenerateEquals]
+  no class: [GenerateEquals]
+  empty:    [GenerateEquals]
+GenerateGetHashCode
+  full:     [GenerateGetHashCode]
+  no class: [GenerateGetHashCode]
+  empty:    [GenerateGetHashCode]
+GenerateCrud
+  full:     [GenerateCrud]
+  no class: [GenerateCrud]
+  empty:    [GenerateCrud]
+GenerateDocumentation
+  full:     [GenerateDocumentation]
+  no class: [GenerateDocumentation]
+  empty:    [GenerateDocumentation]
+GenerateComments
+  full:     [GenerateComments]
+  no class: [GenerateComments]
+  empty:    [GenerateComments]
+ListClasses
+  full:     [ListClasses]
+  no class: [ListClasses]
+  empty:    [ListClasses]
+ListClassesInProject
+  full:     [ListClassesInProject]
+  no class: [ListClassesInProject]
+  empty:    [ListClassesInProject]
+ShowProject
+  full:     [ShowProject]
+  no class: [ShowProject]
+  empty:    [ShowProject]
+CompileProject
+  full:     [CompileProject]
+  no class: [CompileProject]
+  empty:    [CompileProject]
+ValidateProject
+  full:     [ValidateProject]
+  no class: [ValidateProject]
+  empty:    [ValidateProject]
+ShowLearning
+  full:     [ShowLearning]
+  no class: [ShowLearning]
+  empty:    [ShowLearning]
+ResetLearning
+  full:     [ResetLearning]
+  no class: [ResetLearning]
+  empty:    [ResetLearning]
+GenerateDesignDocument
+  full:     [GenerateDesignDocument]
+  no class: [GenerateDesignDocument]
+  empty:    [GenerateDesignDocument]
+GenerateRepository
+  full:     [GenerateRepository]
+  no class: [GenerateRepository]
+  empty:    [GenerateRepository]
+ShowValidation
+  full:     [ShowValidation]
+  no class: [ShowValidation]
+  empty:    [ShowValidation]
+AddBusinessValidation
+  full:     [AddBusinessValidation Customer: Name is required]
+  no class: [AddBusinessValidation Name is required]
+  empty:    [AddBusinessValidation]
+ShowBusinessValidation
+  full:     [ShowBusinessValidation]
+  no class: [ShowBusinessValidation]
+  empty:    [ShowBusinessValidation]
+ChangePropertyType
+  full:     [ChangePropertyType]
+  no class: [ChangePropertyType]
+  empty:    [ChangePropertyType]
+RemoveBusinessValidation
+  full:     [RemoveBusinessValidation]
+  no class: [RemoveBusinessValidation]
+  empty:    [RemoveBusinessValidation]
+unactionable: [(skipped)  "the big red car"  — not understood]
