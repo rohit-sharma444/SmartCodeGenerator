@@ -96,6 +96,17 @@
                                         @onclick="() => Expand(block)">Show all @Count(text.Text) lines</button>
                             }
                             break;
+
+                        @* A line the command wrote as a warning, an error, a success or a detail:
+                           in that role's colour, where it was written. *@
+                        case MessageBlock message:
+                            <pre class="block-message block-message-@Role(message.Role)">@Shown(block, message.Text)</pre>
+                            @if (Collapsed(block, message.Text))
+                            {
+                                <button type="button" class="block-more"
+                                        @onclick="() => Expand(block)">Show all @Count(message.Text) lines</button>
+                            }
+                            break;
                     }
                 }
 
@@ -160,8 +171,13 @@
         ChatVerdict.Succeeded => "succeeded",
         ChatVerdict.Failed => "failed",
         ChatVerdict.Declined => "declined",
+        ChatVerdict.NothingFound => "nothing-found",
         _ => "unrecognized"
     };
+
+    /// <summary>A message's role as a CSS suffix.</summary>
+    private static string Role(CodeGenerationEngine.Helper.OutputRole role)
+        => role.ToString().ToLowerInvariant();
 
     /// <summary>The verdict as the badge says it.</summary>
     /// <remarks>
@@ -173,6 +189,7 @@
         ChatVerdict.Succeeded => "Succeeded",
         ChatVerdict.Failed => "Failed",
         ChatVerdict.Declined => "Declined",
+        ChatVerdict.NothingFound => "Nothing found",
         _ => "Not understood"
     };
 

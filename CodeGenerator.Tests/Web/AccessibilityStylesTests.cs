@@ -111,6 +111,67 @@ public class AccessibilityStylesTests
     [DataRow("warm")]
     public void Text_on_the_chat_page_is_readable_in_every_theme(string theme)
     {
+        ReadablePairs(theme);
+    }
+
+    /// <summary>
+    /// The pairs a transcript's role-coloured lines and its Nothing found badge are drawn in, read
+    /// from their rules rather than restated, in every theme.
+    /// </summary>
+    /// <remarks>
+    /// A rule that sets no background of its own sits on the ground of the rule it refines
+    /// (<c>.block-message</c>'s); a change to either rule is a change this test sees.
+    /// </remarks>
+    [TestMethod]
+    [DataRow("light")]
+    [DataRow("dark")]
+    [DataRow("contrast")]
+    [DataRow("warm")]
+    public void Role_coloured_lines_and_the_nothing_found_badge_are_readable_in_every_theme(string theme)
+    {
+        var css = Stylesheet("chat.css");
+        var tokens = ChatTheme(theme);
+
+        string? Var(string body, string property)
+        {
+            var match = Regex.Match(body, @"(?<![-\w])" + property + @"\s*:\s*var\((--[a-z-]+)\)");
+            return match.Success ? match.Groups[1].Value : null;
+        }
+
+        string Body(string selector)
+        {
+            var rule = Regex.Match(css, @"(?:^|\})\s*" + Regex.Escape(selector) + @"\s*\{([^}]*)\}");
+            Assert.IsTrue(rule.Success, $"no rule for {selector}");
+            return rule.Groups[1].Value;
+        }
+
+        var baseBody = Body(".block-message");
+        var checks = new[]
+        {
+            (Selector: ".block-message", Base: (string?)null),
+            (Selector: ".block-message-success", Base: baseBody),
+            (Selector: ".block-message-error", Base: baseBody),
+            (Selector: ".block-message-warning", Base: baseBody),
+            (Selector: ".block-message-detail", Base: baseBody),
+            (Selector: ".turn-nothing-found .turn-verdict", Base: (string?)null),
+        };
+
+        foreach (var (selector, inherited) in checks)
+        {
+            var body = Body(selector);
+            var ink = Var(body, "color") ?? (inherited is null ? null : Var(inherited, "color"));
+            var ground = Var(body, "background") ?? (inherited is null ? null : Var(inherited, "background"));
+
+            Assert.IsNotNull(ink, $"{selector}: no colour");
+            Assert.IsNotNull(ground, $"{selector}: no background");
+
+            var ratio = Contrast(tokens[ink], tokens[ground]);
+            Assert.IsGreaterThanOrEqualTo(4.5, ratio, $"{theme}: {selector} draws {ink} on {ground} at {ratio:0.00}:1");
+        }
+    }
+
+    private static void ReadablePairs(string theme)
+    {
         var tokens = ChatTheme(theme);
         var pairs = new List<(string Ink, string Ground)>();
 
