@@ -79,8 +79,9 @@ public class FontSizeScaleTests
     public void Each_one_off_is_still_there()
     {
         foreach (var (file, selector, value, _) in OneOffs)
-            Assert.IsTrue(
-                FontSizes(Stylesheet(file)).Contains((selector, value)),
+            Assert.Contains(
+                (selector, value),
+                FontSizes(Stylesheet(file)),
                 $"{file}: the one-off {selector} {{ font-size: {value} }} has gone; remove it from the list");
     }
 }
