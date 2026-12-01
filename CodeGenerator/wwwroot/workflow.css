@@ -94,6 +94,20 @@
     --banner-ink:   var(--on-accent);
     --banner-glow:  rgb(255 255 255 / 16%);
     --banner-rule:  transparent;
+
+    /* Type sizes, as steps rather than a new value per rule. The small steps are in em, because
+       the rules that use them sit inside one another - a field inside a card inside the panel -
+       and must keep scaling with their parent; each is named for its size on the 15px panel.
+       The headings are in rem, as they always were, so a heading is the same size wherever it
+       sits. Nothing renders smaller than --fs-xs: 11px is the floor for any word on the page. */
+    --fs-xs:   0.74em;  /* 11.1px on the panel: labels, chips, column heads */
+    --fs-sm:   0.82em;  /* 12.3px: secondary text, buttons, field types */
+    --fs-base: 0.9em;   /* 13.5px: hints, notes, tables */
+    --fs-md:   1.05em;  /* 15.75px: the help page's headings */
+    --fs-lg:   1rem;    /* 16px: the tagline */
+    --fs-xl:   1.4rem;  /* 22.4px: panel headings */
+    --fs-2xl:  1.75rem; /* 28px: the page heading */
+    --fs-3xl:  1.9rem;  /* 30.4px: the page heading on the banner */
 }
 
 /* The themes the page's drop-down offers besides Light, one block each, and each key matching
@@ -281,7 +295,7 @@ body {
     align-items: center;
     gap: 0.8rem;
     margin: 0;
-    font-size: 1.75rem;
+    font-size: var(--fs-2xl);
     font-weight: 700;
     letter-spacing: -0.01em;
 }
@@ -311,7 +325,7 @@ body {
     padding-left: 3.05rem;
     border-bottom: 1px solid var(--line-soft);
     color: var(--muted);
-    font-size: 1rem;
+    font-size: var(--fs-lg);
 }
 
 /* Top right, level with the heading, so it takes no row of its own and never moves while the
@@ -324,7 +338,7 @@ body {
     align-items: center;
     gap: var(--space-2);
     color: var(--muted);
-    font-size: 0.85em;
+    font-size: var(--fs-sm);
 }
 
 /* The theme drop-down as a quiet pill. */
@@ -378,7 +392,7 @@ body {
     z-index: 1;
     padding: 1.75rem 2rem 0;
     color: var(--banner-ink);
-    font-size: 1.9rem;
+    font-size: var(--fs-3xl);
 }
 
 .workflow:not(.stage-help-page) > h1::before {
@@ -395,7 +409,7 @@ body {
     padding: 0 2rem 1.9rem 5.05rem;
     border-bottom: 0;
     color: color-mix(in srgb, var(--banner-ink) 82%, transparent);
-    font-size: 1.02rem;
+    font-size: var(--fs-lg);
 }
 
 /* The theme drop-down sits on the banner, in its top right corner. */
@@ -464,11 +478,11 @@ body {
 }
 
 .stage-title { display: block; font-weight: 600; }
-.stage-blurb { display: block; font-size: 0.82em; color: var(--pending); }
+.stage-blurb { display: block; font-size: var(--fs-sm); color: var(--pending); }
 
 /* Smaller, to match. The rail is a map of where you are, not a place to read from. */
-.stage-node .stage-title { font-size: 0.86em; font-weight: 600; }
-.stage-node .stage-answer { font-size: 0.76em; }
+.stage-node .stage-title { font-size: var(--fs-sm); font-weight: 600; }
+.stage-node .stage-answer { font-size: var(--fs-xs); }
 
 /* State by weight rather than by depth: only the ACTIVE box is a surface, and the rest are text
    on the page. The mark still says the state for anyone who cannot see the colour. */
@@ -524,7 +538,7 @@ body {
     place-items: center;
     border: 1.5px solid var(--line);
     border-radius: 50%;
-    font-size: 0.62em;
+    font-size: var(--fs-xs);
     line-height: 1;
     color: var(--faint);
 }
@@ -555,7 +569,9 @@ body {
 .stage-node.pending .stage-mark::before,
 .stage-node.active .stage-mark::before {
     content: counter(stage);
-    font-size: 11px;
+    /* A one-off in rem: the open step's mark is font-size 0 (it hides the glyph), so no em step
+       can reach this number. */
+    font-size: 0.7rem;
     font-weight: 700;
     line-height: 1;
 }
@@ -567,7 +583,7 @@ body {
    the diagram to read. */
 .stage-answer {
     display: block;
-    font-size: 0.84em;
+    font-size: var(--fs-sm);
     color: var(--ink);
 }
 
@@ -595,7 +611,7 @@ body {
  * clear of the fold. */
 .stage-change {
     display: none;
-    font-size: 0.76em;
+    font-size: var(--fs-xs);
     line-height: 1.3;
     color: var(--active);
 }
@@ -626,7 +642,7 @@ body {
     background: var(--surface);
     color: var(--pending);
     font: inherit;
-    font-size: 0.85em;
+    font-size: var(--fs-sm);
     line-height: 1;
     cursor: pointer;
 }
@@ -657,7 +673,7 @@ body {
     box-shadow: var(--lift-flat);
     color: var(--on-accent);
     font: inherit;
-    font-size: 0.85em;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
     transition: filter 120ms ease, box-shadow 120ms ease;
@@ -695,7 +711,7 @@ body {
     place-items: center;
     border: 1px solid var(--line);
     border-radius: 50%;
-    font-size: 0.7em;
+    font-size: var(--fs-xs);
     font-weight: 700;
     line-height: 1;
     color: var(--muted);
@@ -776,12 +792,12 @@ body {
 }
 
 .entry-template-name {
-    font: 600 0.9em/1.2 var(--sans);
+    font: 600 var(--fs-base)/1.2 var(--sans);
     color: var(--ink);
     text-transform: capitalize;
 }
 
-.entry-template-description { font-size: 0.8em; color: var(--muted); }
+.entry-template-description { font-size: var(--fs-sm); color: var(--muted); }
 
 /* Clicking a thumbnail asks to see it, not to answer the question — so this sits ON TOP of the
    grid rather than replacing it, and closing it leaves the radios exactly as they were. */
@@ -830,7 +846,7 @@ body {
     background: var(--surface);
     box-shadow: var(--lift-raised);
     color: var(--muted);
-    font-size: 1rem;
+    font-size: var(--fs-lg);
     line-height: 1;
     cursor: pointer;
 }
@@ -844,13 +860,13 @@ body {
     margin-top: var(--space-5);
 }
 
-.hint { color: var(--pending); font-size: 0.9em; }
+.hint { color: var(--pending); font-size: var(--fs-base); }
 
 /* What the named file holds. Quiet: it is a confirmation, not a warning. */
 .peek {
     margin: 0.35rem 0 0;
     color: var(--done);
-    font-size: 0.9em;
+    font-size: var(--fs-base);
 }
 
 /* Discover's file-read confirmation and its "nothing to fix" close - the same quiet, already-
@@ -859,7 +875,7 @@ body {
 .read-line {
     margin: 0.3rem 0;
     color: var(--done);
-    font-size: 0.9em;
+    font-size: var(--fs-base);
 }
 
 .fields label,
@@ -920,7 +936,7 @@ body {
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--failure-wash);
     color: var(--failed);
-    font-size: 0.88em;
+    font-size: var(--fs-base);
     font-weight: 600;
 }
 
@@ -935,7 +951,7 @@ body {
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     background: var(--accent-wash);
     color: var(--ink);
-    font-size: 0.9em;
+    font-size: var(--fs-base);
 }
 
 .look-remembered p { margin: 0 0 0.25rem; color: var(--muted); }
@@ -996,14 +1012,17 @@ body {
     border-radius: var(--radius-sm);
     background: var(--machine);
     font-family: var(--mono);
-    font-size: 0.78em;
+    font-size: var(--fs-sm);
     line-height: 1.6;
     white-space: pre-wrap;
 
     /* Wrapped at spaces, not mid-word. break-all put "retail" across two lines as "reta" and
-       "il", which reads as a typo in a command the user is being invited to copy. */
+       "il", which reads as a typo in a command the user is being invited to copy. `anywhere`
+       rather than `break-word`: both break a word only when it cannot fit, but only `anywhere`
+       lets a long path shrink the block's minimum width, so it no longer widened the page. */
     word-break: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+    min-width: 0;
 }
 
 .build-log {
@@ -1014,7 +1033,7 @@ body {
     border-radius: var(--radius-sm);
     background: var(--machine);
     font-family: ui-monospace, Consolas, monospace;
-    font-size: 0.82em;
+    font-size: var(--fs-sm);
 }
 
 /* The offer to fix a failed build, and what the fix said. Wrapped inside the box: a long path in a
@@ -1031,7 +1050,7 @@ body {
     border-radius: var(--radius-sm);
     background: var(--machine);
     font-family: ui-monospace, Consolas, monospace;
-    font-size: 0.82em;
+    font-size: var(--fs-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -1140,7 +1159,7 @@ body {
     margin: 0 0 var(--space-5);
     padding-bottom: var(--space-4);
     border-bottom: 1px solid var(--line-soft);
-    font-size: 1.4rem;
+    font-size: var(--fs-xl);
     font-weight: 700;
     letter-spacing: -0.01em;
 }
@@ -1149,7 +1168,7 @@ body {
 .panel-step {
     margin: 0 0 0.35rem;
     color: var(--accent);
-    font-size: 0.75rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1239,7 +1258,7 @@ body {
 .next-steps {
     margin: 1rem 0;
     padding-left: 1.1rem;
-    font-size: 0.9em;
+    font-size: var(--fs-base);
 }
 
 /* Notes and questions: a rule down the left, rounded on the right to match the cards they sit
@@ -1333,12 +1352,16 @@ body {
 .screens-block h3,
 .settled h3 {
     margin: 0 0 var(--space-2);
-    font-size: 0.72em;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--muted);
 }
+
+/* .settled is itself a step down, so its heading takes the step above to come out the same size
+   as the screens heading beside it - the smallest step there would be under 11px. */
+.settled h3 { font-size: var(--fs-sm); }
 
 /* The screen every class will get, read down rather than hunted for card by card. */
 .screens { width: 100%; border-collapse: collapse; }
@@ -1346,7 +1369,7 @@ body {
     text-align: left;
     padding: 0 var(--space-3) var(--space-2) 0;
     border-bottom: 1px solid var(--line);
-    font-size: 0.68em;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -1359,7 +1382,7 @@ body {
 }
 
 /* A class name is code, and set in code type wherever it appears. */
-.screen-class { font-family: var(--mono); font-weight: 600; font-size: 0.9em; }
+.screen-class { font-family: var(--mono); font-weight: 600; font-size: var(--fs-base); }
 /* 240 kept, because the card was never the problem — the columns were. With the action track at
    2rem rather than 5.5rem the name column comes out at about 100px, which fits the field names the
    generator produces, and three cards still fit across the panel: 260 measured one card per row
@@ -1417,7 +1440,7 @@ body {
 .entity-name:hover { border-color: var(--line); background: var(--machine); }
 .entity-name:focus { border-color: var(--active); background: var(--surface); }
 
-.provenance { font-size: 0.7em; text-transform: uppercase; color: var(--faint); }
+.provenance { font-size: var(--fs-xs); text-transform: uppercase; color: var(--faint); }
 
 /* Every quiet action on the page - why, remove, add field, add class, promote, own screen -
    takes one treatment. Left as browser defaults they were five different shapes on one card,
@@ -1433,7 +1456,7 @@ body {
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--muted);
-    font: 600 0.76em/1 var(--sans);
+    font: 600 var(--fs-xs)/1 var(--sans);
     cursor: pointer;
 }
 
@@ -1484,7 +1507,7 @@ body {
 .role-chip {
     padding: 3px 6px;
     border-radius: 4px;
-    font-size: 0.63em;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -1503,7 +1526,7 @@ body {
    header it read as a third action beside why and remove. */
 .entity .screen { display: flex; align-items: center; gap: 0.35rem; margin: 0.35rem 0 0; }
 
-.screen-label { font-size: 0.72em; text-transform: uppercase; color: var(--pending); }
+.screen-label { font-size: var(--fs-xs); text-transform: uppercase; color: var(--pending); }
 
 /* The screen drop-downs, on the cards and in the Output stage's table, in the shape of the other
    drop-downs. */
@@ -1521,12 +1544,12 @@ body {
    offers the one correction that works. Italic rather than a disabled select: a greyed-out
    control invites clicking at something that cannot answer. */
 .entity .screen .role-line {
-    font-size: 0.78em;
+    font-size: var(--fs-sm);
     font-style: italic;
     color: var(--pending);
 }
 
-.entity .screen button.own-screen { font-size: 0.78em; }
+.entity .screen button.own-screen { font-size: var(--fs-sm); }
 
 .screen-summary { font-style: italic; }
 
@@ -1568,7 +1591,7 @@ body {
 
 .fields li:hover { background: var(--surface); }
 
-.field-type { font-size: 0.8em; color: var(--pending); }
+.field-type { font-size: var(--fs-sm); color: var(--pending); }
 
 /* Quiet until the row is reached for, and the WHOLE row together.
  *
@@ -1595,7 +1618,7 @@ body {
     background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 0.85em;
+    font-size: var(--fs-sm);
 }
 
 /* The row, not the control: pointing anywhere on a property offers every part of it. */
@@ -1627,7 +1650,7 @@ body {
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: 0.78em;
+    font-size: var(--fs-sm);
 }
 
 .fields li:hover select.field-type,
@@ -1665,7 +1688,7 @@ body {
     padding: 0.35rem 0.5rem;
     border-radius: var(--radius-sm);
     font-family: var(--sans);
-    font-size: 0.8em;
+    font-size: var(--fs-sm);
     line-height: 1.45;
     color: var(--muted);
     cursor: pointer;
@@ -1714,7 +1737,7 @@ body {
     background: var(--surface);
     color: var(--ink);
     font: inherit;
-    font-size: 0.85em;
+    font-size: var(--fs-sm);
 }
 
 .add-field-row .field-name:focus,
@@ -1727,7 +1750,7 @@ body {
 .suggestions button.promote { margin: 0 0.3rem 0.3rem 0; }
 /* The right-hand column of the relationships grid. grid-column is no longer stated: it was
    pinned to column 2 of the review grid, and that grid has one column now. */
-.settled { font-size: 0.88em; display: grid; gap: var(--space-2); align-content: start; }
+.settled { font-size: var(--fs-base); display: grid; gap: var(--space-2); align-content: start; }
 .settled p { margin: 0; }
 .edit-report { margin-top: 1rem; font-style: italic; }
 /* The normalization findings, replacing the plain browser bullet list they used to sit in. One
@@ -1775,7 +1798,7 @@ body {
 
 .findings summary {
     color: var(--pending);
-    font-size: 0.82em;
+    font-size: var(--fs-sm);
     cursor: pointer;
 }
 
@@ -1790,7 +1813,7 @@ body {
     border-radius: var(--radius-sm);
 }
 
-.evidence { font-family: ui-monospace, Consolas, monospace; font-size: 0.82em; }
+.evidence { font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-sm); }
 
 /* The end of a run, in place of the diagram and the panel. A card in the panel's shape — the
    page has not become a different page, it has stopped asking questions.
@@ -1806,7 +1829,7 @@ body {
     box-shadow: var(--lift-raised);
 }
 
-.finished h2 { margin: 0 0 0.75rem; font-size: 1.4rem; }
+.finished h2 { margin: 0 0 0.75rem; font-size: var(--fs-xl); }
 
 /* The console's lines, kept as lines: several of them are a path or a command to retype, and
    running them together into a paragraph is what would make those unusable. */
@@ -1881,7 +1904,7 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 /* The table picker. Counts are right-aligned because they are read as a column of magnitudes -
    which table is the big one - rather than as labels. Every row of a ticked table is read, so
    that column is the one thing making the choice informed. */
-.tables { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.9em; }
+.tables { border-collapse: collapse; margin: 0.5rem 0; font-size: var(--fs-base); }
 .tables td { padding: 0.15rem 0.6rem 0.15rem 0; }
 .tables .table-name { font-family: ui-monospace, Consolas, monospace; }
 .tables .cols, .tables .rows { text-align: right; color: var(--pending); }
@@ -1914,8 +1937,8 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 }
 
 .workflow.stage-help-page > h1 { margin-top: 0; }
-.stage-help-page h2 { font-size: 1.05em; margin-top: var(--space-4, 1.25rem); }
-.stage-help-summary { font-size: 1.05em; }
+.stage-help-page h2 { font-size: var(--fs-md); margin-top: var(--space-4, 1.25rem); }
+.stage-help-summary { font-size: var(--fs-md); }
 .stage-help-close { color: var(--muted); margin-top: var(--space-4, 1.25rem); }
 .stage-help-list, .stage-help-steps { padding-left: 1.4rem; }
 .stage-help-list li, .stage-help-steps li { margin: 0.3rem 0; line-height: 1.45; }
@@ -1993,7 +2016,7 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 
 .choice-label { font-weight: 600; color: var(--ink); line-height: 1.3; }
 
-.choice-note { color: var(--muted); font-size: 0.84em; font-weight: 400; line-height: 1.4; }
+.choice-note { color: var(--muted); font-size: var(--fs-sm); font-weight: 400; line-height: 1.4; }
 
 .choices .choice:hover .choice-icon { color: var(--accent); }
 
@@ -2017,7 +2040,7 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     border-radius: 50%;
     background: var(--accent);
     color: var(--on-accent);
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
 }
 
@@ -2080,7 +2103,7 @@ body:has(.finished) #components-reconnect-modal { display: none; }
     align-items: center;
     gap: 0.35rem;
     padding: 0.15rem 0;
-    font-size: 0.8em;
+    font-size: var(--fs-sm);
 }
 
 /* A new class: the box and its button on one line. */
@@ -2097,7 +2120,7 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 .add-class-row .add-class {
     flex: none;
     padding: 0.55rem 1rem;
-    font-size: 0.85em;
+    font-size: var(--fs-sm);
 }
 
 /* Keyboard focus. The rules above draw it as a 3px ring in --accent-wash, which is 1.17:1 on the
@@ -2152,7 +2175,7 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
         width: 20px;
         height: 20px;
         background: var(--surface);
-        font-size: 0.7em;
+        font-size: var(--fs-xs);
         font-weight: 700;
     }
 
@@ -2206,7 +2229,7 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
 @media (max-width: 600px) {
     body { padding: var(--space-4) 16px; }
 
-    .workflow > h1 { font-size: 1.4rem; }
+    .workflow > h1 { font-size: var(--fs-xl); }
     .workflow > .tagline { padding-left: 0; }
 
     .theme-picker {
@@ -2220,7 +2243,7 @@ main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([t
        beside the title (there is no room) or floating on its own between the banner and the
        rail. The banner grows a row to hold it. */
     .workflow:not(.stage-help-page)::before { grid-row: 1 / span 3; margin-bottom: 1rem; }
-    .workflow:not(.stage-help-page) > h1 { padding: 1.25rem 1.25rem 0; font-size: 1.4rem; }
+    .workflow:not(.stage-help-page) > h1 { padding: 1.25rem 1.25rem 0; font-size: var(--fs-xl); }
     .workflow:not(.stage-help-page) > .tagline { padding: 0 1.25rem 0.75rem; margin-bottom: 0; }
 
     .workflow:not(.stage-help-page) > .theme-picker {

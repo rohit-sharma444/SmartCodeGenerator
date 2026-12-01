@@ -85,6 +85,20 @@
     color-scheme: light;
 }
 
+/* Type sizes, as steps rather than a new value per rule. In rem: no rule in this file sizes text
+   relative to its parent. Declared on every surface this file draws, not on :root and not on
+   .chat alone: the validation and relationship pages are outside .chat, and the relationship
+   diagram is also drawn inside the build page, where workflow.css's :root gives these same names
+   em values - the declaration on .rel-diagram is what keeps the diagram's text in rem there. */
+.chat, .val-page, .rel-page, .rel-diagram {
+    --fs-xs:   0.7rem;   /* 11.2px: counts, times, small labels - the floor */
+    --fs-sm:   0.78rem;  /* 12.5px: secondary text, chips, headings of blocks */
+    --fs-base: 0.875rem; /* 14px: options, notes, buttons */
+    --fs-md:   0.95rem;  /* 15.2px: section headings */
+    --fs-lg:   1.1rem;   /* 17.6px: the relationship page's heading */
+    --fs-xl:   1.3rem;   /* 20.8px: page headings */
+}
+
 .chat *,
 .chat *::before,
 .chat *::after { box-sizing: border-box; }
@@ -130,13 +144,13 @@
 }
 
 .brand-name {
-    font-size: 0.9rem;
+    font-size: var(--fs-base);
     font-weight: 650;
     letter-spacing: -0.01em;
 }
 
 .brand-sub {
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: 0.09em;
     color: var(--ink-faint);
@@ -192,7 +206,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.78rem;
+    font-size: var(--fs-sm);
     color: var(--ink-soft);
     white-space: nowrap;
 }
@@ -228,7 +242,7 @@
     color: var(--ink);
     padding: 0.33rem 0.75rem;
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 550;
     cursor: pointer;
     transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
@@ -279,7 +293,7 @@
 .question-text {
     flex: 1 1 20rem;
     min-width: 0;
-    font-size: 0.9rem;
+    font-size: var(--fs-base);
     color: var(--ink);
 }
 
@@ -292,7 +306,7 @@
     color: var(--ink);
     padding: 0.3rem 1rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
     font-weight: 550;
     cursor: pointer;
     transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
@@ -341,13 +355,13 @@
 
 .rel-head h1 {
     margin: 0;
-    font-size: 1.1rem;
+    font-size: var(--fs-lg);
     font-weight: 600;
 }
 
 .rel-root {
     margin: 0.2rem 0 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
     color: var(--pending, #8a8a85);
     word-break: break-all;
 }
@@ -405,7 +419,7 @@
 
 .rel-title h3 {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -418,7 +432,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.78rem;
+    font-size: var(--fs-sm);
     color: var(--rel-faint);
 }
 
@@ -433,7 +447,7 @@
 .rel-empty,
 .rel-note {
     margin: 0.4rem 0 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
     color: var(--rel-soft);
 }
 
@@ -477,21 +491,21 @@
 
 .rel-box-name {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     font-weight: 650;
     fill: var(--rel-ink);
 }
 
 .rel-field {
     font: inherit;
-    font-size: 0.76rem;
+    font-size: var(--fs-sm);
     fill: var(--rel-ink);
 }
 
 /* The gutter marker. Tabular so PK and FK occupy the same width and the field names line up. */
 .rel-mark {
     font: inherit;
-    font-size: 0.68rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.03em;
 }
@@ -502,7 +516,7 @@
 
 .rel-more {
     font: inherit;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     fill: var(--rel-faint);
 }
 
@@ -516,7 +530,7 @@
 
 .rel-box-alone text {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     fill: var(--rel-soft);
 }
 
@@ -555,7 +569,7 @@
 }
 
 .picker-title {
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     text-transform: uppercase;
     letter-spacing: 0.09em;
     color: var(--ink-faint);
@@ -589,7 +603,7 @@
     color: var(--accent-ink);
     padding: 0.35rem 1.1rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
     font-weight: 550;
     cursor: pointer;
     transition: filter 120ms ease;
@@ -602,7 +616,7 @@
     align-items: center;
     gap: 0.4rem;
     color: var(--failed);
-    font-size: 0.83rem;
+    font-size: var(--fs-base);
 }
 
 /* Capped, so a folder with two hundred subdirectories cannot push the composer off the screen. */
@@ -690,7 +704,7 @@
 
 .tree-empty {
     margin: 0.4rem 0.4rem 0;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
     color: var(--ink-faint);
 }
@@ -820,7 +834,7 @@
    number that would have to be kept true by walking every project on every repaint. */
 .tree-count {
     flex: 0 0 auto;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-variant-numeric: tabular-nums;
     color: var(--ink-faint);
     padding: 0 0.3rem;
@@ -834,7 +848,7 @@
     color: var(--ink-faint);
     padding: 0.02rem 0.4rem;
     font: inherit;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -862,7 +876,7 @@
     gap: 0.4rem;
     padding: 0.05rem 0.15rem;
     font: var(--mono);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--ink-soft);
 }
 
@@ -895,7 +909,7 @@
 
 .tree-none {
     padding: 0.05rem 0.15rem 0.05rem 1.1rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-sm);
     color: var(--ink-faint);
 }
 
@@ -946,7 +960,7 @@
 
 .turn-who {
     flex: 0 0 auto;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -966,7 +980,7 @@
 
 .turn-time {
     flex: 0 0 auto;
-    font-size: 0.73rem;
+    font-size: var(--fs-xs);
     color: var(--ink-faint);
     font-variant-numeric: tabular-nums;
 }
@@ -985,7 +999,7 @@
     align-items: center;
     gap: 0.4rem;
     align-self: flex-start;
-    font-size: 0.73rem;
+    font-size: var(--fs-xs);
     font-weight: 650;
     letter-spacing: 0.02em;
     padding: 0.1rem 0.55rem 0.1rem 0.45rem;
@@ -1015,7 +1029,7 @@
     gap: 0.75rem;
     margin: 0.25rem 0 -0.15rem;
     color: var(--ink-soft);
-    font-size: 0.78rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
@@ -1091,7 +1105,7 @@
     color: var(--ink-soft);
     padding: 0.2rem 0.6rem;
     font: inherit;
-    font-size: 0.76rem;
+    font-size: var(--fs-sm);
     font-weight: 550;
     cursor: pointer;
     transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
@@ -1123,7 +1137,7 @@
 }
 
 .turn-chips-label {
-    font-size: 0.76rem;
+    font-size: var(--fs-sm);
     color: var(--ink-faint);
 }
 
@@ -1134,7 +1148,7 @@
     color: var(--ink);
     padding: 0.17rem 0.75rem;
     font: var(--mono);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     cursor: pointer;
     transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
 }
@@ -1174,7 +1188,7 @@
 
 .welcome-title {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: var(--fs-xl);
     font-weight: 650;
     letter-spacing: -0.015em;
 }
@@ -1182,7 +1196,7 @@
 .welcome-lead {
     margin: 0 0 1.1rem;
     color: var(--ink-soft);
-    font-size: 0.9rem;
+    font-size: var(--fs-base);
     max-width: 44ch;
 }
 
@@ -1225,7 +1239,7 @@
    sentences, and one card five lines deep beside three that are two makes the grid look broken
    rather than dense. The whole description is a `help <name>` away. */
 .welcome-chip-what {
-    font-size: 0.79rem;
+    font-size: var(--fs-sm);
     color: var(--ink-soft);
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -1236,7 +1250,7 @@
 
 .welcome-note {
     margin: 1.1rem 0 0;
-    font-size: 0.78rem;
+    font-size: var(--fs-sm);
     color: var(--ink-faint);
 }
 
@@ -1270,8 +1284,8 @@
     color: var(--ink);
 }
 
-.chat-ended h2 { margin: 0 0 0.35rem; font-size: 1rem; }
-.chat-ended p { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+.chat-ended h2 { margin: 0 0 0.35rem; font-size: var(--fs-md); }
+.chat-ended p { margin: 0; color: var(--ink-soft); font-size: var(--fs-base); }
 
 body:has(.chat-ended) #components-reconnect-modal { display: none; }
 
@@ -1280,7 +1294,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     align-items: center;
     gap: 0.65rem;
     color: var(--ink-soft);
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
 }
 
 .working-text {
@@ -1317,7 +1331,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     color: var(--ink);
     padding: 0.2rem 0.7rem;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--fs-sm);
     font-weight: 550;
     cursor: pointer;
     transition: border-color 120ms ease, color 120ms ease;
@@ -1384,7 +1398,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     color: var(--accent-ink);
     padding: 0.42rem 0.9rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
     font-weight: 600;
     cursor: pointer;
     transition: filter 120ms ease;
@@ -1416,7 +1430,7 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     color: var(--ink);
     padding: 0.42rem 0.7rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-base);
     cursor: pointer;
     transition: border-color 120ms ease;
 }
@@ -1438,13 +1452,13 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem 0.8rem;
-    font-size: 0.74rem;
+    font-size: var(--fs-xs);
     color: var(--ink-faint);
 }
 
 .composer-hint kbd {
     font: var(--mono);
-    font-size: 11px;
+    font-size: var(--fs-xs);
     padding: 0.03rem 0.3rem;
     border: 1px solid var(--line-strong);
     border-bottom-width: 2px;
@@ -1497,11 +1511,11 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 
 .suggestion-on .suggestion-command { color: var(--accent); }
 
-.suggestion-description { font-size: 0.83rem; color: var(--ink); }
+.suggestion-description { font-size: var(--fs-base); color: var(--ink); }
 
 .suggestion-example {
     font: var(--mono);
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--ink-faint);
 }
 
@@ -1568,18 +1582,18 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 }
 
 .val-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.val-head h1 { margin: 0 0 .25rem; font-size: 1.35rem; }
+.val-head h1 { margin: 0 0 .25rem; font-size: var(--fs-xl); }
 .val-target { margin: 0; font-weight: 600; }
-.val-path { display: block; font-weight: 400; font-size: .8rem; color: var(--val-muted); word-break: break-all; }
+.val-path { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--val-muted); word-break: break-all; }
 .val-back { align-self: center; white-space: nowrap; }
 
 .val-page section { margin-top: 1.5rem; border-top: 1px solid var(--val-line); padding-top: 1rem; }
-.val-page h2 { font-size: .95rem; margin: 0 0 .5rem; }
+.val-page h2 { font-size: var(--fs-md); margin: 0 0 .5rem; }
 .val-page ul { margin: 0; padding-left: 1.1rem; }
 
 .val-prop-name { font-weight: 600; }
-.val-prop-type { color: var(--val-muted); margin-left: .5rem; font-size: .85rem; }
-.val-none, .val-hint { color: var(--val-muted); font-size: .875rem; }
+.val-prop-type { color: var(--val-muted); margin-left: .5rem; font-size: var(--fs-base); }
+.val-none, .val-hint { color: var(--val-muted); font-size: var(--fs-base); }
 
 .val-box { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem;
            border: 1px solid var(--val-line); border-radius: 6px; resize: vertical; }
@@ -1588,12 +1602,12 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 
 .val-added p { color: var(--val-good); margin: .25rem 0; }
 .val-refused p { color: var(--val-bad); margin: .25rem 0; }
-.val-refused-help { color: var(--val-muted) !important; font-size: .875rem; }
+.val-refused-help { color: var(--val-muted) !important; font-size: var(--fs-base); }
 .val-problem { color: var(--val-bad); }
 
 .val-phrasings { margin-top: 1.5rem; }
-.val-phrasings summary { cursor: pointer; font-size: .9rem; }
-.val-phrasings ul { columns: 2; margin-top: .5rem; font-size: .875rem; }
+.val-phrasings summary { cursor: pointer; font-size: var(--fs-base); }
+.val-phrasings ul { columns: 2; margin-top: .5rem; font-size: var(--fs-base); }
 
 @media (max-width: 40rem) { .val-phrasings ul { columns: 1; } }
 
