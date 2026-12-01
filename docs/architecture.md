@@ -407,8 +407,8 @@ Blocks)`. The types are in `CodeGenerationEngine/Output/` (namespace
   validation`) and `ListBlock` (`list classes`, `list projects`, `list methods`,
   `list deleted classes`, learned commands). `ListBlock.Layout` keeps each
   command's console heading and rule. The web project adds `RelationshipsBlock`.
-- **Outcomes.** A handler marks an empty but valid answer with
-  `ctx.NothingFound()`; `Run` maps it to `NothingFound`. A missing or ambiguous
+- **Outcomes.** A handler returns `CommandOutcome.NothingFound` for an empty but
+  valid answer, and `Run` puts it in the `CommandResult`. A missing or ambiguous
   class or project is still `Failed`. `CommandResult.Ok` is true for both
   `Succeeded` and `NothingFound`.
 
@@ -432,8 +432,7 @@ Blocks)`. The types are in `CodeGenerationEngine/Output/` (namespace
   plain lines into one `TextBlock`, message blocks are coloured by role, code,
   table and list blocks draw as code, tables and lists, and a long list collapses.
   Nothing swaps `Console.Out` any more. The old `OutputCapture` and the chat's
-  text parser (`OutputBlocks.Parse`) are no longer reached; step 6 (#199)
-  deletes them.
+  text parser (`OutputBlocks.Parse`) were deleted in step 6 (#199).
 
 ## Command registry
 
@@ -471,11 +470,13 @@ continues. Snapshot tests (`CodeGenerator.Tests/Snapshots/`, regenerate with
 `UPDATE_COMMAND_SNAPSHOTS=1`) pin the mapper table, default rules, literal table,
 help order, guard order and the AI corpus hash.
 
-> **In progress (R6/R7):** the handlers still live in the `Handlers` table of
-> `CommandHandlingService` and return `bool`. The target state moves each handler
-> next to its definition (`CommandDefinition.Run`, returning `CommandResult`), builds
-> the handler table from the registry and leaves `CommandHandlingService` as dispatch
-> only; R7 then removes the `bool` adapter and `Execute(bool)`.
+Each handler lives in its group file next to its definition and is the
+definition's `Run`: `CommandOutcome Handle…(CommandExecutionContext ctx)`,
+returning `Succeeded`, `NothingFound` or `Failed`. Its output goes to the active
+collector through `Output.*`, so it returns only the outcome. Helpers that several
+groups share are in `HandlerHelpers`. `CommandHandlingService` is dispatch only: it
+builds the handler table from `CommandRegistry.All`, creates the context, and
+`Run(...)` returns the `CommandResult` (#200, #201).
 
 ### How to add a command
 
@@ -484,9 +485,10 @@ help order, guard order and the AI corpus hash.
 2. Add one `CommandDefinition` to the right group file: `LiteralPhrases` and/or
    `VerbTargets`, `Help` with a unique `HelpOrder`, `Preview` if the batch review
    should name something, and the flags that apply.
-3. Add the handler (today: an entry in `CommandHandlingService.Handlers`; after R6:
-   the definition's `Run`). Call `ctx.NothingFound()` for an empty but valid answer;
-   write output only through `Output.*`.
+3. Add the handler in the same group file and set it as the definition's `Run`.
+   Return `CommandOutcome.NothingFound` for an empty but valid answer, `Failed` when
+   the command could not be done, otherwise `Succeeded`; write output only through
+   `Output.*`.
 4. If the phrase needs a pattern guard, add a `CommandGuard` at the right place in
    `CommandGuards.cs` and an extractor case, and set `RecognisedByGuard = true`.
 5. Regenerate the docs and the snapshots:

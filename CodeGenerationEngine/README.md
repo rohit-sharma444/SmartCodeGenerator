@@ -40,10 +40,10 @@ its literal phrases, its verbs and targets (which build both the bridge's
 corpus), its help entries, its batch preview, and flags such as `TargetsClass`
 and `RecognisedByGuard`. `CommandRegistry` collects them; `CommandDictionary.Commands`
 is a view over `CommandRegistry.HelpEntries`; `CommandRegistry.Validate` is checked
-by a test and at startup. Today the handlers are still in the
-`CommandHandlingService` table; moving them next to their definitions is the next
-step (R6). See *Command registry* in [`docs/architecture.md`](../docs/architecture.md)
-for the checklist to add a command.
+by a test and at startup. Each handler sits next to its definition as its `Run`
+and returns a `CommandOutcome`; `CommandHandlingService` only dispatches. See
+*Command registry* in [`docs/architecture.md`](../docs/architecture.md) for the
+checklist to add a command.
 
 ### Command output
 
@@ -52,7 +52,7 @@ Handlers never write to the console directly: they use `Helper/Output`
 Inside a `CommandOutput.Capture` scope (`Output/`) those calls add blocks to a
 collector, which the CLI renders with `ConsoleRenderer` and the chat page draws
 as a card; with no scope they print to the console as before. A handler that
-finds nothing to show calls `ctx.NothingFound()`.
+finds nothing to show returns `CommandOutcome.NothingFound`.
 
 ### Finding a class
 
