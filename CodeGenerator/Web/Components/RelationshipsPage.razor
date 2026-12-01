@@ -18,7 +18,9 @@
    which follows prefers-color-scheme, and this page turned dark on a machine set to dark while
    every other page in the tool stayed light. The diagram now carries its own palette, so there is
    nothing left to borrow. *@
-<div class="rel-page">
+@* data-theme: the theme the build page's drop-down saved, read from the workspace it was saved
+   in. chat.css keys this page's ground and the diagram's palette on it. *@
+<div class="rel-page" data-theme="@_theme">
     <header class="rel-head">
         <h1>Relationships</h1>
         <p class="rel-root">@View.Root</p>
@@ -26,3 +28,10 @@
 
     <RelationshipDiagram Sources="View.Sources" />
 </div>
+
+@code {
+    /// <summary>The theme the build page's drop-down last saved, read from the workspace.</summary>
+    private string _theme = WorkflowThemes.Default;
+
+    protected override void OnInitialized() => _theme = WorkflowThemeStore.Load(View.Root);
+}

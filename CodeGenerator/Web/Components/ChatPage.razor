@@ -12,10 +12,14 @@
 
 @* The frame: a header band, an optional picker band, one scrolling middle, and a foot that stays
    put. `.chat` is fixed to the viewport, which is also how it escapes the body padding and the
-   light background workflow.css sets for the other page. *@
-<div class="chat">
+   light background workflow.css sets for the other page.
+   data-theme is the theme the build page's drop-down last saved, which chat.css keys this page's
+   colours on - and, through body:has(), the tree menu's and the page ground's, both of which are
+   drawn outside .chat. *@
+<div class="chat" data-theme="@_theme">
     <ContextStrip Session="Session" PickerOpen="_picking" OnChangeSolution="TogglePicker"
-                  TreeOpen="Session.TreeOpen" OnToggleTree="ToggleTree" />
+                  TreeOpen="Session.TreeOpen" OnToggleTree="ToggleTree"
+                  Theme="@_theme" OnTheme="ChooseTheme" />
 
     @if (_picking && !Session.Ended)
     {
@@ -105,13 +109,31 @@
 @if (_menuFor is not null)
 {
     <div class="tree-menu-veil" @onclick="CloseMenu"></div>
-    <div class="tree-menu" style="left:@(_menuAt.X)px; top:@(_menuAt.Y)px">
+    <div class="tree-menu" data-theme="@_theme" style="left:@(_menuAt.X)px; top:@(_menuAt.Y)px">
         <button type="button" @onclick="OpenValidation">Add validation…</button>
     </div>
 }
 
 @code {
     private bool _stopping;
+
+    /// <summary>
+    /// The theme the page is drawn in: the one the build page's drop-down saved, in the
+    /// workspace's .codegen folder.
+    /// </summary>
+    /// <remarks>
+    /// The workspace and not browser storage, for the reason <see cref="WorkflowThemeStore"/>
+    /// gives: the host binds a new port every run, so the origin - and anything stored against
+    /// it - changes each time.
+    /// </remarks>
+    private string _theme = WorkflowThemes.Default;
+
+    /// <summary>Repaints in the chosen theme and saves it, so the build page opens in it too.</summary>
+    private void ChooseTheme(string theme)
+    {
+        _theme = WorkflowThemes.Known(theme);
+        WorkflowThemeStore.Save(Session.Root, _theme);
+    }
 
     /// <summary>The class the menu is open for, or null.</summary>
     private TreeClass? _menuFor;
@@ -206,6 +228,7 @@
     protected override void OnInitialized()
     {
         _picking = Session.ProjectCount == 0;
+        _theme = WorkflowThemeStore.Load(Session.Root);
 
         Session.Changed += Repaint;
     }
