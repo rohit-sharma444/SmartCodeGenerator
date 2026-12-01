@@ -1590,6 +1590,10 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
     cursor: default;
 }
 
+/* High contrast draws --line as a mid grey, under which --ink-faint was 1.5:1. The dimmed button
+   there is the black panel with a grey word, still told apart from the live one by its colour. */
+.chat[data-theme="contrast"] .composer-send:disabled { background: var(--panel); }
+
 /* Undo and redo: secondary to Send, so outlined rather than filled. */
 .composer-undo,
 .composer-redo {
@@ -1758,7 +1762,8 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 .val-head h1 { margin: 0 0 .25rem; font-size: var(--fs-xl); }
 .val-target { margin: 0; font-weight: 600; }
 .val-path { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--val-muted); word-break: break-all; }
-.val-back { align-self: center; white-space: nowrap; }
+/* The accent rather than the browser's link blue, which is unreadable on the dark themes. */
+.val-back { align-self: center; white-space: nowrap; color: var(--accent, #1e5fa8); }
 
 .val-page section { margin-top: 1.5rem; border-top: 1px solid var(--val-line); padding-top: 1rem; }
 .val-page h2 { font-size: var(--fs-md); margin: 0 0 .5rem; }
@@ -1768,9 +1773,15 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 .val-prop-type { color: var(--val-muted); margin-left: .5rem; font-size: var(--fs-base); }
 .val-none, .val-hint { color: var(--val-muted); font-size: var(--fs-base); }
 
+/* The box and the button are drawn from the page's tokens, not left to the browser: on the dark
+   themes its own grey field and grey button were the only things on the page not in the palette. */
 .val-box { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem;
-           border: 1px solid var(--val-line); border-radius: 6px; resize: vertical; }
-.val-add { margin-top: .6rem; padding: .5rem 1rem; cursor: pointer; }
+           border: 1px solid var(--val-line); border-radius: 6px; resize: vertical;
+           background: var(--val-bg); color: var(--val-ink); }
+.val-add { margin-top: .6rem; padding: .5rem 1rem; cursor: pointer; font: inherit;
+           border: 1px solid var(--val-line); border-radius: 6px;
+           background: var(--val-bg); color: var(--val-ink); }
+.val-add:hover:not(:disabled) { border-color: var(--accent, #1e5fa8); }
 .val-add:disabled { cursor: default; opacity: .5; }
 
 .val-added p { color: var(--val-good); margin: .25rem 0; }
