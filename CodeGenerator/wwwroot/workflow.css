@@ -243,10 +243,18 @@
     --role-device-wash:      #ece6da; --role-device-ink:      #54493a;
 }
 
+/* The page ground: a faint wash of the accent behind the header, so the page has a top and is
+   not one flat grey field, over a faint dot grid. Fixed, so a long Review panel does not drag
+   it down the page. */
 body {
+    min-height: 100vh;
     margin: 0;
     padding: var(--space-5) var(--space-6);
-    background: var(--paper);
+    background:
+        radial-gradient(1100px 420px at 0% -12%, var(--accent-wash), transparent 70%),
+        radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
+        var(--paper);
+    background-attachment: fixed;
     color: var(--ink);
     font: 15px/1.55 var(--sans);
     -webkit-font-smoothing: antialiased;
@@ -269,15 +277,48 @@ body {
 /* The heading spans both columns, or it would sit in the rail. */
 .workflow > h1 {
     grid-column: 1 / -1;
-    margin: 0 0 0.9rem;
-    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* A product mark before the title: a rounded tile with a code glyph. */
+.workflow > h1::before {
+    content: "</>";
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-ink));
+    box-shadow: var(--lift-raised);
+    color: var(--on-accent);
+    font: 700 0.8rem/1 var(--mono);
+    letter-spacing: -0.04em;
+}
+
+/* A one-line promise under the title, starting under the title text rather than under the
+   mark, so the two read as one block. */
+.workflow > .tagline {
+    grid-column: 1 / -1;
+    margin: -1.1rem 0 var(--space-2);
+    padding-bottom: var(--space-4);
+    padding-left: 3.05rem;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 1rem;
 }
 
 /* Top right, level with the heading, so it takes no row of its own and never moves while the
    stages below it do. */
 .theme-picker {
     position: absolute;
-    top: 0;
+    top: 0.35rem;
     right: 0;
     display: flex;
     align-items: center;
@@ -286,17 +327,25 @@ body {
     font-size: 0.85em;
 }
 
+/* The theme drop-down as a quiet pill. */
 .theme-choice {
-    padding: 0.3rem 0.6rem;
+    padding: 0.35rem 0.8rem;
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     background: var(--surface);
+    box-shadow: var(--lift-flat);
     color: var(--ink);
     font: inherit;
     cursor: pointer;
 }
 
 .theme-choice:hover { border-color: var(--pending); }
+
+.theme-choice:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-wash);
+}
 
 /* Narrow: one column, and the diagram returns to the wrapped row it has always been. */
 @media (max-width: 900px) {
@@ -1613,8 +1662,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
         margin: -0.5rem 0 0.75rem;
     }
 
-    .workflow > h1 { margin-bottom: 0.5rem; }
-
     .stage-diagram {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.2rem 0.5rem;
@@ -1666,34 +1713,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 .stage-help-list, .stage-help-steps { padding-left: 1.4rem; }
 .stage-help-list li, .stage-help-steps li { margin: 0.3rem 0; line-height: 1.45; }
 
-/* Home polish: a title with an accent bar, a one-line promise under it, a roomier panel and a
-   text box that invites typing. Colours come from the theme tokens only, so every theme follows. */
-.workflow > h1 {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0;
-    font-size: 1.75rem;
-    letter-spacing: -0.01em;
-}
-
-.workflow > h1::before {
-    content: "";
-    width: 5px;
-    height: 1.6rem;
-    border-radius: 3px;
-    background: linear-gradient(180deg, var(--accent), var(--accent-ink));
-}
-
-.workflow > .tagline {
-    grid-column: 1 / -1;
-    margin: -1.1rem 0 var(--space-2);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--line-soft);
-    color: var(--muted);
-    font-size: 1rem;
-}
-
 .panel {
     padding: 1.75rem 2rem;
     border-radius: var(--radius);
@@ -1733,55 +1752,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
    bottom 18px of "Build an application". A small positive margin there instead. */
 @media (max-width: 900px) {
     .workflow > .tagline { margin-top: 0.4rem; }
-}
-
-/* Page polish, round two. Appended last so it wins on order alone, and kept to theme tokens so
-   every theme follows. Class names are untouched: bUnit asserts many of them. */
-
-/* A faint wash of the accent behind the header, so the page has a top and is not one flat
-   grey field. Fixed, so a long Review panel does not drag it down the page. */
-body {
-    min-height: 100vh;
-    background:
-        radial-gradient(1100px 420px at 0% -12%, var(--accent-wash), transparent 70%),
-        var(--paper);
-    background-attachment: fixed;
-}
-
-/* A product mark in place of the thin accent bar: a rounded tile with a code glyph. */
-.workflow > h1::before {
-    content: "</>";
-    flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    display: grid;
-    place-items: center;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-ink));
-    box-shadow: var(--lift-raised);
-    color: var(--on-accent);
-    font: 700 0.8rem/1 var(--mono);
-    letter-spacing: -0.04em;
-}
-
-.workflow > h1 { gap: 0.8rem; font-weight: 700; }
-
-/* Under the title text, not under the mark: the two read as one block. */
-.workflow > .tagline { padding-left: 3.05rem; }
-
-/* The theme drop-down as a quiet pill. */
-.theme-picker { top: 0.35rem; }
-
-.theme-choice {
-    padding: 0.35rem 0.8rem;
-    border-radius: 999px;
-    box-shadow: var(--lift-flat);
-}
-
-.theme-choice:focus-visible {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
 /* Every check box and radio button in the page's own accent. */
@@ -2076,18 +2046,6 @@ body {
     .workflow > .tagline { padding-left: 0; }
     .panel { padding: 1.5rem 1rem; }
     .choices { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* Page polish, round three: a banner for the header, numbered steps, a step count over the panel
-   title and a soft entrance for each step. Theme tokens only, as above. */
-
-/* A faint dot grid on the page ground, under the accent wash. */
-body {
-    background:
-        radial-gradient(1100px 420px at 0% -12%, var(--accent-wash), transparent 70%),
-        radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
-        var(--paper);
-    background-attachment: fixed;
 }
 
 /* The banner. A pseudo-element laid into the grid behind the heading and the tagline, so the
