@@ -30,6 +30,10 @@ Console.CancelKeyPress += (_, e) =>
         Console.WriteLine();
 };
 
+// After the flags, so --version stays clean: a definition with no help, no handler or a
+// mismatched guard prints one error line each, and the tool goes on.
+CommandRegistryCheck.Report(Console.Error);
+
 var starter = new CodeGeneratorStarter();
 
 if (args.Length > 0)
