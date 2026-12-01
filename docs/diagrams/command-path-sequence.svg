@@ -1,54 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 596" width="1180" height="596" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d"><title id="t">Command-path sequence</title><desc id="d">A normal command: the prompt hands it to NaturalLanguagePipeline, the NaturalLanguageEngine analyzes it, CommandHandlingService dispatches, Roslyn generates, the file is saved and compiled, and the outcome is recorded.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs><rect width="1180" height="596" fill="#ffffff"/>
-<line x1="60" y1="56" x2="60" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-<line x1="215" y1="56" x2="215" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-<line x1="395" y1="56" x2="395" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-<line x1="575" y1="56" x2="575" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-<line x1="745" y1="56" x2="745" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-<line x1="915" y1="56" x2="915" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
-<line x1="1080" y1="56" x2="1080" y2="576" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 660" width="1180" height="660" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d"><title id="t">Command-path sequence</title><desc id="d">A normal command: the CLI opens a capture scope, NaturalLanguagePipeline and CommandFront parse the line (literal phrases, ordered guards, then the NaturalLanguageEngine and NlpCommandMapper), CommandHandlingService runs the intent's handler, which saves and compile-checks the file and writes output blocks; the outcome is recorded and returned as a CommandResult, and the CLI renders the blocks in the verdict colour.</desc><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs><rect width="1180" height="660" fill="#ffffff"/>
+<line x1="60" y1="56" x2="60" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="215" y1="56" x2="215" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="395" y1="56" x2="395" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="575" y1="56" x2="575" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="745" y1="56" x2="745" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="915" y1="56" x2="915" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
+<line x1="1080" y1="56" x2="1080" y2="640" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 4"/>
 <rect x="33.6" y="20.0" width="52.8" height="36.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
 <text x="60.0" y="42.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >User</text>
-<rect x="131.0" y="20.0" width="168.0" height="36.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
-<text x="215.0" y="42.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >CodeGeneratorStarter</text>
-<rect x="329.0" y="20.0" width="132.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
-<text x="395.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >NaturalLanguage</text>
-<text x="395.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Pipeline</text>
+<rect x="131.0" y="20.0" width="168.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="215.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >CodeGeneratorStarter</text>
+<text x="215.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >+ CommandColour</text>
+<rect x="313.0" y="20.0" width="164.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="395.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >NaturalLanguageBridge</text>
+<text x="395.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Pipeline, CommandFront</text>
 <rect x="509.0" y="20.0" width="132.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
 <text x="575.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >NaturalLanguage</text>
 <text x="575.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Engine</text>
 <rect x="679.0" y="20.0" width="132.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
 <text x="745.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >CommandHandling</text>
 <text x="745.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Service</text>
-<rect x="867.0" y="20.0" width="96.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
-<text x="915.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Roslyn</text>
-<text x="915.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >generators</text>
+<rect x="845.0" y="20.0" width="140.0" height="52.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="915.0" y="38.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Handler</text>
+<text x="915.0" y="54.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >(Roslyn generators)</text>
 <rect x="1035.6" y="20.0" width="88.8" height="36.0" rx="8" fill="#dbeafe" stroke="#1f6feb" stroke-width="1.5"/>
 <text x="1080.0" y="42.0" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2937" >Workspace</text>
 <path d="M60.0,114.0 L215.0,114.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
 <text x="68.0" y="108.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >create class Customer with properties Name string</text>
-<path d="M215.0,148.0 L395.0,148.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="223.0" y="142.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >Handle(input, project, rules, workspace)</text>
-<path d="M395.0,182.0 L575.0,182.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="485.0" y="176.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >Analyze(input)</text>
-<path d="M575.0,216.0 L395.0,216.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<text x="403.0" y="210.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >SemanticResult (entities, intent)</text>
-<path d="M395.0,240.0 L435.0,240.0 L435.0,258.0 L397.0,258.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="443.0" y="252.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >primary action -&gt; create</text>
-<path d="M395.0,284.0 L745.0,284.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="570.0" y="278.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >ProcessInput(input, ..., nlpAction)</text>
-<path d="M745.0,308.0 L785.0,308.0 L785.0,326.0 L747.0,326.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="793.0" y="320.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >parse, detect intent, extract entities</text>
-<path d="M745.0,352.0 L915.0,352.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="753.0" y="346.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >generate code (CreateClass)</text>
-<path d="M915.0,386.0 L745.0,386.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<text x="830.0" y="380.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >C# source</text>
-<path d="M745.0,420.0 L1080.0,420.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="912.5" y="414.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >save, then compile check</text>
-<path d="M745.0,444.0 L785.0,444.0 L785.0,462.0 L747.0,462.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="793.0" y="456.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >record outcome (learning)</text>
-<path d="M745.0,488.0 L60.0,488.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
-<text x="402.5" y="482.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >result</text>
-<rect x="366.0" y="502.0" width="408.0" height="44.0" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
-<text x="570.0" y="518.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#78350f" >A line no rule recognizes goes to the AI layer instead:</text>
-<text x="570.0" y="536.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#78350f" >it may suggest a command, which runs only after you confirm.</text>
+<path d="M215.0,138.0 L255.0,138.0 L255.0,156.0 L217.0,156.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="263.0" y="150.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >CommandOutput.Capture (colour on)</text>
+<path d="M215.0,186.0 L395.0,186.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="223.0" y="180.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >Handle(input, project, rules, workspace)</text>
+<path d="M395.0,210.0 L435.0,210.0 L435.0,228.0 L397.0,228.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="443.0" y="222.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >literal phrases, then CommandGuards in order</text>
+<path d="M395.0,262.0 L575.0,262.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="485.0" y="256.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >Analyze(input), if none matched</text>
+<path d="M575.0,296.0 L395.0,296.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="403.0" y="290.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >SemanticResult → NlpCommandMapper</text>
+<path d="M395.0,330.0 L745.0,330.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="570.0" y="324.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >Run(ParsedCommand)</text>
+<path d="M745.0,364.0 L915.0,364.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="753.0" y="358.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >the intent's handler (CreateClass)</text>
+<path d="M915.0,398.0 L1080.0,398.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="997.5" y="392.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >save, then compile check</text>
+<path d="M915.0,432.0 L745.0,432.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="830.0" y="426.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >Output.* blocks</text>
+<path d="M745.0,456.0 L785.0,456.0 L785.0,474.0 L747.0,474.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="793.0" y="468.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >outcome → learning</text>
+<path d="M745.0,508.0 L395.0,508.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="570.0" y="502.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >CommandResult (Succeeded / NothingFound / Failed)</text>
+<path d="M395.0,542.0 L215.0,542.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="305.0" y="536.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#111827" >PipelineOutcome</text>
+<path d="M215.0,576.0 L60.0,576.0" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="68.0" y="570.0" font-size="12" font-weight="normal" text-anchor="start" fill="#111827" >ConsoleRenderer: blocks in the verdict colour</text>
+<rect x="366.0" y="590.0" width="408.0" height="44.0" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="570.0" y="606.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#78350f" >A line no rule recognizes goes to the AI layer instead:</text>
+<text x="570.0" y="624.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#78350f" >it may suggest a command, which runs only after you confirm.</text>
 </svg>

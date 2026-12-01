@@ -9,7 +9,7 @@ Target framework: .NET 10.0 (class library, no entry point). The only package re
 Command flow
 
 1. A caller (normally the bridge, through CommandFront.RunDetailed) builds a ParsedCommand.
-2. CommandHandlingService.Execute(command, ref currentProject, configuredRules, workspaceRoot, setLastCreatedProject) looks up command.Intent in its handler table and runs the handler.
+2. CommandHandlingService.Run(command, ref currentProject, configuredRules, workspaceRoot, setLastCreatedProject) looks up command.Intent in its handler table (built from CommandRegistry.All), runs the handler from the command's group file in Commands/, and returns a CommandResult (Succeeded, NothingFound or Failed).
 3. The handler uses the services in Core/ (generate, edit, delete, validate) and writes files.
 4. Execute passes the outcome to LearningCoordinator.RecordOutcome, then returns true or false.
 5. CommandHandlingService.IsSupported(intent) tells a caller whether an intent has a handler. An intent with no handler (for example GenerateCrud) fails with a report.

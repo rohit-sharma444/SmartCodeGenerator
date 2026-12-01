@@ -32,8 +32,8 @@ KeywordCorrector          step 0: near-miss spellings of business /
 LiteralCommandTable       exact match — meta-commands that are not natural
     │                     language at all, and must never enter the NLP path
     ▼
-CommandFront guards       regexes on the corrected sentence, in a fixed order
-    │                     (22 of them, see below)
+CommandGuards             regexes on the corrected sentence, one ordered list
+    │                     (27 of them, first match wins; see below)
     ▼
 NlpCommandMapper          NLE analysis → CodeGenerationEngine IntentType
     │
@@ -45,34 +45,45 @@ ParsedCommand             intent + fields + confidence + the original sentence
 ```
 
 Recognition has exactly three sources: `LiteralCommandTable`, the `CommandFront`
-guards, and `NlpCommandMapper`. `IntentRepository` (in `CodeGenerationEngine`)
-drives none of them; only the AI corpus harvester reads it.
+guards, and `NlpCommandMapper`. The literal phrases and the mapper's verb table are
+not kept here: both are read from the command registry
+(`CodeGenerationEngine/Commands/`, `CommandRegistry.LiteralPhrases` and
+`CommandRegistry.VerbTargetTable`), where each command is declared once. The same
+verb lists also build `IntentRepository`'s default rules, which only the AI corpus
+harvester reads. See *Command registry* in [`docs/architecture.md`](../docs/architecture.md).
 
 **Literal table.** `LiteralCommandTable` holds 19 phrases: `show/list/view learning`,
 `reset/clear/forget learning`, `show project`, `add validation`, `show/list/view
 validation`, `add business validation`, `show/list/view business validation`,
 `help`, and `validate/check/compile project`. Each must be the whole input.
 
-**Guards.** Each guard is a regex read from the corrected sentence, ahead of the
-mapper, and each earns its place by a case the layers around it get wrong. In
-order: list classes in a project, `use/select/switch/open/activate project
+**Guards.** `CommandGuards.cs` holds the guards as one ordered list of
+`CommandGuard(Name, Produces, TryParse)`; `Parse` walks it and the first guard that
+returns a command wins (`null` means try the next). Each guard is a regex read from
+the corrected sentence, ahead of the mapper, and each earns its place by a case the
+layers around it get wrong. In order: list classes in a project, `use/select/switch/open/activate project
 <name>`, class inheritance, create project, create class, create interface, list
 properties/methods of a class, `show/delete/remove/restore/recover/analyze
 class <name>`, rename class, add method, add property, rename property, delete
 method, delete property, rename method, change a property's type, remove a
 validation (by field or by number, data or business), add business validation,
 show business validation, add validation, show validation, and any sentence with
-the word `validator` (generate validator). `CommandFront.GuardedIntents` lists
-the intents the guards can produce, by hand, and a gate test reads it.
+the word `validator` (generate validator). `CommandFront.GuardedIntents` is
+computed from the guards' `Produces`; the registry check at startup and a gate test
+compare it with the definitions marked `RecognisedByGuard`. A new guard goes in at
+the right place in the list; `CommandGuardsTests` pins which guard wins for
+ambiguous phrases.
 
 **Mapper.** `NlpCommandMapper` maps an NLE (verb, target) pair to an intent, for
 project, class, property, method, interface and document commands that no guard
 caught. `MappedIntents` lists what it can produce.
 
-**Running.** `CommandFront.Run` and `RunDetailed` parse, then call
-`CommandHandlingService.Execute`. `RunDetailed` returns a `RunResult` (`Handled`,
-`Recognized`, `NeededAi`). It saves the parsing state first and restores it if the
-command fails. The AI seam: when parsing gives `Unknown`, and both an
+**Running.** `CommandFront.Run` and `RunDetailed` refuse a line that holds two
+commands, parse, then call `CommandHandlingService.Run`, which returns a
+`CommandResult`. `RunDetailed` returns a `RunResult` (`Result`, `Outcome`,
+`Handled`, `Recognized`, `NeededAi`); `Handled` is `Result.Ok`, which is true for
+both `Succeeded` and `NothingFound`. It saves the parsing state first and restores
+it only if the command failed. The AI seam: when parsing gives `Unknown`, and both an
 `IIntentResolver` and a `confirmAi` callback are supplied, the resolver is asked
 once and its answer is used only if it is not `Unknown` and the user confirms. With
 both null the behavior is the same as before the AI layer.
@@ -88,11 +99,12 @@ both null the behavior is the same as before the AI layer.
 | Type | Role |
 | --- | --- |
 | `CommandFront` | The entry point above. `Parse(input, workspace) → ParsedCommand`. Stateless. |
-| `LiteralCommandTable` | Exact-match commands that must skip the NLP path: learning/view meta-commands and the demo short-circuit. Trimmed, case-insensitive, whole-input. Mirrors the score-999 regex guards in `IntentAnalyzer`. |
-| `NlpCommandMapper` | NLE's domain-neutral analysis → an `IntentType`. Where code-generation vocabulary lives. Stateless. |
+| `LiteralCommandTable` | Exact-match commands that must skip the NLP path, built from `CommandRegistry.LiteralPhrases`. Trimmed, case-insensitive, whole-input. |
+| `CommandGuards` | The ordered guard list (`CommandGuard(Name, Produces, TryParse)`); `GuardedIntents` is computed from it. |
+| `NlpCommandMapper` | NLE's domain-neutral analysis → an `IntentType`, through `CommandRegistry.VerbTargetTable`. Stateless. |
 | `CommandEntityExtractor` | Prose → the `ParsedCommand`'s fields. Regex over the sentence. Stateless. |
 | `NlpActionProvider` | Builds the NLE analyzer once (lazily) and reuses it. `Analyze` is serialized with a lock, because the pipeline shares mutable stage instances across calls. Returns `null` for blank input or if NLE throws — never throws itself. `GetPrimaryAction` extracts the lowercased action verb, falling back to the intent name (`"AddIntent"` → `"add"`) and ignoring the generic `DescribeIntent`. |
-| `NaturalLanguagePipeline` / `PipelineOutcome` | NLE-led handling of one command: analyze once, surface the analysis via a callback, then delegate to `CommandHandlingService`. |
+| `NaturalLanguagePipeline` / `PipelineOutcome` | Handling of one command through `CommandFront.RunDetailed`: surface the NLE analysis via a callback, and return the `CommandResult` with `Recognized` and `NeededAi`. |
 | `BatchCommandDetector` | Turns the lines of a batch into structured actions **without executing any of them**: each line goes through `CommandFront.Parse`, and `CommandHandlingService.IsSupported` marks an intent with no handler. It saves and restores the parsing state around the whole preview. |
 | `DetectedAction` | One batch line plus the command it was understood to be. The raw `Sentence` — not `Preview` — is what executes, by being re-parsed against live state at execution time. |
 | `ActionFormatter` | Renders a `DetectedAction` as one line for the review list. Presentation only, kept apart because it churns most. |
@@ -118,7 +130,8 @@ PipelineOutcome outcome = pipeline.Handle(
     onAnalyzed:            a => { /* optional: inspect the SemanticResult */ });
     // optional: aiResolver, confirmAi, ct
 
-// outcome.Handled  -> did the code generator handle it?
+// outcome.Outcome  -> Succeeded, NothingFound or Failed
+// outcome.Handled  -> it did not fail (true for NothingFound too)
 // outcome.Analysis -> the NLE SemanticResult (null if NLE failed)
 ```
 

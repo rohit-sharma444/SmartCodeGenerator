@@ -69,16 +69,40 @@ at a time; press Enter for more or <code>q</code> to stop. Both are skipped when
 so scripts and saved transcripts are unaffected.</p>
 
 <h3>Colour, and turning it off</h3>
-<p>Output is colour-coded, in four colours and no more:</p>
+<p>The colour of a command's output tells you how the command ended:</p>
 <table>
 <tr><th>Colour</th><th>What it means</th><th>Examples</th></tr>
-<tr><td>Green</td><td>Something was produced.</td><td>A class written, a validator generated, a validation rule registered, an application generated.</td></tr>
-<tr><td>Yellow</td><td>Something you can fix. Nothing failed.</td><td>No project selected; a class that does not exist; a command the tool does not recognize; a missing Wikipedia store when discovery is pinned to it.</td></tr>
-<tr><td>Red</td><td>Something failed.</td><td>A generated application that will not compile; an unexpected error.</td></tr>
-<tr><td>Grey</td><td>Secondary detail you are not required to read.</td><td>Paths and labels beside the thing they describe.</td></tr>
+<tr><td>Green</td><td>The command worked.</td><td>A class written, a validator generated, a validation rule registered, a list of classes.</td></tr>
+<tr><td>Yellow</td><td>Nothing failed, but there is nothing to show, or the tool did not recognize the words.</td><td><code>No methods found</code>; <code>No projects found</code>; a command the tool does not recognize.</td></tr>
+<tr><td>Red</td><td>The command was understood and could not be done.</td><td>An edit that was refused; a class that does not exist; a generated application that will not compile; an unexpected error.</td></tr>
 </table>
+<p>Inside the output, a <strong>warning</strong> line stays yellow and an <strong>error</strong> line stays red,
+whatever the colour of the rest. All other lines take the colour of the result. So a command that worked
+but has something to tell you shows green lines with one yellow line among them. Some failures give
+their reason as a warning: <code>list properties</code> of a class that does not exist is a failure, and its
+message is a yellow line.</p>
 <p>A command you mistype is yellow rather than red on purpose: nothing has gone wrong with the tool,
 you have simply typed something it does not know.</p>
+<p>The tool shows a command's output when the command is complete, because the colour depends on the
+result. A long command shows <em>Working</em> with the seconds while you wait. When a command must ask
+you a question &mdash; for example the AI suggestion in chapter 12 &mdash; the lines before the question
+appear first, so you can read them before you answer. <code>build app</code>, <code>batch</code> and
+<code>demo</code> show each line immediately, as they work.</p>
+
+<h3>When there is nothing to show</h3>
+<p>A command that looks for something and finds nothing has its own result, <em>nothing found</em>. It is
+not a failure:</p>
+<ul>
+<li>It is yellow at the console, with a grey <em>Nothing found</em> badge on the chat page (chapter 17).</li>
+<li>A <code>batch</code> or a script (<code>run &lt;file&gt;</code>) continues to the next line and puts nothing back.</li>
+<li>A single command run without the prompt exits with code 0.</li>
+<li><code>save session</code> keeps the line.</li>
+</ul>
+<p>The commands that can give it: <code>list classes</code> (and <code>list classes in &lt;project&gt;</code>),
+<code>list projects</code>, <code>list properties</code>, <code>list methods</code>, <code>list deleted classes</code>,
+<code>show validation</code> and <code>show business validation</code> on a class with no rules, and
+<code>show learning</code> with nothing learned. A class or a
+project that does not exist is still a failure.</p>
 <p>Colour is switched off automatically when you redirect output to a file or another program, so a
 saved transcript is ordinary text. To turn it off at a real console as well, set the
 <code>NO_COLOR</code> environment variable to anything at all &#x2014; the convention is that its mere
@@ -155,6 +179,12 @@ of this session that worked and changed something, and <code>run &lt;file&gt;</c
 <p>A project is an ordinary .NET project on disk, inside your workspace root. One project is
 <em>current</em> at a time, and class commands act on it. Use <code>list projects</code>,
 <code>use project &lt;name&gt;</code> and <code>current project</code> to move around.</p>
+<p>This applies to commands that only read a class as well as to those that change it: <code>show class</code>,
+<code>list properties</code>, <code>list methods</code>, <code>analyze class</code>, <code>show validation</code>
+and <code>add validation</code> find the class in the current project, the same file an edit would change. With
+no project selected they look in the whole workspace. When two files there have the class's name, the
+command does nothing and names both files; select the project with <code>use project &lt;name&gt;</code> and
+try again.</p>
 
 <h3>Two ways to create code</h3>
 <table>
@@ -169,9 +199,9 @@ of this session that worked and changed something, and <code>run &lt;file&gt;</c
 <tr><th>File</th><th>What it holds</th></tr>
 <tr><td><code>app-profile.json</code></td><td>The customization answers an interactive <code>build app</code> offers back to you next time (chapter 7).</td></tr>
 <tr><td><code>build-in-progress.json</code></td><td>A build you left unfinished on the workflow page, so the next <code>build app</code> can offer to resume it (chapter 4).</td></tr>
-<tr><td><code>workflow-theme.json</code></td><td>The theme you chose on the workflow page.</td></tr>
+<tr><td><code>workflow-theme.json</code></td><td>The theme you chose on the workflow page or on the chat page. The chat, validation and relationships pages use it too (chapter 17).</td></tr>
 <tr><td><code>validation-rules.json</code></td><td>Every validation rule you added with <code>add validation</code> or <code>add business validation</code>, each as you typed it, so a later <code>generate validator</code> writes all of them (chapter 10). <strong>Do not delete this one:</strong> it is the only copy of your rules.</td></tr>
-<tr><td><code>learned.json</code></td><td>The command signatures the tool has learned and how often each worked; <code>show learning</code> lists them and <code>reset learning</code> clears them.</td></tr>
+<tr><td><code>learned.json</code></td><td>The command signatures the tool has learned and how often each worked; <code>show learning</code> lists them and <code>reset learning</code> clears them. Commands are stored by name. Entries written by an older version, which stored numbers, are ignored and dropped.</td></tr>
 <tr><td><code>phrase-candidates.jsonl</code>, <code>phrase-candidates.tsv</code></td><td>Lines that were not understood, each paired with the next command that worked, kept for review (chapter 12).</td></tr>
 </table>
 <p>All of them except <code>validation-rules.json</code> are safe to delete. You will be asked again, an
@@ -352,6 +382,10 @@ written again before <em>Run</em> can start it.</p>
 <p><strong>Cancel</strong> ends the whole run, and asks before it does once there is an answer to lose — it
 counts the classes it would discard, and says plainly when the project has already been written, because
 cancelling does not delete that. On a first page with nothing answered yet it simply cancels.</p>
+
+<p>The <strong>Theme</strong> drop-down in the banner changes the colours of the page: light, dark, high contrast
+or warm. This is the page's own look, not the theme of the application you generate (that is under
+<em>Look</em>). The choice is saved in the workspace and the chat page uses the same one (chapter 17).</p>
 
 <h3>How the page ends</h3>
 <p><strong>Done</strong> on the last box ends the run. The page replaces the diagram and the panel with
@@ -1142,6 +1176,10 @@ other than a folder of its own name in the workspace.</p>
 <tr><td><code>create interface &lt;name&gt;</code></td><td>Creates an interface — see <em>Interfaces</em> below.</td></tr>
 </table>
 
+<div class="note"><p>Every command on this page that names a class &mdash; <code>show class</code> and the
+<code>list</code> commands included &mdash; uses the class in the current project (chapter 3). A name that two
+files share is refused, with both files named, rather than guessed.</p></div>
+
 <div class="note"><p>Renames change the declaration only. Code elsewhere that uses the old name is not
 updated, and the message says so. Renaming a property that has validation rules also warns that those
 rules still name the old field: remove them and add them again for the new name.</p></div>
@@ -1320,9 +1358,9 @@ together.</p></div>
 <table>
 <tr><th>Command</th><th>What it does</th></tr>
 <tr><td><code>validate project</code></td><td>Compiles every <code>.cs</code> file in the project as one workspace and reports the real errors, grouped by <code>.csproj</code>. With no project selected it checks the whole workspace, one <code>.csproj</code> at a time. Also <code>check project</code>, <code>compile project</code>.</td></tr>
-<tr><td><code>analyze project</code></td><td>Analyzes the current project.</td></tr>
-<tr><td><code>analyze class &lt;name&gt;</code></td><td>Analyzes one class.</td></tr>
-<tr><td><code>generate design document</code></td><td>Writes a design document for the project. Also <code>generate documentation</code>, <code>generate project report</code>.</td></tr>
+<tr><td><code>analyze project</code></td><td>Analyzes the current project. A project with no source files is reported as a failure.</td></tr>
+<tr><td><code>analyze class &lt;name&gt;</code></td><td>Analyzes one class, found in the current project (chapter 3). The class must be in a file of its own name.</td></tr>
+<tr><td><code>generate design document</code></td><td>Writes a design document for the project. Also <code>generate documentation</code>, <code>generate project report</code>. If the file cannot be written, the command fails and says so.</td></tr>
 </table>
 <div class="note"><p><code>validate project</code> is the honest check: it compiles rather than pattern-matching,
 so what it reports is what a build would report.</p></div>
@@ -1361,6 +1399,21 @@ turns AI off, so that a broken file leaves the tool working exactly as it does w
   No, leave it</pre>
 <p>The default is <em>No, leave it</em>, so pressing Enter or Esc never runs a command that writes code. A piped
 or scripted run never uses the AI reading and never asks.</p>
+<p>The AI only suggests commands that the tool can run. <code>create service</code>, <code>create repository</code>,
+<code>create controller</code> and <code>create api</code> are not commands, and the AI does not suggest them. To
+get repositories or a web API, use <code>build app</code> (chapter 4): it generates a repository for each class,
+and the <code>webapi</code> type gives REST endpoints for each class.</p>
+
+<h3>The <code>intents.json</code> file</h3>
+<p>Beside <code>ai.json</code>, the tool keeps <code>intents.json</code>: the phrasing rules of each command. It
+stores each command by its name. Earlier versions stored a number, and a new command could move those numbers,
+so an old file could connect a phrase to the wrong command. When the tool finds a file that holds numbers, or
+a file it cannot read, it does not trust it: it writes a new file from the built-in rules, keeps the old one
+beside it as <code>intents.json.bak</code>, and prints this warning once:</p>
+<pre>intents.json was written by an older version and was rebuilt; the old file is kept beside it as a .bak file (&lt;folder&gt;).</pre>
+<p>You need do nothing. If a <code>.bak</code> file is there already, the new backup gets the time in its name, so
+no backup is overwritten. If the backup cannot be written, the tool keeps the old file and uses the built-in rules
+for this session only.</p>
 
 <h3>Learned commands</h3>
 <p>The tool also keeps a record of the commands you run and how often each worked. It is a record only: it does not change what the tool recognizes.</p>
@@ -1647,9 +1700,8 @@ published and nothing leaves the machine. The console that opened it waits while
 is printed there in case the browser does not open by itself.</p>
 
 <p>Before you have typed anything the page offers four commands to start with. Clicking one fills the box;
-none of them runs on its own. The page is always drawn in the same light grey as the rest of the tool,
-whether your operating system is set to light or dark. It has no theme setting; the theme drop-down belongs
-to the <code>build app</code> page only.</p>
+none of them runs on its own. The page is drawn in the theme you chose last, on this page or on the
+<code>build app</code> page (see <em>Themes and accessibility</em> below).</p>
 
 <h3>The header</h3>
 
@@ -1657,7 +1709,7 @@ to the <code>build app</code> page only.</p>
 how many projects are registered, the current project (<em>none</em> until one is chosen), how many validation rules
 are loaded, and whether AI is on, with a dot as well as the word. <strong>Tree</strong> shows or hides the project
 tree, and <strong>Change…</strong> opens the panel that loads another solution; while that panel is open the same
-button reads <strong>Close</strong>.</p>
+button reads <strong>Close</strong>. The <strong>Theme</strong> drop-down changes the colours of the page.</p>
 
 <p>When a command stops to ask you something, such as the relationship offers in chapter 9, the question appears as
 a band under the header with a button for each answer. The box stays disabled until you answer.</p>
@@ -1772,21 +1824,28 @@ the console agrees with the file.</p>
 <h3>Reading a command's output</h3>
 
 <p>Each exchange is a card: what you typed across the top with the time it ran, and what came back
-underneath. The card is tinted by how the command turned out, exactly as the terminal is: green when it
-worked, red when it was understood and could not be done, amber when the words were not understood. The
-verdict is written out as well as coloured — <em>Succeeded</em>, <em>Failed</em>, <em>Not understood</em> or
-<em>Declined</em> — because the last two share one colour and are not the same thing.</p>
+underneath. The card is tinted by how the command turned out, as the terminal is: green when it
+worked, red when it was understood and could not be done, amber when the words were not understood, and
+grey when the command worked but found nothing to show. The verdict is written out as well as coloured in a
+badge — <em>Succeeded</em>, <em>Failed</em>, <em>Not understood</em>, <em>Declined</em> or <em>Nothing
+found</em> — because <em>Not understood</em> and <em>Declined</em> share one colour and are not the same
+thing.</p>
+
+<p>A <em>Nothing found</em> card is not a failure (chapter 2). A script run from the page continues past it,
+and <code>save session</code> keeps the line.</p>
+
+<p>Inside a card, each kind of line has its own colour on a light wash: a warning is amber, an error is red, a
+success line is green and a detail line is grey. Next lines of the same kind are joined into one box. So a
+command that worked but warns you about something shows the warning in amber inside the green card.</p>
 
 <table>
 <tr><th>Command</th><th>What the page draws</th></tr>
-<tr><td><code>show class &lt;name&gt;</code></td><td>The source, highlighted, with a button that copies it. Long files are shortened, with a <em>show all</em> under them.</td></tr>
+<tr><td><code>show class &lt;name&gt;</code></td><td>The source, highlighted, with a button that copies it. Long files are shortened, with a <em>Show all … lines</em> button under them.</td></tr>
 <tr><td><code>list properties &lt;name&gt;</code></td><td>A two-column table of type and name.</td></tr>
-<tr><td><code>list classes</code></td><td>A list under its heading.</td></tr>
-<tr><td>Everything else</td><td>The text the console would have printed, in a monospace block.</td></tr>
+<tr><td><code>show validation</code>, <code>show business validation</code></td><td>A table of the rules, numbered, so that you can remove one by its number.</td></tr>
+<tr><td><code>list classes</code>, <code>list projects</code>, <code>list methods</code>, <code>list deleted classes</code>, the learned commands of <code>show learning</code></td><td>A list under its heading. A long list shows its first items and a <em>Show all N items</em> button.</td></tr>
+<tr><td>Everything else</td><td>The text the console would have printed, in a monospace block, with its warning, error, success and detail lines coloured.</td></tr>
 </table>
-
-<p>Anything that does not match one of those shapes exactly falls back to the monospace block. That is
-deliberate: output half-recognized and half-rearranged would be worse than output shown plainly.</p>
 
 <h3>Typing</h3>
 
@@ -1818,6 +1877,29 @@ something to act on because you clicked near it.</p>
 button beside it. <strong>Stop</strong> asks the command to stop, and the strip then says <em>Stopping</em>. It
 never says <em>Stopped</em>: much of what runs underneath cannot be interrupted once started, so the page claims
 only that it asked.</p>
+
+<h3>Themes and accessibility</h3>
+
+<p>The <strong>Theme</strong> drop-down in the header has four themes: <em>Light</em>, <em>Dark</em>, <em>High
+contrast</em> and <em>Warm</em>. The page changes as soon as you choose one. The choice is saved in the
+workspace, in <code>.codegen\workflow-theme.json</code>, which is the same file the drop-down on the
+<code>build app</code> page uses. So the two pages always open in the same theme, and the validation and
+relationships pages use it too.</p>
+
+<p>The theme belongs to the workspace. After <code>load</code> moves the session to another folder, the page
+changes to the theme saved there, or to Light if there is none. Another tab that is open does not change until
+you refresh it.</p>
+
+<p>All the pages of the tool are made to be used without a mouse and with a screen reader:</p>
+<ul>
+<li>The control that has the keyboard focus has a clear outline, in every theme. Press <kbd>Tab</kbd> to move
+from one control to the next.</li>
+<li>Faint text, such as labels and stages not yet reached, has a contrast of at least 4.5:1 in every
+theme.</li>
+<li>The command box, the description box and the validation box have names that a screen reader speaks. The
+conversation is a live region, so a screen reader reads each new answer when it arrives.</li>
+<li>Text sizes come from one small scale, and no text is smaller than 11 pixels.</li>
+</ul>
 
 <h3>What the page will not do</h3>
 
@@ -1877,6 +1959,11 @@ the page but opens no tab; the console prints the address for you to open.</p>
 <tr><td>"&hellip; is an interface, so it holds no data to validate"</td><td>You tried to add a validation rule, or generate a validator, on an interface. Put the rule on a class that implements it.</td></tr>
 <tr><td>"Class '&hellip;' already exists" when creating, renaming or restoring a class</td><td>The tool does not overwrite. <code>create class</code> and <code>create interface</code> leave the existing file as it is; <code>rename class</code> changes nothing; <code>restore class</code> asks you to rename or delete the live class first.</td></tr>
 <tr><td>Your edits to a generated file are gone after regenerating</td><td>Answering <code>o</code> overwrites generated sources, which includes any changes you made inside them. Only <code>&lt;Class&gt;Validator.Custom.cs</code>, the project file and files you added yourself are preserved. Put your own code in new files, or in the <code>.Custom.cs</code> halves.</td></tr>
+<tr><td>"2 files hold a class called '&hellip;'" from <code>show class</code>, <code>list properties</code> or an edit</td><td>Two projects in the workspace have a class of that name and no project is selected, or the selected project has two files of that name. The tool does not guess which one you meant. Select the project with <code>use project &lt;name&gt;</code> and run the command again.</td></tr>
+<tr><td><code>show class</code> or <code>list properties</code> shows a different class from the one you expected</td><td>Read commands use the class in the current project (chapter 3). Check <code>current project</code>, and change it with <code>use project &lt;name&gt;</code>.</td></tr>
+<tr><td>"intents.json was written by an older version and was rebuilt"</td><td>Shown once, after an update. The old file is kept as <code>intents.json.bak</code> beside the tool, and a new one was written from the built-in rules (chapter 12). You need do nothing.</td></tr>
+<tr><td><code>create service</code>, <code>create repository</code>, <code>create controller</code> or <code>create api</code> is not recognized</td><td>They are not commands, and the AI does not suggest them. <code>build app</code> generates a repository for each class, and a minimal API with REST endpoints per class when you approve <code>webapi</code> (chapter 8).</td></tr>
+<tr><td><code>No methods found</code> (or classes, projects, properties) is yellow, and the script did not stop</td><td>By design: <em>nothing found</em> is not a failure (chapter 2). A batch or a script continues, and the exit code is 0.</td></tr>
 </table>
 
 <h2>19. Command reference</h2>

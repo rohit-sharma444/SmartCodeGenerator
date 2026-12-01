@@ -53,9 +53,9 @@ both paths, and the NLE internal pipeline — see
 | Project | Description |
 | --- | --- |
 | [`CodeGenerator`](CodeGenerator/README.md) | Interactive command-line front end, plus the `build app` workflow page and the `chat` page it serves in the browser. The command reference is [`docs/commands.md`](docs/commands.md). |
-| [`CodeGenerationEngine`](CodeGenerationEngine/README.md) | Core library: intent handling, entity extraction, and the project/class/property/method services plus data & business validation on an extensible rule registry (Roslyn-based generation). |
+| [`CodeGenerationEngine`](CodeGenerationEngine/README.md) | Core library: the command registry (one definition per command), intent handling with command results, entity extraction, and the project/class/property/method services plus data & business validation on an extensible rule registry (Roslyn-based generation). |
 | [`NaturalLanguageEngine`](NaturalLanguageEngine/README.md) | Multi-stage NLP pipeline that turns English text into entities, relationships, and intent. Built as an executable (`OutputType` is `Exe`), but the CLI uses it as a library. |
-| [`NaturalLanguageBridge`](NaturalLanguageBridge/README.md) | Wires the NLP engine to the code generator. |
+| [`NaturalLanguageBridge`](NaturalLanguageBridge/README.md) | Wires the NLP engine to the code generator: turns a line into a parsed command (literal phrases, ordered pattern guards, then the NLP mapper). |
 | [`DomainDiscovery`](DomainDiscovery/README.md) | Turns a plain-English system description into a candidate domain model (used by `build app:`), from a local Ollama model, the Wikipedia store, its 25 built-in domains, or online Wikipedia. Verbs such as *books*, *lends* and *enrols* name the transaction a system keeps (a Booking, a Loan, an Enrolment). |
 | [`DataIngestion`](DataIngestion/README.md) | Turns data you already have — CSV, delimited text, JSON, Excel, or a SQL Server database — into the same candidate domain model, checked for normalization problems, with the rows carried through as the generated app's seed data. |
 | [`AppScaffolding`](AppScaffolding/README.md) | Turns an approved domain model into a runnable app on disk for the chosen target — WPF, Windows Forms, console, web API, Blazor web app, class library, or worker (the last stage of `build app:`). |
@@ -142,10 +142,12 @@ the folder it will create, asks first, and refuses if that folder already exists
 prints the command overview — neither enters the prompt. `-v`, `-h` and `/?` work
 too.
 
-Output is colour-coded — green when something was produced (a class written, a
-validator generated, a rule registered), yellow for something you can fix (no project
-selected, a class not found, a command not recognized), red for a real failure, grey
-for secondary detail. Colour is switched off entirely when output is
+Output is colour-coded by how the command turned out — green when it worked (a class
+written, a validator generated, a rule registered), red when it was understood and
+failed, yellow when it was not recognized or found nothing to show (`No methods found`).
+A warning or error line inside a command's output keeps its own colour. *Nothing found*
+is not a failure: a batch or a script carries on, and a one-shot run exits 0. Colour is
+switched off entirely when output is
 redirected, and when `NO_COLOR` is set (to any value, per
 [no-color.org](https://no-color.org)), so piped transcripts are plain text. Set
 `FORCE_COLOR` to colour redirected output anyway — for a host that captures the
@@ -377,8 +379,11 @@ relationships). See chapter 5 of the [user manual](docs/user-manual-source.html)
   Nothing changes what the tool understands until a person adds the phrase to the shipped
   `learned-phrases.tsv`.
 - **`chat`** (or `ui`) opens the same tool as a page in your browser: a
-  transcript of commands and their output, a Solution Explorer–style tree of the
-  loaded workspace, and Undo and Redo buttons beside Send.
+  transcript of commands and their output (tables and lists drawn as such, warning
+  and error lines in colour, a *Nothing found* badge for an empty answer), a Solution
+  Explorer–style tree of the loaded workspace, and Undo and Redo buttons beside Send.
+  It follows the theme chosen on the `build app` page (light, dark, high contrast or
+  warm) and has its own Theme drop-down.
 
 The [user manual](docs/user-manual-source.html) covers all three (chapters 3 and
 17).

@@ -34,7 +34,7 @@ neighbours vote for an intent. The answer is declined unless the best score reac
 | `NeighbourVote`, `PhraseVote`, `Similarity` | The vote and the cosine maths. |
 | `SqliteVectorStore`, `VectorSchema` | The `IVectorStore` over `ai-index.db` (tables `corpus_document`, `embedding`, `index_meta`, `ai_decision`). |
 | `DecisionLog` | Records each AI reading and what the user answered. |
-| `CorpusHarvester` | Builds the corpus from intent rules, `LiteralCommandTable`, the command catalog and the documentation. |
+| `CorpusHarvester` | Builds the corpus from the command registry (`CommandRegistry`: default intent rules, literal phrases, help entries) and the documentation. It keeps only intents `CommandRegistry.IsSupported` accepts, so the AI never offers a command with no handler. `CodeIntelligence.Tests/Snapshots/corpus.txt` pins its hash (`UPDATE_COMMAND_SNAPSHOTS=1`). |
 | `LearnedPhrases` | Reads `Corpus/learned-phrases.tsv` (embedded resource): phrasings users typed that the CLI missed, each with the intent it should have had. |
 
 ## How the solution uses it
