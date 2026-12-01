@@ -61,7 +61,10 @@ About 36 test files assert on captured console text.
    above; the nothing-found handlers return `NothingFound`. `Execute(bool)` stays as a wrapper.
 3. The CLI prints the result with `ConsoleRenderer` (decision 3) instead of the `CommandColour` swap.
 4. The chat draws `Result.Blocks` instead of `OutputCapture` + `OutputBlocks.Parse` (parser kept only
-   for plain lines until step 5); MessageBlocks coloured by role; the "Nothing found" badge.
+   for plain lines until step 5); MessageBlocks coloured by role; the "Nothing found" badge. The chat's
+   script runner and save session test `turn.Verdict == ChatVerdict.Succeeded` (ChatSession.cs ~:411,
+   ~:434): change them to `!= Failed` (or read the outcome), or a script stops at an empty list.
+   Step 2 already gives the CLI its amber verdict (`CommandColour.Verdict(recognized, outcome)`).
 5. Handlers build `CodeBlock`/`TableBlock`/`ListBlock` directly, in groups (show/list/analyze first,
    then class edits, then members and validation); their tests move from `Console.SetOut` to the result.
 6. Delete `OutputCapture`, `OutputBlocks.Parse` and the CLI console swap.

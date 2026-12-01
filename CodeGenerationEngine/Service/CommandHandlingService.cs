@@ -780,8 +780,8 @@ public static class CommandHandlingService
 
     private static bool HandleListDeletedClasses(CommandExecutionContext ctx)
     {
-        Output.Line(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot));
-        return DeletedClassRegistry.GetAll(ctx.WorkspaceRoot).Count == 0 ? ctx.NothingFound() : true;
+        Output.Line(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot, out var count));
+        return count == 0 ? ctx.NothingFound() : true;
     }
 
     private static bool HandleCreateMethod(CommandExecutionContext ctx)

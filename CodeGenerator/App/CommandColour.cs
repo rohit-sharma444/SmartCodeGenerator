@@ -1,4 +1,5 @@
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerator.App;
 
@@ -12,7 +13,10 @@ internal enum CommandVerdict
     Failed,
 
     /// <summary>It was not understood at all — nothing was attempted, so nothing failed.</summary>
-    Unrecognized
+    Unrecognized,
+
+    /// <summary>It worked and there was nothing to show — "No methods found".</summary>
+    NothingFound
 }
 
 /// <summary>
@@ -46,6 +50,17 @@ internal static class CommandColour
 
         return recognized ? CommandVerdict.Failed : CommandVerdict.Unrecognized;
     }
+
+    /// <summary>
+    /// The verdict for a command's outcome: as <see cref="Verdict(bool, bool)"/>, except that an
+    /// empty answer is <see cref="CommandVerdict.NothingFound"/> - amber, neither green nor red.
+    /// </summary>
+    public static CommandVerdict Verdict(bool recognized, CommandOutcome outcome) => outcome switch
+    {
+        CommandOutcome.Succeeded => CommandVerdict.Succeeded,
+        CommandOutcome.NothingFound => CommandVerdict.NothingFound,
+        _ => recognized ? CommandVerdict.Failed : CommandVerdict.Unrecognized,
+    };
 
     /// <summary>The role a verdict prints in.</summary>
     public static OutputRole Role(CommandVerdict verdict) => verdict switch
