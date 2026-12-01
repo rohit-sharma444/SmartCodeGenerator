@@ -2458,3 +2458,18 @@ body {
     padding: 0.55rem 1rem;
     font-size: 0.85em;
 }
+
+/* Keyboard focus. The rules above draw it as a 3px ring in --accent-wash, which is 1.17:1 on the
+   white panel - there, but not something anyone can see. Every control on the page gets a solid
+   ring in the accent as well, and the wash stays as decoration. main.workflow rather than
+   .workflow so this outranks `.panel textarea.answer:focus { outline: none }`. Theme tokens only,
+   so every theme follows; on the banner the accent IS the background, so the drop-down there
+   takes the banner's ink instead. */
+main.workflow :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.workflow:not(.stage-help-page) > .theme-picker .theme-choice:focus-visible {
+    outline-color: var(--banner-ink);
+}

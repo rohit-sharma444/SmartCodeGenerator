@@ -1606,3 +1606,18 @@ body:has(.chat-ended) #components-reconnect-modal { display: none; }
 .tree-menu button { display: block; width: 100%; text-align: left; padding: .4rem .9rem;
                     background: none; border: 0; font: inherit; cursor: pointer; white-space: nowrap; }
 .tree-menu button:hover { background: #f0f0f0; }
+
+/* Keyboard focus. The composer's ring was a 3px --accent-soft wash, 1.17:1 on white: present, but
+   not visible. Every control on the chat, validation and menu surfaces gets a solid accent ring.
+   The composer's textarea has no border of its own, so its ring goes on the box around it. */
+:is(.chat, .val-page, .tree-menu) :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent, #1e5fa8);
+    outline-offset: 2px;
+}
+
+.chat .composer textarea:focus-visible { outline: none; }
+
+.chat .composer-box:has(textarea:focus-visible) {
+    outline: 2px solid var(--accent, #1e5fa8);
+    outline-offset: 2px;
+}
