@@ -1,3 +1,4 @@
+using CodeGenerationEngine.Results;
 using CodeGenerator.App;
 
 namespace CodeGenerator.Web.Chat;

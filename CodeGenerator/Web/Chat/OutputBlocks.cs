@@ -1,21 +1,7 @@
 using System.Text.RegularExpressions;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerator.Web.Chat;
-
-/// <summary>One part of a command's output, and how the page should draw it.</summary>
-public abstract record OutputBlock;
-
-/// <summary>Preformatted text, exactly as the command printed it.</summary>
-public sealed record TextBlock(string Text) : OutputBlock;
-
-public sealed record CodeBlock(string Heading, string Code) : OutputBlock;
-
-public sealed record TableBlock(
-    string Heading,
-    IReadOnlyList<string> Headers,
-    IReadOnlyList<IReadOnlyList<string>> Rows) : OutputBlock;
-
-public sealed record ListBlock(string Heading, IReadOnlyList<string> Items) : OutputBlock;
 
 /// <summary>
 /// The workspace's relationships, drawn as the diagram <c>show relationships</c> opens on the

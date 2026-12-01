@@ -1,3 +1,5 @@
+using CodeGenerationEngine.Results;
+
 namespace CodeGenerationEngine.Helper;
 
 /// <summary>The four things output can be, plus plain.</summary>
@@ -160,7 +162,11 @@ public static class Output
     public static void Detail(string text) => WriteLine(text, OutputRole.Detail);
 
     /// <summary>Ordinary output, in whatever colour the terminal already is.</summary>
-    public static void Line(string text) => Console.WriteLine(text);
+    /// <remarks>
+    /// With no argument, an empty line — what <c>Console.WriteLine()</c> writes. A null is an
+    /// empty line too, as it is for <c>Console.WriteLine</c>.
+    /// </remarks>
+    public static void Line(string? text = "") => WriteLine(text ?? string.Empty, OutputRole.Plain);
 
     /// <summary>
     /// A message whose colour follows an outcome the caller already knows.
@@ -186,14 +192,77 @@ public static class Output
     /// command printed and now knows the verdict. Written without an added line break because the
     /// captured text already carries its own — appending one would insert a blank line the command
     /// never printed.
+    /// <para>
+    /// Inside a <see cref="CommandOutput.Capture"/> scope the text becomes one
+    /// <see cref="MessageBlock"/> without its final line break, which rendering puts back. Text
+    /// that does not end in a line break gains one when rendered.
+    /// </para>
     /// </remarks>
-    public static void Block(OutputRole role, string text) => Write(text, role, newLine: false);
-
-    private static void WriteLine(string text, OutputRole role) => Write(text, role, newLine: true);
-
-    private static void Write(string text, OutputRole role, bool newLine)
+    public static void Block(OutputRole role, string text)
     {
-        switch (TransportFor(ColourDelivery.Current, OutputCapture.Suppressed))
+        if (CommandOutput.Current is { } output)
+        {
+            if (text.Length == 0)
+                return;
+
+            output.Message(role, TrimOneLineBreak(text));
+            return;
+        }
+
+        WriteToConsole(text, role, newLine: false);
+    }
+
+    private static string TrimOneLineBreak(string text)
+    {
+        if (text.EndsWith("\r\n", StringComparison.Ordinal))
+            return text[..^2];
+
+        return text.EndsWith('\n') ? text[..^1] : text;
+    }
+
+    private static void WriteLine(string text, OutputRole role)
+    {
+        // A command running inside a capture scope reports to its collector, and nothing reaches
+        // the console.
+        if (CommandOutput.Current is { } output)
+        {
+            output.Message(role, text);
+            return;
+        }
+
+        WriteToConsole(text, role, newLine: true);
+    }
+
+    /// <summary>
+    /// The transport a test asks for in place of <see cref="ColourDelivery.Current"/>, which the
+    /// test host can only ever see as <c>None</c>.
+    /// </summary>
+    private static readonly AsyncLocal<ColourTransport?> TransportOverride = new();
+
+    /// <summary>
+    /// Writes as if colour reached the console by <paramref name="transport"/>, until disposed. For
+    /// tests: the real transport is decided once per process, from a console the test host does not
+    /// have.
+    /// </summary>
+    internal static IDisposable UseTransport(ColourTransport transport)
+    {
+        var previous = TransportOverride.Value;
+        TransportOverride.Value = transport;
+        return new TransportScope(previous);
+    }
+
+    private sealed class TransportScope(ColourTransport? previous) : IDisposable
+    {
+        public void Dispose() => TransportOverride.Value = previous;
+    }
+
+    /// <summary>
+    /// Writes to the console, whether or not a capture scope is active — the one path both direct
+    /// output and <see cref="ConsoleRenderer"/> take, so the two cannot differ by a byte.
+    /// </summary>
+    internal static void WriteToConsole(string text, OutputRole role, bool newLine)
+    {
+        switch (TransportFor(TransportOverride.Value ?? ColourDelivery.Current, OutputCapture.Suppressed))
         {
             case ColourTransport.Ansi:
                 WritePlain(AnsiCodes.Wrap(text, role), newLine);

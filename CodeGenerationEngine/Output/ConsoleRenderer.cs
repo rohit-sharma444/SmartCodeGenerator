@@ -1,0 +1,74 @@
+using CodeGenerationEngine.Helper;
+
+namespace CodeGenerationEngine.Results;
+
+/// <summary>
+/// Writes blocks to the console as the commands that produced them used to print them.
+/// </summary>
+/// <remarks>
+/// Always writes to the console, even inside a <see cref="CommandOutput.Capture"/> scope — it is
+/// the way captured output gets back to a terminal. Each <see cref="MessageBlock"/> is written in
+/// its own role's colour, through the same path <see cref="Output"/> uses, so a rendered capture is
+/// byte-for-byte what the command would have printed directly.
+/// <para>
+/// The code, table and list layouts are the console layouts of <c>show class</c>,
+/// <c>list properties</c> and <c>list classes</c>, which the web page's parser reads back today.
+/// </para>
+/// </remarks>
+public static class ConsoleRenderer
+{
+    /// <summary>The rule <c>list classes</c> prints under its heading.</summary>
+    internal const string ListRule = "--------------------------------";
+
+    public static void Render(IEnumerable<OutputBlock> blocks)
+    {
+        ArgumentNullException.ThrowIfNull(blocks);
+
+        foreach (var block in blocks)
+            Render(block);
+    }
+
+    public static void Render(OutputBlock block)
+    {
+        switch (block)
+        {
+            case MessageBlock message:
+                Output.WriteToConsole(message.Text, message.Role, newLine: true);
+                return;
+
+            case TextBlock text:
+                Plain(text.Text);
+                return;
+
+            case CodeBlock code:
+                Plain(string.Empty);
+                Plain($"----- {code.Heading} -----");
+                Plain(string.Empty);
+                Plain(code.Code);
+                Plain(string.Empty);
+                return;
+
+            case TableBlock table:
+                Plain(table.Heading + ":");
+                foreach (var row in table.Rows)
+                    Plain("  " + string.Join(' ', row));
+                return;
+
+            case ListBlock list:
+                Plain(string.Empty);
+                Plain(list.Heading);
+                Plain(ListRule);
+                foreach (var item in list.Items)
+                    Plain(item);
+                Plain(string.Empty);
+                return;
+
+            // A block only a richer host can draw (the web page's relationship diagram) has no
+            // console text.
+            default:
+                return;
+        }
+    }
+
+    private static void Plain(string text) => Output.WriteToConsole(text, OutputRole.Plain, newLine: true);
+}
