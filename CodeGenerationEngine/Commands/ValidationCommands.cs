@@ -3,6 +3,7 @@ using CodeGenerationEngine.Core.Validation;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Results;
+using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -14,7 +15,7 @@ public static class ValidationCommands
         // AI only: the literal phrases recognise it; the mapper has no "validate project" row.
         new(IntentType.ValidateProject)
         {
-            Run = CommandDefinition.FromBool(HandleValidateProject),
+            Run = HandleValidateProject,
             LiteralPhrases = ["validate project", "check project", "compile project"],
             VerbTargets = new(["validate"], ["project"], Priority: 90) { AiOnly = true },
             Help =
@@ -33,7 +34,7 @@ public static class ValidationCommands
         },
         new(IntentType.AddValidation)
         {
-            Run = CommandDefinition.FromBool(HandleAddValidation),
+            Run = HandleAddValidation,
             Preview = CommandPreviews.Validation,
             LiteralPhrases = ["add validation"],
             RecognisedByGuard = true,
@@ -62,7 +63,7 @@ public static class ValidationCommands
         },
         new(IntentType.ShowValidation)
         {
-            Run = CommandDefinition.FromBool(HandleShowValidation),
+            Run = HandleShowValidation,
             LiteralPhrases = ["show validation", "list validation", "view validation"],
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -80,7 +81,7 @@ public static class ValidationCommands
         },
         new(IntentType.RemoveValidation)
         {
-            Run = CommandDefinition.FromBool(ctx => RemoveRules(ctx, ValidationCategory.Data, "validation")),
+            Run = ctx => RemoveRules(ctx, ValidationCategory.Data, "validation"),
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =
@@ -99,7 +100,7 @@ public static class ValidationCommands
         },
         new(IntentType.AddBusinessValidation)
         {
-            Run = CommandDefinition.FromBool(HandleAddBusinessValidation),
+            Run = HandleAddBusinessValidation,
             Preview = CommandPreviews.Validation,
             LiteralPhrases = ["add business validation"],
             RecognisedByGuard = true,
@@ -122,7 +123,7 @@ public static class ValidationCommands
         },
         new(IntentType.ShowBusinessValidation)
         {
-            Run = CommandDefinition.FromBool(HandleShowBusinessValidation),
+            Run = HandleShowBusinessValidation,
             LiteralPhrases = ["show business validation", "list business validation", "view business validation"],
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -140,7 +141,7 @@ public static class ValidationCommands
         },
         new(IntentType.RemoveBusinessValidation)
         {
-            Run = CommandDefinition.FromBool(ctx => RemoveRules(ctx, ValidationCategory.Business, "business validation")),
+            Run = ctx => RemoveRules(ctx, ValidationCategory.Business, "business validation"),
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =
@@ -159,7 +160,7 @@ public static class ValidationCommands
         },
         new(IntentType.GenerateValidator)
         {
-            Run = CommandDefinition.FromBool(HandleGenerateValidator),
+            Run = HandleGenerateValidator,
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =
@@ -179,14 +180,14 @@ public static class ValidationCommands
         // validate project.
         new(IntentType.CompileProject)
         {
-            Run = CommandDefinition.FromBool(HandleValidateProject),
+            Run = HandleValidateProject,
             Hidden = true,
         },
     ];
 
     // ----- Handlers -------------------------------------------------------
 
-    private static bool HandleAddValidation(CommandExecutionContext ctx)
+    private static CommandOutcome HandleAddValidation(CommandExecutionContext ctx)
     {
         return AddRules(ctx, ValidationCategory.Data,
             successPrefix: $"Validation added to {ctx.Command.ClassName}" +
@@ -196,12 +197,12 @@ public static class ValidationCommands
 
     // Shared by data and business add-commands: parse the rule text through the
     // catalog for the given category and register whatever was recognized.
-    private static bool AddRules(CommandExecutionContext ctx, ValidationCategory category, string successPrefix)
+    private static CommandOutcome AddRules(CommandExecutionContext ctx, ValidationCategory category, string successPrefix)
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
             Output.Warning("No class specified for the validation rule.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // A rule on an interface was stored and then had nothing to check: generate validator
@@ -209,13 +210,13 @@ public static class ValidationCommands
         if (InterfaceImplementers.ValidationRefusalFor(ctx.WorkspaceRoot, ctx.Command.ClassName) is { } refusal)
         {
             Output.Error(refusal);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (EnumValueService.MemberEditRefusalFor(ctx.WorkspaceRoot, ctx.Command.ClassName) is { } enumRefusal)
         {
             Output.Error(enumRefusal);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var parseCtx = new ValidationParseContext
@@ -230,7 +231,7 @@ public static class ValidationCommands
         if (rules.Count == 0)
         {
             Output.Warning($"Could not parse a validation rule from: '{ctx.Command.ValidationText}'");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // A rule on a class or property that is not there was accepted and reported as added, and
@@ -239,14 +240,14 @@ public static class ValidationCommands
         if (!ClassFiles.TryFind(ctx.WorkspaceRoot, className, out var classFile, out var ambiguous))
         {
             Output.Error(ambiguous);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (classFile == null)
         {
             Output.Error($"Class '{className}' not found, so the rule was not added."
                 + CloseNames.Hint(className, EntityExtractor.ClassNames(ctx.WorkspaceRoot)));
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // The class's own properties, in all its partial files: Street on a nested Address was
@@ -261,7 +262,7 @@ public static class ValidationCommands
             {
                 Output.Error($"'{declared}' has no property '{missing}', so the rule was not added."
                     + CloseNames.Hint(missing, known));
-                return false;
+                return CommandOutcome.Failed;
             }
         }
 
@@ -273,24 +274,24 @@ public static class ValidationCommands
         if (fresh.Count == 0)
         {
             Output.Warning($"{declared} already has this rule: {rules[0].Describe()}. It was not added again.");
-            return true;
+            return CommandOutcome.Succeeded;
         }
 
         foreach (var rule in fresh)
             ValidationRegistry.Add(className, rule, ctx.Command.ValidationText);
 
         Output.Success(successPrefix);
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
-    private static bool HandleAddBusinessValidation(CommandExecutionContext ctx) =>
+    private static CommandOutcome HandleAddBusinessValidation(CommandExecutionContext ctx) =>
         AddRules(ctx, ValidationCategory.Business,
             successPrefix: $"Business rule added to {ctx.Command.ClassName}: {ctx.Command.ValidationText}");
 
-    private static bool HandleShowBusinessValidation(CommandExecutionContext ctx) =>
-        ctx.Report(ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Business, "Business rules"));
+    private static CommandOutcome HandleShowBusinessValidation(CommandExecutionContext ctx) =>
+        ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Business, "Business rules");
 
-    private static bool HandleGenerateValidator(CommandExecutionContext ctx)
+    private static CommandOutcome HandleGenerateValidator(CommandExecutionContext ctx)
     {
         var command = ctx.Command;
 
@@ -303,11 +304,11 @@ public static class ValidationCommands
 
         // No selected project is fine: GenerateValidator falls back to the
         // workspace root to locate the class and writes the validator beside it.
-        return EntityExtractor.GenerateValidator(command, ctx.WorkspaceRoot);
+        return OutcomeOf(EntityExtractor.GenerateValidator(command, ctx.WorkspaceRoot));
     }
 
-    private static bool HandleShowValidation(CommandExecutionContext ctx) =>
-        ctx.Report(ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Data, "Validation rules"));
+    private static CommandOutcome HandleShowValidation(CommandExecutionContext ctx) =>
+        ShowRules(ctx.WorkspaceRoot, ctx.Command.ClassName, ValidationCategory.Data, "Validation rules");
 
     // A class with no rules is nothing found; a class that is not there is a failure.
     private static CommandOutcome ShowRules(string workspaceRoot, string className, ValidationCategory category, string heading)
@@ -341,14 +342,14 @@ public static class ValidationCommands
 
     // Shared by `remove validation` and `remove business validation`: by field, or by the
     // number the matching show command printed. `words` is how the command is spelled.
-    private static bool RemoveRules(CommandExecutionContext ctx, ValidationCategory category, string words)
+    private static CommandOutcome RemoveRules(CommandExecutionContext ctx, ValidationCategory category, string words)
     {
         var className = ctx.Command.ClassName;
 
         if (string.IsNullOrWhiteSpace(className))
         {
             Output.Warning($"No class specified for remove {words}.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (ctx.Command.RuleNumber is int number)
@@ -361,12 +362,12 @@ public static class ValidationCommands
                     ? $"'{className}' has no {words} rules."
                     : $"'{className}' has {count} {words} rule(s), so there is no rule {number}. "
                         + $"See show {words} {className}.");
-                return false;
+                return CommandOutcome.Failed;
             }
 
             Output.Line($"Removed rule {number} from {className}: {rule.Describe()}");
             RegenerateValidatorAfterRuleRemoval(ctx.WorkspaceRoot, className);
-            return true;
+            return CommandOutcome.Succeeded;
         }
 
         if (!string.IsNullOrWhiteSpace(ctx.Command.PropertyName))
@@ -376,18 +377,18 @@ public static class ValidationCommands
             if (removed.Count == 0)
             {
                 Output.Warning($"No {words} rules on {className}.{property}.");
-                return false;
+                return CommandOutcome.Failed;
             }
 
             Output.Line($"Removed {removed.Count} rule(s) from {className}.{property}: "
                 + string.Join("; ", removed.Select(r => r.Describe())));
             RegenerateValidatorAfterRuleRemoval(ctx.WorkspaceRoot, className);
-            return true;
+            return CommandOutcome.Succeeded;
         }
 
         Output.Warning($"Say which rule: remove {words} from {className}.<field>, or "
             + $"remove {words} <number> from {className} with a number from show {words} {className}.");
-        return false;
+        return CommandOutcome.Failed;
     }
 
     // A validator generate validator wrote still enforced the removed rule until it was run again,
@@ -404,7 +405,7 @@ public static class ValidationCommands
     /// "the code has errors" would make BatchCommand roll back a successful
     /// diagnostic run.
     /// </summary>
-    private static bool HandleValidateProject(CommandExecutionContext ctx)
+    private static CommandOutcome HandleValidateProject(CommandExecutionContext ctx)
     {
         var root = string.IsNullOrWhiteSpace(ctx.CurrentProject?.ProjectPath)
             ? ctx.WorkspaceRoot
@@ -414,6 +415,6 @@ public static class ValidationCommands
 
         Output.Line(result.Report());
 
-        return result.FileCount > 0 || result.Success;
+        return OutcomeOf(result.FileCount > 0 || result.Success);
     }
 }

@@ -13,7 +13,7 @@ public static class ClassCommands
     [
         new(IntentType.CreateClass)
         {
-            Run = CommandDefinition.FromBool(HandleCreateClass),
+            Run = HandleCreateClass,
             Preview = CommandPreviews.Class,
             VerbTargets = new(["create", "add", "generate"], ["class"], Priority: 100),
             RecognisedByGuard = true,
@@ -57,7 +57,7 @@ public static class ClassCommands
         // AI only: a CommandFront guard recognises inheritance; the mapper has no row for it.
         new(IntentType.ClassInherit)
         {
-            Run = CommandDefinition.FromBool(HandleClassInherit),
+            Run = HandleClassInherit,
             Preview = CommandPreviews.Class,
             VerbTargets = new(["inherit", "extend", "derive"], ["class"], Priority: 90) { AiOnly = true },
             RecognisedByGuard = true,
@@ -86,7 +86,7 @@ public static class ClassCommands
         },
         new(IntentType.ShowClass)
         {
-            Run = CommandDefinition.FromBool(HandleShowClass),
+            Run = HandleShowClass,
             Preview = CommandPreviews.Class,
             VerbTargets = new(["show", "view", "display", "open"], ["class"], Priority: 90),
             RecognisedByGuard = true,
@@ -105,7 +105,7 @@ public static class ClassCommands
         },
         new(IntentType.ListClasses)
         {
-            Run = CommandDefinition.FromBool(ctx => ctx.Report(ProjectManager.ListClasses(ctx.WorkspaceRoot))),
+            Run = ctx => ProjectManager.ListClasses(ctx.WorkspaceRoot),
             VerbTargets = new(["list", "show", "display"], ["classes"], Priority: 90),
             Help =
             [
@@ -122,7 +122,7 @@ public static class ClassCommands
         // AI only: a CommandFront guard reads "list classes in <project>"; the mapper has no row.
         new(IntentType.ListClassesInProject)
         {
-            Run = CommandDefinition.FromBool(ctx => ctx.Report(ProjectManager.ListClassesInProject(ctx.Command.ProjectName))),
+            Run = ctx => ProjectManager.ListClassesInProject(ctx.Command.ProjectName),
             VerbTargets = new(["list", "show", "display"], ["classes in"], Priority: 95) { AiOnly = true },
             RecognisedByGuard = true,
             Help =
@@ -139,7 +139,7 @@ public static class ClassCommands
         },
         new(IntentType.DeleteClass)
         {
-            Run = CommandDefinition.FromBool(HandleDeleteClass),
+            Run = HandleDeleteClass,
             Preview = CommandPreviews.Class,
             VerbTargets = new(["delete", "remove"], ["class"], Priority: 100),
             RecognisedByGuard = true,
@@ -167,7 +167,7 @@ public static class ClassCommands
         },
         new(IntentType.RestoreClass)
         {
-            Run = CommandDefinition.FromBool(HandleRestoreClass),
+            Run = HandleRestoreClass,
             Preview = CommandPreviews.Class,
             VerbTargets = new(["restore", "recover"], ["class"], Priority: 100),
             RecognisedByGuard = true,
@@ -193,7 +193,7 @@ public static class ClassCommands
         },
         new(IntentType.RestoreLastClass)
         {
-            Run = CommandDefinition.FromBool(HandleRestoreLastClass),
+            Run = HandleRestoreLastClass,
             VerbTargets = new(["restore"], ["last class"], Priority: 100),
             Help =
             [
@@ -209,7 +209,7 @@ public static class ClassCommands
         },
         new(IntentType.ListDeletedClasses)
         {
-            Run = CommandDefinition.FromBool(HandleListDeletedClasses),
+            Run = HandleListDeletedClasses,
             VerbTargets = new(["list", "show"], ["deleted classes"], Priority: 90),
             Help =
             [
@@ -233,7 +233,7 @@ public static class ClassCommands
         },
         new(IntentType.RenameClass)
         {
-            Run = CommandDefinition.FromBool(HandleRenameClass),
+            Run = HandleRenameClass,
             Preview = command => $"{command.ClassName} -> {command.NewClassName}",
             VerbTargets = new(["rename"], ["class"], Priority: 100),
             RecognisedByGuard = true,
@@ -254,7 +254,7 @@ public static class ClassCommands
         },
         new(IntentType.AddConstructor)
         {
-            Run = CommandDefinition.FromBool(HandleAddConstructor),
+            Run = HandleAddConstructor,
             Preview = CommandPreviews.Class,
             RecognisedByGuard = true,
             Help =
@@ -277,14 +277,14 @@ public static class ClassCommands
 
     // ----- Handlers -------------------------------------------------------
 
-    private static bool HandleCreateClass(CommandExecutionContext ctx)
+    private static CommandOutcome HandleCreateClass(CommandExecutionContext ctx)
     {
         var command = ctx.Command;
 
         if (!ClassValidator.IsValidClassName(command.ClassName))
         {
             Output.Error("Error: Could not determine a valid class name from input.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // A kind and modifier C# does not allow together, or a base the kind cannot have: refused
@@ -292,7 +292,7 @@ public static class ClassCommands
         if ((KindRefusal(command) ?? RecordBaseRefusal(ctx)) is { } kindError)
         {
             Output.Error(kindError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var classDef = new ClassDefinition
@@ -307,7 +307,7 @@ public static class ClassCommands
         if (ProjectTypeRefusal(ctx, out var projectTyped, out var initials) is { } typeError)
         {
             Output.Error(typeError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var classErrors = ClassValidator.Validate(classDef, projectTyped);
@@ -317,7 +317,7 @@ public static class ClassCommands
                 Output.Line(err);
 
             // No class was generated, so the command failed.
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (ExistingTypeFile(ctx) is { } existing)
@@ -346,7 +346,7 @@ public static class ClassCommands
                 + (ownFile
                     ? ";" + Environment.NewLine + $"  to start it again, delete class {name} first."
                     : "."));
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // GenerateClass writes a property's Initializer as given, so the default as typed is
@@ -354,7 +354,7 @@ public static class ClassCommands
         if (PropertyRefusal(ctx) is { } propertyError)
         {
             Output.Error(propertyError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // The initial value add property gives such a property in a project with nullable on
@@ -376,7 +376,7 @@ public static class ClassCommands
             ReportIgnoredWords(command);
         }
 
-        return saved;
+        return OutcomeOf(saved);
     }
 
     /// <summary>
@@ -497,31 +497,31 @@ public static class ClassCommands
             : $"A record can inherit only from another record; '{declaration!.Identifier.Text}' is {kind}.";
     }
 
-    private static bool HandleShowClass(CommandExecutionContext ctx)
+    private static CommandOutcome HandleShowClass(CommandExecutionContext ctx)
     {
         // ShowClass prints the class, or the warning that says why not; its return value is a
         // status, and echoing it printed "Class 'Nope' not found." and then "Class not found.".
-        return ClassValidator.ShowClass(ctx.WorkspaceRoot, ctx.Command.ClassName) == ClassValidator.ClassShown;
+        return OutcomeOf(ClassValidator.ShowClass(ctx.WorkspaceRoot, ctx.Command.ClassName) == ClassValidator.ClassShown);
     }
 
-    private static bool HandleRenameClass(CommandExecutionContext ctx)
+    private static CommandOutcome HandleRenameClass(CommandExecutionContext ctx)
     {
         var ok = ClassRenameService.RenameClass(
             ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.NewClassName, out var message, out var warnings);
         Output.Result(ok, message);
         foreach (var warning in warnings)
             Output.Warning(warning);
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleClassInherit(CommandExecutionContext ctx)
+    private static CommandOutcome HandleClassInherit(CommandExecutionContext ctx)
     {
         // implements fills Interfaces; inherits / extends fills BaseClass.
         var interfaces = ctx.Command.Interfaces.Where(i => !string.IsNullOrWhiteSpace(i)).ToList();
         if (interfaces.Count == 0 && string.IsNullOrWhiteSpace(ctx.Command.BaseClass))
         {
             Output.Line("No base class specified.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var ok = interfaces.Count > 0
@@ -531,57 +531,57 @@ public static class ClassCommands
                 ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.BaseClass!, out message);
 
         Output.Result(ok, message);
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleDeleteClass(CommandExecutionContext ctx)
+    private static CommandOutcome HandleDeleteClass(CommandExecutionContext ctx)
     {
         var (deleted, message) = ClassDeletionService.DeleteClass(ctx.WorkspaceRoot, ctx.Command.ClassName);
         Output.Result(deleted, message);
-        return deleted;
+        return OutcomeOf(deleted);
     }
 
-    private static bool HandleRestoreClass(CommandExecutionContext ctx)
+    private static CommandOutcome HandleRestoreClass(CommandExecutionContext ctx)
     {
         var (restored, message) = ClassRestoreService.RestoreClass(ctx.WorkspaceRoot, ctx.Command.ClassName);
         Output.Result(restored, message);
-        return restored;
+        return OutcomeOf(restored);
     }
 
-    private static bool HandleRestoreLastClass(CommandExecutionContext ctx)
+    private static CommandOutcome HandleRestoreLastClass(CommandExecutionContext ctx)
     {
         var last = DeletedClassRegistry.GetLast(ctx.WorkspaceRoot);
         if (last == null)
         {
             Output.Warning("No deleted classes to restore.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var (restored, message) = ClassRestoreService.RestoreClass(
             ctx.WorkspaceRoot, last.ClassName);
         Output.Result(restored, message);
-        return restored;
+        return OutcomeOf(restored);
     }
 
-    private static bool HandleListDeletedClasses(CommandExecutionContext ctx)
+    private static CommandOutcome HandleListDeletedClasses(CommandExecutionContext ctx)
     {
         var entries = DeletedClassListingService.Entries(ctx.WorkspaceRoot);
         if (entries.Count == 0)
         {
             Output.Line(DeletedClassListingService.NoneFound);
-            return ctx.NothingFound();
+            return CommandOutcome.NothingFound;
         }
 
         Output.List(DeletedClassListingService.Heading, entries, ListLayout.DeletedClasses);
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
-    private static bool HandleAddConstructor(CommandExecutionContext ctx)
+    private static CommandOutcome HandleAddConstructor(CommandExecutionContext ctx)
     {
         if (ctx.Command.Metadata.TryGetValue(ParsedCommand.ConstructorErrorKey, out var constructorError))
         {
             Output.Error(constructorError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: null);
@@ -591,6 +591,6 @@ public static class ClassCommands
         Output.Line(message);
         foreach (var note in notes)
             Output.Warning(note);
-        return ok;
+        return OutcomeOf(ok);
     }
 }

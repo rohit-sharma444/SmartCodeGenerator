@@ -2,6 +2,7 @@ using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Core.Validation;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
@@ -13,7 +14,7 @@ public static class PropertyCommands
     [
         new(IntentType.CreateProperty)
         {
-            Run = CommandDefinition.FromBool(HandleCreateProperty),
+            Run = HandleCreateProperty,
             Preview = CommandPreviews.Property,
             VerbTargets = new(["add", "create"], ["property"], Priority: 100),
             RecognisedByGuard = true,
@@ -36,7 +37,7 @@ public static class PropertyCommands
         },
         new(IntentType.ListProperties)
         {
-            Run = CommandDefinition.FromBool(HandleListProperties),
+            Run = HandleListProperties,
             VerbTargets = new(["list", "show"], ["properties"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -62,7 +63,7 @@ public static class PropertyCommands
         },
         new(IntentType.DeleteProperty)
         {
-            Run = CommandDefinition.FromBool(HandleDeleteProperty),
+            Run = HandleDeleteProperty,
             Preview = CommandPreviews.Property,
             VerbTargets = new(["delete", "remove"], ["property"], Priority: 100),
             RecognisedByGuard = true,
@@ -85,7 +86,7 @@ public static class PropertyCommands
         // AI only: a CommandFront guard reads "rename property <old> to <new>"; the mapper has no row.
         new(IntentType.RenameProperty)
         {
-            Run = CommandDefinition.FromBool(HandleRenameProperty),
+            Run = HandleRenameProperty,
             VerbTargets = new(["rename"], ["property"], Priority: 100) { AiOnly = true },
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -104,7 +105,7 @@ public static class PropertyCommands
         },
         new(IntentType.ChangePropertyType)
         {
-            Run = CommandDefinition.FromBool(HandleChangePropertyType),
+            Run = HandleChangePropertyType,
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =
@@ -127,20 +128,20 @@ public static class PropertyCommands
 
     // ----- Handlers -------------------------------------------------------
 
-    private static bool HandleListProperties(CommandExecutionContext ctx)
+    private static CommandOutcome HandleListProperties(CommandExecutionContext ctx)
     {
         // Found the way the edit commands find it: the selected project's class, and a name two
         // files share refused.
         if (!ClassFiles.TryFindToRead(ctx.WorkspaceRoot, ctx.Command.ClassName, out var file, out var ambiguous))
         {
             Output.Error(ambiguous);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (file == null)
         {
             Output.Warning($"Class '{ctx.Command.ClassName}' not found.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // The class's own properties, in its other partial files as well (a property in
@@ -154,20 +155,20 @@ public static class PropertyCommands
         if (properties.Count == 0)
         {
             Output.Line($"No properties found in '{className}'.");
-            return ctx.NothingFound();
+            return CommandOutcome.NothingFound;
         }
 
         Output.Table($"Properties in {className}", ["Type", "Name"],
             [.. properties.Select(p => (IReadOnlyList<string>)[p.Type, p.Name])]);
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
-    private static bool HandleCreateProperty(CommandExecutionContext ctx)
+    private static CommandOutcome HandleCreateProperty(CommandExecutionContext ctx)
     {
         if (ctx.Command.Metadata.TryGetValue(ParsedCommand.PropertyErrorKey, out var propertyError))
         {
             Output.Error(propertyError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: null);
@@ -178,10 +179,10 @@ public static class PropertyCommands
         Output.Line(message);
         if (ok)
             WarnOfImplementersLacking(ctx, ctx.Command.PropertyName);
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleDeleteProperty(CommandExecutionContext ctx)
+    private static CommandOutcome HandleDeleteProperty(CommandExecutionContext ctx)
     {
         UseDeclaredNames(ctx, member: "Property");
         var ok = ClassPropertyService.RemoveProperty(
@@ -206,22 +207,22 @@ public static class PropertyCommands
             WarnOfImplementers(ctx, $"any {ctx.Command.PropertyName} declared there stays, no longer part of the interface.");
         }
 
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleRenameProperty(CommandExecutionContext ctx)
+    private static CommandOutcome HandleRenameProperty(CommandExecutionContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
             Output.Line("No class specified for the property rename.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (string.IsNullOrWhiteSpace(ctx.Command.PropertyName)
             || string.IsNullOrWhiteSpace(ctx.Command.NewPropertyName))
         {
             Output.Line("Both the current and the new property name are required.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: "Property");
@@ -248,15 +249,15 @@ public static class PropertyCommands
             WarnOfImplementers(ctx, $"rename {ctx.Command.PropertyName} to {ctx.Command.NewPropertyName} there as well, or that code will not compile.");
         }
 
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleChangePropertyType(CommandExecutionContext ctx)
+    private static CommandOutcome HandleChangePropertyType(CommandExecutionContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
             Output.Line("No class specified for the type change.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: "Property");
@@ -276,7 +277,7 @@ public static class PropertyCommands
             WarnOfImplementers(ctx, $"change {ctx.Command.PropertyName} to {ctx.Command.PropertyType} there as well, or that code will not compile.");
         }
 
-        return ok;
+        return OutcomeOf(ok);
     }
 
     // After a property is removed, renamed or retyped: a validator generated earlier still reads it

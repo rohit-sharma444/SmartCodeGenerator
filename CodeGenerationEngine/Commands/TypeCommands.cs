@@ -1,6 +1,7 @@
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
@@ -12,7 +13,7 @@ public static class TypeCommands
     [
         new(IntentType.CreateInterface)
         {
-            Run = CommandDefinition.FromBool(HandleCreateInterface),
+            Run = HandleCreateInterface,
             Preview = command => command.InterfaceName ?? string.Empty,
             VerbTargets = new(["create", "generate"], ["interface"], Priority: 100),
             RecognisedByGuard = true,
@@ -36,7 +37,7 @@ public static class TypeCommands
         },
         new(IntentType.CreateEnum)
         {
-            Run = CommandDefinition.FromBool(HandleCreateEnum),
+            Run = HandleCreateEnum,
             Preview = CommandPreviews.Class,
             RecognisedByGuard = true,
             Help =
@@ -54,7 +55,7 @@ public static class TypeCommands
         },
         new(IntentType.AddEnumValue)
         {
-            Run = CommandDefinition.FromBool(HandleAddEnumValue),
+            Run = HandleAddEnumValue,
             Preview = CommandPreviews.EnumValues,
             RecognisedByGuard = true,
             Help =
@@ -72,7 +73,7 @@ public static class TypeCommands
         },
         new(IntentType.RemoveEnumValue)
         {
-            Run = CommandDefinition.FromBool(HandleRemoveEnumValue),
+            Run = HandleRemoveEnumValue,
             Preview = CommandPreviews.EnumValues,
             RecognisedByGuard = true,
             Help =
@@ -114,7 +115,7 @@ public static class TypeCommands
         }
     }
 
-    private static bool HandleCreateInterface(CommandExecutionContext ctx)
+    private static CommandOutcome HandleCreateInterface(CommandExecutionContext ctx)
     {
         if (ExistingTypeFile(ctx) is { } existing)
         {
@@ -126,14 +127,14 @@ public static class TypeCommands
                 "  It was left as it is: creating it again would replace everything in it."
                 + Environment.NewLine
                 + $"  To start it again, delete class {name} first.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // The same rule for a property's type as create class and add property follow.
         if (ProjectTypeRefusal(ctx, out _, out _) is { } typeError)
         {
             Output.Error(typeError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var ok = GenerateAndSave(ctx);
@@ -152,17 +153,17 @@ public static class TypeCommands
             Output.Line($"Named the interface {made}: a name is kept as typed only when it is I followed by a "
                 + $"capital letter, as IShape is; anything else is given the I prefix.");
 
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleCreateEnum(CommandExecutionContext ctx)
+    private static CommandOutcome HandleCreateEnum(CommandExecutionContext ctx)
     {
         var command = ctx.Command;
 
         if (!ClassValidator.IsValidClassName(command.ClassName))
         {
             Output.Error("Error: Could not determine a valid enum name from input.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         // A value list that cannot be read, or a base the enum cannot have: refused before anything is written.
@@ -170,7 +171,7 @@ public static class TypeCommands
             && !string.IsNullOrWhiteSpace(kindError))
         {
             Output.Error(kindError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         if (ExistingTypeFile(ctx) is { } existing)
@@ -181,13 +182,13 @@ public static class TypeCommands
                 "  It was left as it is: creating it again would replace everything in it."
                 + Environment.NewLine
                 + $"  To start it again, delete class {name} first.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
-        return GenerateAndSave(ctx);
+        return OutcomeOf(GenerateAndSave(ctx));
     }
 
-    private static bool HandleAddEnumValue(CommandExecutionContext ctx)
+    private static CommandOutcome HandleAddEnumValue(CommandExecutionContext ctx)
     {
         var command = ctx.Command;
 
@@ -196,15 +197,15 @@ public static class TypeCommands
             && !string.IsNullOrWhiteSpace(valueError))
         {
             Output.Error(valueError);
-            return false;
+            return CommandOutcome.Failed;
         }
 
         var ok = EnumValueService.AddValue(ctx.WorkspaceRoot, command.ClassName, command.EnumValues[0], out var message);
         Output.Line(message);
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleRemoveEnumValue(CommandExecutionContext ctx)
+    private static CommandOutcome HandleRemoveEnumValue(CommandExecutionContext ctx)
     {
         var command = ctx.Command;
         var ok = EnumValueService.RemoveValue(
@@ -214,6 +215,6 @@ public static class TypeCommands
         // As remove property: the code the edit left naming the value, which no longer compiles.
         if (ok)
             WarnOfUsers(ctx, removed, "Value", "removed");
-        return ok;
+        return OutcomeOf(ok);
     }
 }

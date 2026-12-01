@@ -173,7 +173,7 @@ public sealed class CommandRegistryTests
     public void Validate_finds_each_kind_of_problem()
     {
         CommandInfo help = new() { HelpOrder = 1, Category = "Test", Command = "test", Description = "Test." };
-        var run = CommandDefinition.FromBool(_ => true);
+        Func<CommandExecutionContext, CommandOutcome> run = _ => CommandOutcome.Succeeded;
         CommandDefinition[] definitions =
         [
             new(IntentType.CreateClass) { Run = run, LiteralPhrases = ["a"], Help = [help] },
@@ -210,35 +210,46 @@ public sealed class CommandRegistryTests
     public void Validate_lets_a_hidden_definition_have_no_help_and_no_recognition_source()
     {
         var problems = CommandRegistry.Validate(
-            [new(IntentType.ShowClass) { Run = CommandDefinition.FromBool(_ => true), Hidden = true }], guardedIntents: null);
+            [new(IntentType.ShowClass) { Run = _ => CommandOutcome.Succeeded, Hidden = true }], guardedIntents: null);
 
         Assert.IsEmpty(problems, string.Join("\n", problems));
     }
 
-    // The migration adapter reads a bool handler as CommandHandlingService.Run always has.
+    // A definition's Run gives its handler's outcome as it is: the handler says Failed,
+    // NothingFound or Succeeded itself, with no flag on the context to read afterwards.
     [TestMethod]
-    public void FromBool_maps_false_nothing_found_and_true_to_the_three_outcomes()
+    public void A_definitions_Run_returns_the_handlers_outcome()
     {
-        static CommandExecutionContext Context() => new()
+        var workspace = Path.Combine(Path.GetTempPath(), "registry-run-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workspace);
+        try
         {
-            RawInput = "test",
-            Command = new ParsedCommand { Intent = IntentType.ListClasses },
-            WorkspaceRoot = Path.GetTempPath(),
-            ConfiguredRules = [],
-            CurrentProject = null,
-            SetLastCreatedProject = _ => { },
-        };
+            CommandOutcome Run(IntentType intent, ParsedCommand command) =>
+                CommandRegistry.Find(intent)!.Run!(new CommandExecutionContext
+                {
+                    RawInput = "test",
+                    Command = command,
+                    WorkspaceRoot = workspace,
+                    ConfiguredRules = [],
+                    CurrentProject = null,
+                    SetLastCreatedProject = _ => { },
+                });
 
-        var failed = CommandDefinition.FromBool(_ => false)(Context());
-        var nothing = CommandDefinition.FromBool(ctx => ctx.NothingFound())(Context());
-        var reported = CommandDefinition.FromBool(ctx => ctx.Report(CommandOutcome.NothingFound))(Context());
-        var succeeded = CommandDefinition.FromBool(_ => true)(Context());
+            // No project name: refused, nothing created.
+            var failed = Run(IntentType.CreateProject, new ParsedCommand { Intent = IntentType.CreateProject });
+            // An empty workspace has no deleted classes: an empty but valid answer.
+            var nothing = Run(IntentType.ListDeletedClasses, new ParsedCommand { Intent = IntentType.ListDeletedClasses });
+            var succeeded = Run(IntentType.Help, new ParsedCommand { Intent = IntentType.Help });
 
-        Assert.AreEqual(CommandOutcome.Failed, failed.Outcome);
-        Assert.AreEqual(CommandOutcome.NothingFound, nothing.Outcome);
-        Assert.AreEqual(CommandOutcome.NothingFound, reported.Outcome);
-        Assert.AreEqual(CommandOutcome.Succeeded, succeeded.Outcome);
-        Assert.IsEmpty(succeeded.Blocks);
+            Assert.AreEqual(CommandOutcome.Failed, failed);
+            Assert.AreEqual(CommandOutcome.NothingFound, nothing);
+            Assert.AreEqual(CommandOutcome.Succeeded, succeeded);
+            Assert.IsEmpty(Directory.GetFileSystemEntries(workspace));
+        }
+        finally
+        {
+            Directory.Delete(workspace, recursive: true);
+        }
     }
 
     // Every definition runs: the handler table is built from them.
