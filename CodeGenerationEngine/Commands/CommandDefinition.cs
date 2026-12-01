@@ -1,4 +1,5 @@
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -37,6 +38,28 @@ public sealed record VerbTargets(IReadOnlyList<string> Verbs, IReadOnlyList<stri
 /// </summary>
 public sealed record CommandDefinition(IntentType Intent)
 {
+    /// <summary>
+    /// Runs the command. CommandHandlingService builds its handler table from this; a definition
+    /// without it fails <see cref="CommandRegistry.Validate(IReadOnlyCollection{IntentType}?)"/>.
+    /// </summary>
+    public Func<CommandExecutionContext, CommandResult>? Run { get; init; }
+
+    /// <summary>
+    /// Migration adapter: a handler that says only whether it did not fail, read as
+    /// CommandHandlingService.Run has always read it - false is <see cref="CommandOutcome.Failed"/>,
+    /// true after <see cref="CommandExecutionContext.NothingFound"/> (or a nothing-found
+    /// <see cref="CommandExecutionContext.Report"/>) is <see cref="CommandOutcome.NothingFound"/>,
+    /// and any other true is <see cref="CommandOutcome.Succeeded"/>. The blocks are empty.
+    /// </summary>
+    public static Func<CommandExecutionContext, CommandResult> FromBool(Func<CommandExecutionContext, bool> handler) =>
+        context =>
+        {
+            var outcome = !handler(context) ? CommandOutcome.Failed
+                : context.FoundNothing ? CommandOutcome.NothingFound
+                : CommandOutcome.Succeeded;
+            return new CommandResult(outcome, []);
+        };
+
     /// <summary>Exact phrases (trimmed, any case) that resolve to this intent before the NLP path.</summary>
     public IReadOnlyList<string> LiteralPhrases { get; init; } = [];
 
