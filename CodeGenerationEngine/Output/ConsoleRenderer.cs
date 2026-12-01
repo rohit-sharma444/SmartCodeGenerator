@@ -22,6 +22,9 @@ public static class ConsoleRenderer
     /// <summary>The rule <c>list classes</c> prints under its heading.</summary>
     internal const string ListRule = "--------------------------------";
 
+    /// <summary>The shorter rule <c>list deleted classes</c> prints under its heading.</summary>
+    internal const string DeletedClassesRule = "--------------------------";
+
     public static void Render(IEnumerable<OutputBlock> blocks) => Render(blocks, OutputRole.Plain);
 
     /// <summary>
@@ -78,17 +81,53 @@ public static class ConsoleRenderer
                 return;
 
             case ListBlock list:
-                Plain(string.Empty);
-                Plain(list.Heading);
-                Plain(ListRule);
-                foreach (var item in list.Items)
-                    Plain(item);
-                Plain(string.Empty);
+                RenderList(list, Plain);
                 return;
 
             // A block only a richer host can draw (the web page's relationship diagram) has no
             // console text.
             default:
+                return;
+        }
+    }
+
+    /// <summary>
+    /// Each list command's own layout, as it printed it before it built a block (decision 2: the
+    /// layouts are unified later, separately).
+    /// </summary>
+    private static void RenderList(ListBlock list, Action<string> plain)
+    {
+        switch (list.Layout)
+        {
+            case ListLayout.Methods:
+                plain(string.Empty);
+                plain(list.Heading + ":");
+                plain(string.Empty);
+                foreach (var item in list.Items)
+                    plain(item);
+                return;
+
+            case ListLayout.Projects:
+                plain(list.Heading + ":");
+                plain(string.Empty);
+                foreach (var item in list.Items)
+                    plain(item);
+                return;
+
+            // One write, not one per line: under colour, that is one escape sequence around the
+            // whole listing, as the command wrote it.
+            case ListLayout.DeletedClasses:
+                plain(string.Join(Environment.NewLine,
+                    [string.Empty, list.Heading, DeletedClassesRule, .. list.Items]));
+                return;
+
+            default:
+                plain(string.Empty);
+                plain(list.Heading);
+                plain(ListRule);
+                foreach (var item in list.Items)
+                    plain(item);
+                plain(string.Empty);
                 return;
         }
     }

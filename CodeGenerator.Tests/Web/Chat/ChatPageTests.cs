@@ -147,6 +147,31 @@ public class ChatPageTests
     }
 
     [TestMethod]
+    public void A_long_list_collapses_and_opens_on_request()
+    {
+        // show learning became a list block, and a list had no collapse: a long learned list
+        // filled the page.
+        using var context = NewContext();
+        var items = Enumerable.Range(1, 45).Select(i => $"Item{i}  conf=0.5").ToList();
+
+        var rendered = context.Render<ChatTranscript>(p => p.Add(
+            c => c.Turns,
+            new List<ChatTurn>
+            {
+                new("show learning", CommandKind.Pipeline, ChatVerdict.Succeeded,
+                    [new ListBlock("Learned commands", items)])
+            }));
+
+        Assert.HasCount(40, rendered.FindAll(".block-list li"));
+        StringAssert.Contains(rendered.Find(".block-more").TextContent, "Show all 45 items");
+
+        rendered.Find(".block-more").Click();
+
+        Assert.HasCount(45, rendered.FindAll(".block-list li"));
+        Assert.IsEmpty(rendered.FindAll(".block-more"));
+    }
+
+    [TestMethod]
     public void Exit_replaces_the_composer_with_a_closing_view()
     {
         // `exit` left every tab on "Reconnecting to SmartCodeGenerator..." for two minutes, with

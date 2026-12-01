@@ -209,21 +209,10 @@ public static class ProjectManager
             return CommandOutcome.NothingFound;
         }
 
-        Output.Line("Available Projects:");
-        Output.Line();
-
-        for (int i = 0; i < Projects.Count; i++)
-        {
-            var project = Projects[i];
-
-            if(string.IsNullOrWhiteSpace(project.ProjectName))
-                continue;
-
-            string projectName = !string.IsNullOrWhiteSpace(project.ProjectName)
-                    ? project.ProjectName : Path.GetFileName(project.ProjectPath);
-
-            Output.Line($"{projectName}");
-        }
+        // A project with no name was skipped, and still is.
+        Output.List("Available Projects",
+            [.. Projects.Where(p => !string.IsNullOrWhiteSpace(p.ProjectName)).Select(p => p.ProjectName)],
+            ListLayout.Projects);
         return CommandOutcome.Succeeded;
     }
 
@@ -307,17 +296,7 @@ public static class ProjectManager
             return CommandOutcome.NothingFound;
         }
 
-        Output.Line();
-        Output.Line($"Classes in {scopeLabel}");
-
-        Output.Line("--------------------------------");
-
-        foreach (var name in classNames)
-        {
-            Output.Line(name);
-        }
-
-        Output.Line();
+        Output.List($"Classes in {scopeLabel}", classNames);
         return CommandOutcome.Succeeded;
     }
 
@@ -401,17 +380,7 @@ public static class ProjectManager
 
         var classNames = ClassesOf(project);
 
-        Output.Line();
-        Output.Line($"Classes in {Path.GetFileNameWithoutExtension(project.ProjectPath)}");
-
-        Output.Line("--------------------------------");
-
-        foreach (var name in classNames)
-        {
-            Output.Line(name);
-        }
-
-        Output.Line();
+        Output.List($"Classes in {Path.GetFileNameWithoutExtension(project.ProjectPath)}", classNames);
         return classNames.Count == 0 ? CommandOutcome.NothingFound : CommandOutcome.Succeeded;
     }
 

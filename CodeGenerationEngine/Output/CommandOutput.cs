@@ -98,7 +98,8 @@ public sealed class CommandOutput
         string heading, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
         => Add(new TableBlock(heading, headers, rows));
 
-    public void List(string heading, IReadOnlyList<string> items) => Add(new ListBlock(heading, items));
+    public void List(string heading, IReadOnlyList<string> items, ListLayout layout = ListLayout.Classes)
+        => Add(new ListBlock(heading, items, layout));
 
     /// <remarks>
     /// Dispose scopes in the reverse order they were opened (a <c>using</c> does): disposing an

@@ -72,11 +72,7 @@ public static class ClassValidator
             return "Class not found.";
         }
 
-        Output.Line();
-        Output.Line($"----- {className} -----");
-        Output.Line();
-        Output.Line(File.ReadAllText(classFile));
-        Output.Line();
+        Output.Code(className, File.ReadAllText(classFile));
         return ClassShown;
     }
 

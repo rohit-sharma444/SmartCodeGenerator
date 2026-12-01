@@ -71,6 +71,12 @@ About 36 test files assert on captured console text.
    the chat open around each command) - the chat builds turns from that collector, not from
    `PipelineOutcome.Result.Blocks`. `ConsoleRenderer` must print each new block exactly as the plain
    lines it replaces (console layouts are unchanged - decision 2).
+   First group done: `Output.Code/Table/List`; `show class` (code), `list properties` and
+   `show [business] validation` (table), `list classes [in project]`, `list projects`,
+   `list methods`, `list deleted classes` and `show learning` (list). Each list command keeps its
+   console layout through `ListBlock.Layout`. None of `Parse`'s three shapes reaches it from these
+   commands now. Left as text: `analyze class/project` and the document generators (one
+   pre-built report), `show learning`'s "Phrasings to review" part, `current project` (one line).
 6. Delete `OutputCapture`, `OutputBlocks.Parse` and the CLI console swap.
 
 The vscode-extension reads only the `CodeGenerator >>` prompt and question endings from stdout; prompts

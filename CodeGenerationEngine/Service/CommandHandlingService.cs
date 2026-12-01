@@ -771,8 +771,15 @@ public static class CommandHandlingService
 
     private static bool HandleListDeletedClasses(CommandExecutionContext ctx)
     {
-        Output.Line(DeletedClassListingService.GetDeletedClasses(ctx.WorkspaceRoot, out var count));
-        return count == 0 ? ctx.NothingFound() : true;
+        var entries = DeletedClassListingService.Entries(ctx.WorkspaceRoot);
+        if (entries.Count == 0)
+        {
+            Output.Line(DeletedClassListingService.NoneFound);
+            return ctx.NothingFound();
+        }
+
+        Output.List(DeletedClassListingService.Heading, entries, ListLayout.DeletedClasses);
+        return true;
     }
 
     private static bool HandleCreateMethod(CommandExecutionContext ctx)
@@ -1161,9 +1168,8 @@ public static class CommandHandlingService
             return ctx.NothingFound();
         }
 
-        Output.Line($"Properties in {className}:");
-        foreach (var (type, name) in properties)
-            Output.Line($"  {type} {name}");
+        Output.Table($"Properties in {className}", ["Type", "Name"],
+            [.. properties.Select(p => (IReadOnlyList<string>)[p.Type, p.Name])]);
         return true;
     }
 
@@ -1337,9 +1343,9 @@ public static class CommandHandlingService
             return CommandOutcome.NothingFound;
         }
 
-        Output.Line($"{heading} for {className}:");
-        for (var i = 0; i < rules.Count; i++)
-            Output.Line($"  {i + 1}. {rules[i].Describe()}");
+        // "  1. Required" on the console, as before: a row's cells are joined by a space.
+        Output.Table($"{heading} for {className}", ["#", "Rule"],
+            [.. rules.Select((rule, i) => (IReadOnlyList<string>)[$"{i + 1}.", rule.Describe()])]);
         return CommandOutcome.Succeeded;
     }
 
@@ -1434,16 +1440,12 @@ public static class CommandHandlingService
         }
         else
         {
-            Output.Line();
-            Output.Line("Learned commands");
-            Output.Line("--------------------------------");
-            foreach (var entry in entries)
-            {
-                Output.Line(
+            Output.List("Learned commands",
+            [
+                .. entries.Select(entry =>
                     $"{entry.Intent,-22} conf={entry.Confidence:0.00} " +
-                    $"(+{entry.SuccessCount}/-{entry.FailureCount})  [{entry.Signature}]");
-            }
-            Output.Line();
+                    $"(+{entry.SuccessCount}/-{entry.FailureCount})  [{entry.Signature}]")
+            ]);
         }
 
         var reviewed = ShowPhraseCandidates();
