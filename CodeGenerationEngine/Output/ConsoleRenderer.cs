@@ -22,20 +22,41 @@ public static class ConsoleRenderer
     /// <summary>The rule <c>list classes</c> prints under its heading.</summary>
     internal const string ListRule = "--------------------------------";
 
-    public static void Render(IEnumerable<OutputBlock> blocks)
+    public static void Render(IEnumerable<OutputBlock> blocks) => Render(blocks, OutputRole.Plain);
+
+    /// <summary>
+    /// Writes <paramref name="blocks"/> with everything that has no role of its own in
+    /// <paramref name="plainRole"/>.
+    /// </summary>
+    /// <remarks>
+    /// How the CLI colours a command by its verdict (the owner's rule): a warning or error line keeps
+    /// its own colour, and everything else - plain, success and detail lines, and the code, table,
+    /// list and text blocks - takes the verdict's. A grey detail line was close to invisible on some
+    /// themes, and a green line inside a failure read as if it had worked.
+    /// With <see cref="OutputRole.Plain"/> this is <see cref="Render(IEnumerable{OutputBlock})"/>:
+    /// every line in its own role.
+    /// </remarks>
+    public static void Render(IEnumerable<OutputBlock> blocks, OutputRole plainRole)
     {
         ArgumentNullException.ThrowIfNull(blocks);
 
         foreach (var block in blocks)
-            Render(block);
+            Render(block, plainRole);
     }
 
-    public static void Render(OutputBlock block)
+    public static void Render(OutputBlock block) => Render(block, OutputRole.Plain);
+
+    /// <summary>As <see cref="Render(IEnumerable{OutputBlock}, OutputRole)"/>, for one block.</summary>
+    public static void Render(OutputBlock block, OutputRole plainRole)
     {
+        void Plain(string text) => Output.WriteToConsole(text, plainRole, newLine: true);
+
         switch (block)
         {
             case MessageBlock message:
-                Output.WriteToConsole(message.Text, message.Role, newLine: true);
+                var keepsOwn = plainRole == OutputRole.Plain
+                    || message.Role is OutputRole.Warning or OutputRole.Error;
+                Output.WriteToConsole(message.Text, keepsOwn ? message.Role : plainRole, newLine: true);
                 return;
 
             case TextBlock text:
@@ -71,6 +92,4 @@ public static class ConsoleRenderer
                 return;
         }
     }
-
-    private static void Plain(string text) => Output.WriteToConsole(text, OutputRole.Plain, newLine: true);
 }

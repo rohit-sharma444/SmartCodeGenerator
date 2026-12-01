@@ -392,23 +392,27 @@ internal class CodeGeneratorStarter
                 // deterministic and model-free.
                 _lastInput = input;
 
-                // Everything this command prints is captured and then written back in one colour —
-                // green if it worked, red if it failed, amber if the words were not understood. The
-                // colour depends on the result, so the output cannot be coloured as it is produced.
+                // Everything this command prints is captured and then written back — plain lines
+                // green if it worked, red if it failed, amber if the words were not understood or
+                // there was nothing to show; a warning, error, success or detail line in its own
+                // colour. The colour depends on the result, so it cannot be chosen as the output
+                // is produced.
                 //
                 // Only the pipeline commands go through here. `build app`, `batch` and `demo` are
-                // intercepted above and stream live: they prompt mid-flight, and buffering would
-                // hide the question the user is meant to answer.
+                // intercepted above and stream live: they show progress as they go, and capturing
+                // would hold it back until the end.
                 var handled = false;
                 var neededAi = false;
 
-                CommandColour.Run(() =>
+                CommandColour.Run(prompts =>
                 {
                     var outcome = _pipeline.Handle(input, ref currentProject,
                          _workspace.Rules, _workspace.Root, r => ProjectManager.CurrentProject = r,
                          onAnalyzed: null,
                          aiResolver: Console.IsInputRedirected ? null : _ai.Resolver,
-                         confirmAi: Console.IsInputRedirected ? null : Confirm,
+                         // Through prompts.Ask, so the question comes after what was printed
+                         // before it, and no spinner draws over it.
+                         confirmAi: Console.IsInputRedirected ? null : r => prompts.Ask(() => Confirm(r)),
 
                          // Threaded through so the work that already accepts a token honours Ctrl-C.
                          // Plenty of what runs below here is synchronous and takes none — a press
@@ -417,13 +421,15 @@ internal class CodeGeneratorStarter
 
                     if (!outcome.Recognized && !string.IsNullOrWhiteSpace(input))
                     {
-                        Console.WriteLine(
+                        // Output.Line, not Console.WriteLine: it is captured with the rest, and
+                        // takes the verdict's amber. With colour off the bytes are the same.
+                        Output.Line(
                             UnrecognizedCommand.Describe(input, CommandSuggester.Closest(input)));
                     }
 
                     // Gated on recognition, not success: a recognized command that failed has
                     // already reported its own reason, and calling it unrecognized would be wrong.
-                    // Inside the buffered region so it is part of the coloured block.
+                    // Inside the captured region so it is part of the coloured output.
                     handled = outcome.Handled;
                     neededAi = outcome.NeededAi;
                     // From the outcome, not Handled: nothing found is handled, but it is amber.
@@ -435,9 +441,9 @@ internal class CodeGeneratorStarter
                 if (handled)
                     entry?.Keep([ScriptNotes.SavedForm(input, neededAi)]);
 
-                // After the buffered block, never inside it: CommandColour redirects Console.Out
-                // for the whole command, so a menu drawn in there is drawn into a buffer nobody
-                // sees while ReadKey waits on a blank screen. Creating a class is skipped so that
+                // After the command's output, never inside it: CommandColour holds that output
+                // back until the command ends, so a menu drawn in there would appear above output
+                // the command printed before it. Creating a class is skipped so that
                 // a run of them is not interrupted; every other command is a moment the offer may
                 // appear. Only the interactive loop calls this — RunOnce handles one command and
                 // exits, so there is no session in which a refusal could be remembered, and it is

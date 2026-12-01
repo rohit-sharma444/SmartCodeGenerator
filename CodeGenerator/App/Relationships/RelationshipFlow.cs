@@ -7,9 +7,9 @@ namespace CodeGenerator.App.Relationships;
 /// The relationship conversation: offer, propose, write, report.
 /// </summary>
 /// <remarks>
-/// Never run from inside a command. <c>CommandColour.Run</c> redirects <c>Console.Out</c> into a
-/// buffer for a command's whole life, and the chat page captures output the same way — a question
-/// asked in there is a question nobody can see, which is exactly why <c>build app</c>, <c>batch</c>
+/// Never run from inside a command. <c>CommandColour.Run</c> holds a command's output back until it
+/// ends, and the chat page captures output for a command's whole life — a question asked in there
+/// comes before the output that led to it, or is a question nobody can see, which is exactly why <c>build app</c>, <c>batch</c>
 /// and <c>demo</c> are kept out of both. This runs after the command has finished and its output
 /// has been written.
 /// <para>

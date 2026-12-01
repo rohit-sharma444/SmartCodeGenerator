@@ -99,7 +99,11 @@ public static class Output
     /// Whether anything will actually be coloured — the question a caller needs before deciding to
     /// buffer output in order to colour it as one block.
     /// </summary>
-    public static bool ColourEnabled => ColourDelivery.Current != ColourTransport.None;
+    /// <remarks>
+    /// Follows a test's <see cref="UseTransport"/>, as the writing does: a caller that buffers on
+    /// this answer must agree with the colour the buffer is then written in.
+    /// </remarks>
+    public static bool ColourEnabled => (TransportOverride.Value ?? ColourDelivery.Current) != ColourTransport.None;
 
     /// <summary>
     /// Whether colour is on, how it is delivered, and if it is off, why — for <c>status</c>.
