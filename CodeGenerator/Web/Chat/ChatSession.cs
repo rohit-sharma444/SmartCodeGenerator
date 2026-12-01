@@ -519,7 +519,7 @@ public sealed class ChatSession
             }
         }
 
-        return new ChatTurn(text, kind, verdict, OutputBlocks.From(text, output.Blocks), DateTimeOffset.Now,
+        return new ChatTurn(text, kind, verdict, OutputBlocks.From(output.Blocks), DateTimeOffset.Now,
             Label: $"Line {step.Line}");
     }
 
@@ -568,9 +568,9 @@ public sealed class ChatSession
             }
         }
 
-        var blocks = OutputBlocks.From(input, output.Blocks);
+        var blocks = OutputBlocks.From(output.Blocks);
 
-        // Drawn, not printed: a picture has no text for the parser to find.
+        // Drawn, not printed: a picture has no text of its own.
         if (_drawn is { } drawn)
             blocks = [drawn, .. blocks.Where(b => b is not TextBlock { Text.Length: 0 })];
 
