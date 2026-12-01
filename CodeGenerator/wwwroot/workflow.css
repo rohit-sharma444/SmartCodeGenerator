@@ -2464,8 +2464,9 @@ body {
    ring in the accent as well, and the wash stays as decoration. main.workflow rather than
    .workflow so this outranks `.panel textarea.answer:focus { outline: none }`. Theme tokens only,
    so every theme follows; on the banner the accent IS the background, so the drop-down there
-   takes the banner's ink instead. */
-main.workflow :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+   takes the banner's ink instead. tabindex="-1" holders (the panel, the zoom card) take focus by
+   script, not by Tab, so they get no ring - it drew round the panel on every page load. */
+main.workflow :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
