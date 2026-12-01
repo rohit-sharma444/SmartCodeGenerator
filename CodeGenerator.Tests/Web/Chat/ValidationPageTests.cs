@@ -103,6 +103,13 @@ public class ValidationPageTests
         StringAssert.Contains(page.Markup, "outside the loaded workspace");
     }
 
+    /// <summary>
+    /// How long an add may take. bUnit's default is one second, and the first add in a process
+    /// loads the rule catalog cold - over a second and a half on its own - so whichever add test
+    /// ran first failed when this class was run by itself.
+    /// </summary>
+    private static readonly TimeSpan AddTimeout = TimeSpan.FromSeconds(30);
+
     [TestMethod]
     public void Names_the_sentence_it_could_not_understand()
     {
@@ -118,7 +125,7 @@ public class ValidationPageTests
         {
             StringAssert.Contains(page.Find(".val-refused").TextContent, "Age ought to be sensible");
             StringAssert.Contains(page.Markup, "Nothing was written");
-        });
+        }, AddTimeout);
     }
 
     [TestMethod]
@@ -137,7 +144,7 @@ public class ValidationPageTests
         {
             StringAssert.Contains(page.Find(".val-existing").TextContent, "Age must be at least 18");
             Assert.AreEqual("Age ought to be sensible", page.Find("textarea").GetAttribute("value"));
-        });
+        }, AddTimeout);
     }
 
     [TestMethod]
@@ -154,7 +161,7 @@ public class ValidationPageTests
         // The list of what is on the class, not the "added" confirmation: this is the assertion
         // that the page re-read the file rather than just echoing what it was told.
         page.WaitForAssertion(() =>
-            StringAssert.Contains(page.Find(".val-existing").TextContent, "Age must be at least 18"));
+            StringAssert.Contains(page.Find(".val-existing").TextContent, "Age must be at least 18"), AddTimeout);
         StringAssert.Contains(File.ReadAllText(_file), "// Age must be at least 18");
         Assert.AreEqual(string.Empty, page.Find("textarea").GetAttribute("value") ?? string.Empty);
     }
