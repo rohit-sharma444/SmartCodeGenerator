@@ -44,6 +44,10 @@ public sealed class TypeKindParseTests
     [DataRow("create struct Entity", "Entity", DeclaredKind.Struct, TypeModifier.None)]
     [DataRow("create class Record", "Record", DeclaredKind.Class, TypeModifier.None)]
     [DataRow("create class Struct", "Struct", DeclaredKind.Class, TypeModifier.None)]
+    [DataRow("create record struct P", "P", DeclaredKind.RecordStruct, TypeModifier.None)]
+    [DataRow("create a record struct P with properties X int and Y int", "P", DeclaredKind.RecordStruct, TypeModifier.None)]
+    [DataRow("create record class P", "P", DeclaredKind.Record, TypeModifier.None)]
+    [DataRow("create sealed record class P", "P", DeclaredKind.Record, TypeModifier.Sealed)]
     public void Kind_and_modifier_are_read(string sentence, string name, DeclaredKind kind, TypeModifier modifier)
     {
         var cmd = CommandFront.Parse(sentence, _workspace);
@@ -86,6 +90,9 @@ public sealed class TypeKindParseTests
     [DataRow("create static record R", "A record cannot be static.")]
     [DataRow("create abstract struct P", "A struct cannot be abstract.")]
     [DataRow("create sealed struct P", "A struct cannot be sealed.")]
+    [DataRow("create abstract record struct P", "A record struct cannot be abstract.")]
+    [DataRow("create sealed record struct P", "A record struct cannot be sealed.")]
+    [DataRow("create static record struct P", "A record struct cannot be static.")]
     public void Impossible_pairs_are_refused_with_the_rule(string sentence, string rule)
     {
         var cmd = CommandFront.Parse(sentence, _workspace);
@@ -93,6 +100,67 @@ public sealed class TypeKindParseTests
         Assert.AreEqual(IntentType.CreateClass, cmd.Intent);
         Assert.IsTrue(cmd.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var error));
         StringAssert.Contains(error, rule);
+    }
+
+    [TestMethod]
+    public void Record_struct_keeps_its_properties_and_reads_interfaces_after_a_colon()
+    {
+        var cmd = CommandFront.Parse("create record struct P : IShape with properties X int and Y int", _workspace);
+
+        Assert.AreEqual(DeclaredKind.RecordStruct, cmd.Kind);
+        CollectionAssert.AreEqual(new[] { "X", "Y" }, cmd.Properties.Select(p => p.Name).ToArray());
+        Assert.IsTrue(string.IsNullOrEmpty(cmd.BaseClass), cmd.BaseClass);
+        CollectionAssert.AreEqual(new[] { "IShape" }, cmd.Interfaces);
+    }
+
+    [TestMethod]
+    [DataRow("create static class library Data", "static", "Data")]
+    [DataRow("create a static class library Data", "static", "Data")]
+    [DataRow("create abstract class library Data", "abstract", "Data")]
+    [DataRow("create sealed class library Data", "sealed", "Data")]
+    [DataRow("create static class library Books", "static", "Books")]
+    public void A_modifier_on_a_class_library_is_refused(string sentence, string modifier, string name)
+    {
+        var cmd = CommandFront.Parse(sentence, _workspace);
+
+        Assert.AreEqual(IntentType.CreateClass, cmd.Intent);
+        Assert.IsTrue(cmd.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var error));
+        Assert.AreEqual(
+            $"A class library is a project, and a project cannot be {modifier}. "
+            + $"Did you mean 'create class library {name}' or 'create {modifier} class {name}'?",
+            error);
+    }
+
+    [TestMethod]
+    public void A_class_library_with_no_modifier_is_still_a_project()
+    {
+        Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create class library Data", _workspace).Intent);
+        Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create a class library Data", _workspace).Intent);
+        // Unchanged: with no modifier, `class Library` is the existing project phrasing.
+        Assert.AreEqual(IntentType.CreateProject, CommandFront.Parse("create class Library", _workspace).Intent);
+    }
+
+    [TestMethod]
+    [DataRow("create static class Library", TypeModifier.Static, "", "", "")]
+    [DataRow("create static class library", TypeModifier.Static, "", "", "")]
+    [DataRow("create static class Library with properties Name string", TypeModifier.Static, "Name", "", "")]
+    [DataRow("create abstract class Library inherits Base", TypeModifier.Abstract, "", "Base", "")]
+    [DataRow("create sealed class Library : Base", TypeModifier.Sealed, "", "Base", "")]
+    [DataRow("create sealed class Library implements IShape", TypeModifier.Sealed, "", "", "IShape")]
+    [DataRow("create static class LibraryItem", TypeModifier.Static, "", "", "")]
+    public void A_modified_class_named_library_is_a_class_with_its_tail(
+        string sentence, TypeModifier modifier, string property, string baseClass, string iface)
+    {
+        var cmd = CommandFront.Parse(sentence, _workspace);
+
+        Assert.AreEqual(IntentType.CreateClass, cmd.Intent);
+        Assert.AreEqual(sentence.EndsWith("LibraryItem", StringComparison.Ordinal) ? "LibraryItem" : "Library", cmd.ClassName);
+        Assert.AreEqual(modifier, cmd.Modifier);
+        Assert.IsFalse(cmd.Metadata.ContainsKey(ParsedCommand.KindErrorKey), cmd.Metadata.GetValueOrDefault(ParsedCommand.KindErrorKey));
+        CollectionAssert.AreEqual(property.Length == 0 ? Array.Empty<string>() : new[] { property },
+            cmd.Properties.Select(p => p.Name).ToArray());
+        Assert.AreEqual(baseClass, cmd.BaseClass ?? string.Empty);
+        CollectionAssert.AreEqual(iface.Length == 0 ? Array.Empty<string>() : new[] { iface }, cmd.Interfaces);
     }
 
     [TestMethod]
@@ -137,6 +205,7 @@ public sealed class TypeKindParseTests
     [TestMethod]
     [DataRow("record")]
     [DataRow("struct")]
+    [DataRow("record struct")]
     [DataRow("abstract class")]
     [DataRow("static class")]
     [DataRow("sealed class")]

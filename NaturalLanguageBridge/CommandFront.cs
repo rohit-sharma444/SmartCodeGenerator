@@ -140,11 +140,11 @@ public static partial class CommandFront
             + MemberTail + "$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // `create [abstract|sealed|static] class|record|struct <rest>`: the kind words are read here and
+    // `create [abstract|sealed|static] class|record|struct|record class|record struct <rest>`: the kind words are read here and
     // the rest is parsed as `create class <rest>`, so every create-class phrasing works for them.
     private static readonly Regex TypeKindRe =
         new(@"^(?<verb>create|add|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|sealed|static)\s+)*)"
-            + @"(?<kind>class|record|struct)\s+(?<rest>.+)$",
+            + @"(?<kind>record\s+(?:class|struct)|class|record|struct)\s+(?<rest>.+)$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // `create enum <name> [with values|with members|having values|having members|with|having <a, b and c>]`,
@@ -182,13 +182,17 @@ public static partial class CommandFront
 
     private static void ApplyKind(ParsedCommand cmd, Match match)
     {
-        var kind = match.Groups["kind"].Value.ToLowerInvariant();
+        // `record class` is a record; `record struct` is its own kind, a value type.
+        var kind = Regex.Replace(match.Groups["kind"].Value.ToLowerInvariant(), @"\s+", " ");
         cmd.Kind = kind switch
         {
-            "record" => DeclaredKind.Record,
+            "record" or "record class" => DeclaredKind.Record,
             "struct" => DeclaredKind.Struct,
+            "record struct" => DeclaredKind.RecordStruct,
             _ => DeclaredKind.Class
         };
+        if (kind == "record class")
+            kind = "record";
 
         var words = match.Groups["mods"].Value
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
@@ -213,7 +217,7 @@ public static partial class CommandFront
             };
 
             var refused = cmd.Modifier == TypeModifier.Static && cmd.Kind != DeclaredKind.Class
-                || cmd.Modifier != TypeModifier.None && cmd.Kind == DeclaredKind.Struct;
+                || cmd.Modifier != TypeModifier.None && cmd.Kind.IsStruct();
             if (refused)
                 cmd.Metadata[ParsedCommand.KindErrorKey] = $"A {kind} cannot be {words[0]}.";
         }
@@ -258,12 +262,12 @@ public static partial class CommandFront
         new(@"^rename\s+(?:the\s+)?class\s+(?<old>[A-Za-z_]\w*)\s+(?:to|as|into)\s+(?<new>[A-Za-z_]\w*)\s*[.!]?$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // `add method <name> [returns <type>] to <Class>`, for the same reason: "add method save to
+    // `add [abstract|static] method <name> [returns <type>] to <Class>`, for the same reason: "add method save to
     // Circle" was not recognised.
     // Parameters in the C# form, `Ship(string address)`, or the English form,
     // `Ship with parameters address string`, before ` to <Class>`.
     private static readonly Regex AddMethodRe =
-        new(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?<abstract>abstract\s+)?method\s+(?<method>[A-Za-z_]\w*)"
+        new(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|static)\s+)*)method\s+(?<method>[A-Za-z_]\w*)"
             + @"(?:\s*\((?<cparams>[^)]*)\))?"
             + $@"(?:\s+returns?\s+(?<returns>{MethodParameterParser.TypePattern}))?"
             // "returns" can follow the English list too: "Ship with parameters address string

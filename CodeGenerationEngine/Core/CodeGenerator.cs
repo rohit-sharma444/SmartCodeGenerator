@@ -57,8 +57,8 @@ public static class CodeGenerationEngine
                 ? $" : {string.Join(", ", inheritanceParts)}"
                 : string.Empty;
 
-        var isRecord = command.Kind == DeclaredKind.Record;
-        var isStruct = command.Kind == DeclaredKind.Struct;
+        var isRecord = command.Kind.IsRecord();
+        var isStruct = command.Kind.IsStruct();
         var isStatic = command.Modifier == TypeModifier.Static;
         var isAbstract = command.Modifier == TypeModifier.Abstract;
 
@@ -69,12 +69,7 @@ public static class CodeGenerationEngine
             TypeModifier.Static => "static ",
             _ => string.Empty
         };
-        var keyword = command.Kind switch
-        {
-            DeclaredKind.Record => "record",
-            DeclaredKind.Struct => "struct",
-            _ => "class"
-        };
+        var keyword = command.Kind.Keyword();
         var memberStatic = isStatic ? "static " : string.Empty;
 
         sb.AppendLine($"public {modifier}{keyword} {className}{inheritanceClause}");

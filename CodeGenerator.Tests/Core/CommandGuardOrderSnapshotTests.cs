@@ -40,12 +40,18 @@ public sealed class CommandGuardOrderSnapshotTests
         // CreateProjectRe, ahead of create class ("class library" is a project).
         "create console project shop",
         "create class library Data.Core",
+        "create static class library Data",
+        "create static class Library",
+        "create static class Library with properties Name string",
+        "create abstract class Library inherits Base",
         "create worker service Jobs",
         // TypeKindRe, then CreateClassRe.
         "create abstract class Shape",
         "create record Point with properties X int and Y int",
         "create struct Point : IShape",
         "create static struct P",
+        "create record struct P with properties X int and Y int",
+        "create record class P",
         "create class Kart : Shape and add property Size int",
         "create class Sled and add method Slide",
         "create class employee",
@@ -76,6 +82,8 @@ public sealed class CommandGuardOrderSnapshotTests
         "add method Ship(string address) returns bool to Order",
         "add method Ship with parameters address string returns bool to Order",
         "add method save to Circle",
+        "add static method Area(double radius) returns double to Shape",
+        "add abstract static method Area to Shape",
         // Add property (AddPropertyRe, then the refusal), property versus field.
         "add property note string to Circle",
         "add field Count int to Circle",

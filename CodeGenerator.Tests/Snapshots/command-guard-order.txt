@@ -1,4 +1,4 @@
-# CommandFront.Parse: phrase, then the fields it fills (73 phrases)
+# CommandFront.Parse: phrase, then the fields it fills (81 phrases)
 help
     Intent=Help
 show validation
@@ -27,6 +27,14 @@ create console project shop
     Intent=CreateProject | Project=Shop | ProjectType=Console
 create class library Data.Core
     Intent=CreateProject | Project=Data.Core | ProjectType=ClassLibrary
+create static class library Data
+    Intent=CreateClass | Class=Data | KindError=A class library is a project, and a project cannot be static. Did you mean 'create class library Data' or 'create static class Data'?
+create static class Library
+    Intent=CreateClass | Class=Library | Modifier=Static
+create static class Library with properties Name string
+    Intent=CreateClass | Class=Library | Modifier=Static | Properties=Name:string
+create abstract class Library inherits Base
+    Intent=CreateClass | Class=Library | Modifier=Abstract | Base=Base
 create worker service Jobs
     Intent=CreateProject | Project=Jobs | ProjectType=WorkerService
 create abstract class Shape
@@ -37,6 +45,10 @@ create struct Point : IShape
     Intent=CreateClass | Class=Point | Kind=Struct | Interfaces=IShape
 create static struct P
     Intent=CreateClass | Class=P | Kind=Struct | Modifier=Static | KindError=A struct cannot be static.
+create record struct P with properties X int and Y int
+    Intent=CreateClass | Class=P | Kind=RecordStruct | Properties=X:int,Y:int
+create record class P
+    Intent=CreateClass | Class=P | Kind=Record
 create class Kart : Shape and add property Size int
     Intent=CreateClass | Class=Kart | Base=Shape | Properties=Size:int
 create class Sled and add method Slide
@@ -85,6 +97,10 @@ add method Ship with parameters address string returns bool to Order
     Intent=CreateMethod | Class=Order | Method=Ship | Returns=bool | Parameters=address:string
 add method save to Circle
     Intent=CreateMethod | Class=Circle | Method=Save
+add static method Area(double radius) returns double to Shape
+    Intent=CreateMethod | Class=Shape | Modifier=Static | Method=Area | Returns=double | Parameters=radius:double
+add abstract static method Area to Shape
+    Intent=CreateMethod | Class=Shape | Method=Area | KindError=A method cannot be both abstract and static.
 add property note string to Circle
     Intent=CreateProperty | Class=Circle | Property=Note
 add field Count int to Circle

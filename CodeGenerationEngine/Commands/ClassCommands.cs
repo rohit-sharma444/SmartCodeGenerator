@@ -44,12 +44,14 @@ public static class ClassCommands
                     HelpOrder = 140,
                     Category = "Class",
                     Command = "create record|struct|abstract class|static class|sealed class <name>",
-                    Description = "Creates a record, a struct, or an abstract, static or sealed class. Every "
+                    Description = "Creates a record, a struct, a record struct, or an abstract, static or sealed class. Every "
                                 + "create class form works after the kind word ('with properties', 'and methods', "
                                 + "'inherits', 'implements'). A record's properties are init-only; a static class's "
                                 + "members are static; an abstract class's listed methods are abstract, and a class "
                                 + "that inherits it gets an override of each abstract member. Also 'sealed record' "
-                                + "and 'abstract record'. Refuses what C# forbids, such as a static struct.",
+                                + "and 'abstract record'; 'record class' is a record. A record struct's properties are "
+                                + "init-only too, as in 'create record struct Point with properties X int and Y int'. "
+                                + "Refuses what C# forbids, such as a static struct or a sealed record struct.",
                     Example = "create record Money with properties Amount decimal and Code string"
                 },
             ],
@@ -281,6 +283,15 @@ public static class ClassCommands
     {
         var command = ctx.Command;
 
+        // A line the parser refused by its kind (`create static class library X` names a project)
+        // may have no class name; its reason is the clearer message.
+        if (command.Metadata.TryGetValue(ParsedCommand.KindErrorKey, out var parseError)
+            && !string.IsNullOrWhiteSpace(parseError))
+        {
+            Output.Error(parseError);
+            return CommandOutcome.Failed;
+        }
+
         if (!ClassValidator.IsValidClassName(command.ClassName))
         {
             Output.Error("Error: Could not determine a valid class name from input.");
@@ -360,7 +371,7 @@ public static class ClassCommands
         // The initial value add property gives such a property in a project with nullable on
         // (null! for a class, none for an enum or a struct), so it is not CS8618. A struct's
         // properties take none (CS8983).
-        if (command.Kind != DeclaredKind.Struct)
+        if (!command.Kind.IsStruct())
         {
             foreach (var (property, initial) in initials)
                 property.Initializer ??= initial;
@@ -401,7 +412,7 @@ public static class ClassCommands
                 continue;
 
             // C# 11 refuses an initializer in a struct that declares no constructor (CS8983).
-            if (command.Kind == DeclaredKind.Struct)
+            if (command.Kind.IsStruct())
                 return DefaultValues.StructRefusal(command.ClassName);
 
             if (!located)
@@ -431,8 +442,8 @@ public static class ClassCommands
         var hasBase = !string.IsNullOrWhiteSpace(command.BaseClass);
         var hasInterface = command.Interfaces.Any(i => !string.IsNullOrWhiteSpace(i));
 
-        if (command.Kind == DeclaredKind.Struct && hasBase)
-            return "A struct cannot inherit from a class; use implements for an interface.";
+        if (command.Kind.IsStruct() && hasBase)
+            return $"A {command.Kind.Keyword()} cannot inherit from a class; use implements for an interface.";
 
         if (command.Modifier == TypeModifier.Static && hasBase)
             return "A static class cannot inherit from another class.";
@@ -444,14 +455,9 @@ public static class ClassCommands
         // word abstract was dropped. Only an abstract type can declare one.
         if (command.Modifier != TypeModifier.Abstract && AbstractMethodAsked.IsMatch(command.OriginalSentence ?? string.Empty))
         {
-            var kind = command.Kind switch
-            {
-                DeclaredKind.Record => "record",
-                DeclaredKind.Struct => "struct",
-                _ => "class"
-            };
-            return command.Kind == DeclaredKind.Struct
-                ? $"'{command.ClassName}' is a struct, which cannot have an abstract method."
+            var kind = command.Kind.Keyword();
+            return command.Kind.IsStruct()
+                ? $"'{command.ClassName}' is a {kind}, which cannot have an abstract method."
                 : $"'{command.ClassName}' is not abstract; use create abstract {kind} {command.ClassName} to give it an abstract method.";
         }
 

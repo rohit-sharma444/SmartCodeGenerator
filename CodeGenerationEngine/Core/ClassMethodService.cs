@@ -17,6 +17,13 @@ public static class ClassMethodService
 {
     public static bool AddMethod(string workspaceRoot, string className,
         string methodName, string returnType, IReadOnlyList<ParameterDefinition> parameters, bool isAbstract, out string message)
+        => AddMethod(workspaceRoot, className, methodName, returnType, parameters, isAbstract, isStatic: false, out message);
+
+    /// <summary>Adds a method; <paramref name="isStatic"/> writes it static (a static class's
+    /// methods are static either way). An interface takes neither modifier.</summary>
+    public static bool AddMethod(string workspaceRoot, string className,
+        string methodName, string returnType, IReadOnlyList<ParameterDefinition> parameters, bool isAbstract,
+        bool isStatic, out string message)
     {
         message = string.Empty;
 
@@ -41,6 +48,14 @@ public static class ClassMethodService
             if (isAbstract && !parts.Any(p => p.Node.Modifiers.Any(SyntaxKind.AbstractKeyword)))
             {
                 message = $"'{className}' is not abstract. Method '{methodName}' was not added.";
+                return false;
+            }
+
+            // An interface member is written as a signature with its modifiers removed, so a static
+            // method would lose the word static; refused, as add property refuses one.
+            if (isStatic && part.Node is Microsoft.CodeAnalysis.CSharp.Syntax.InterfaceDeclarationSyntax)
+            {
+                message = $"An interface method takes no modifiers. Method '{methodName}' was not added.";
                 return false;
             }
 
@@ -83,7 +98,7 @@ public static class ClassMethodService
             }
 
             var parameterList = string.Join(", ", parameters.Select(p => $"{p.Type} {p.Name}"));
-            var isStatic = part.Node.Modifiers.Any(SyntaxKind.StaticKeyword);
+            isStatic |= part.Node.Modifiers.Any(SyntaxKind.StaticKeyword);
             var methodCode = isAbstract
                 ? $"public abstract {returnType} {methodName}({parameterList});"
                 : $@"public {(isStatic ? "static " : string.Empty)}{returnType} {methodName}({parameterList})

@@ -140,4 +140,47 @@ public sealed class TypeKindEditTests
         StringAssert.Contains(LastOutput, "'Order' is not abstract");
         Assert.AreEqual(before, Read("Order.cs"));
     }
+
+    [TestMethod]
+    [DataRow("add static method Area returns double to Order", "Order.Area()", "public static double Area()")]
+    [DataRow("add static method Area(double radius) returns double to Order", "Order.Area(1.0)",
+        "public static double Area(double radius)")]
+    [DataRow("create static method Area with parameters radius double returns double to Order", "Order.Area(1.0)",
+        "public static double Area(double radius)")]
+    [DataRow("add a static method Area returns double to class Order", "Order.Area()", "public static double Area()")]
+    [DataRow("add static method Format returns string to Helpers", "Helpers.Format()", "public static string Format()")]
+    public void A_static_method_is_written_static_and_is_called_on_the_type(string command, string call, string expected)
+    {
+        Assert.IsTrue(Run(command), LastOutput);
+
+        // The call through the type name compiles only when the method is static (CS0120 otherwise).
+        Write("Caller.cs", $"namespace Shop;\n\npublic static class Caller\n{{\n    public static object Use() => {call};\n}}\n");
+        CollectionAssert.AreEqual(Array.Empty<string>(), ProjectErrors());
+        StringAssert.Contains(Read(call.StartsWith("Helpers", StringComparison.Ordinal) ? "Helpers.cs" : "Order.cs"), expected);
+    }
+
+    [TestMethod]
+    [DataRow("add abstract static method Area to Shape")]
+    [DataRow("add static abstract method Area to Shape")]
+    public void An_abstract_static_method_is_refused_and_nothing_is_written(string command)
+    {
+        var before = Read("Shape.cs");
+
+        Assert.IsFalse(Run(command), LastOutput);
+
+        StringAssert.Contains(LastOutput, "A method cannot be both abstract and static. Method 'Area' was not added.");
+        Assert.AreEqual(before, Read("Shape.cs"));
+    }
+
+    [TestMethod]
+    public void A_static_method_on_an_interface_is_refused_and_nothing_is_written()
+    {
+        const string shape = "namespace Shop;\n\npublic interface IShape\n{\n}\n";
+        Write("IShape.cs", shape);
+
+        Assert.IsFalse(Run("add static method Area returns double to IShape"), LastOutput);
+
+        StringAssert.Contains(LastOutput, "An interface method takes no modifiers. Method 'Area' was not added.");
+        Assert.AreEqual(shape, Read("IShape.cs"));
+    }
 }
