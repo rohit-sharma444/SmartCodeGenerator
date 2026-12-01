@@ -86,9 +86,7 @@ public sealed class LearnedIntentMemory
         if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        var json = JsonSerializer.Serialize(
-            _entries.Values.ToList(),
-            new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(_entries.Values.ToList(), IntentJson.Options);
 
         File.WriteAllText(filePath, json);
     }
@@ -100,14 +98,27 @@ public sealed class LearnedIntentMemory
         if (!File.Exists(filePath))
             return;
 
-        List<LearnedIntentEntry>? entries;
+        var entries = new List<LearnedIntentEntry>();
         try
         {
             var json = File.ReadAllText(filePath);
             if (string.IsNullOrWhiteSpace(json))
                 return;
 
-            entries = JsonSerializer.Deserialize<List<LearnedIntentEntry>>(json);
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                return;
+
+            foreach (var row in document.RootElement.EnumerateArray())
+            {
+                // A number was written by an older build, whose enum order is unknown, and a name
+                // the enum no longer declares has nothing to map to: both are dropped.
+                if (IntentJson.Classify(row) != IntentJson.Stored.Name)
+                    continue;
+
+                if (row.Deserialize<LearnedIntentEntry>(IntentJson.Options) is { } entry)
+                    entries.Add(entry);
+            }
         }
         catch (Exception)
         {
@@ -115,9 +126,6 @@ public sealed class LearnedIntentMemory
             // startup - treat it as no learned state.
             return;
         }
-
-        if (entries == null)
-            return;
 
         foreach (var entry in entries)
         {

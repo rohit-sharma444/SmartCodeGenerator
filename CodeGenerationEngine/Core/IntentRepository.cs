@@ -25,36 +25,122 @@ public static class IntentRepository
         {
             try
             {
-                if (!File.Exists(FilePath))
+                _cache = ReadFile(FilePath, out var rebuilt);
+                if (rebuilt)
                 {
-                    _cache = GetDefaultRules();
-                    Save(_cache);
-                    return;
+                    _rebuildNotice =
+                        $"intents.json was written by an older version and was rebuilt; the old file is {FilePath}.bak.";
                 }
-
-                LoadCache();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Another copy has the file. The defaults below are what it would hold anyway.
-                _cache = null;
-            }
-
-            _cache ??= [];
-
-            foreach (var rule in GetDefaultRules())
-            {
-                AddOrUpdate(rule);
+                // Another copy has the file. The defaults are what it would hold anyway.
+                _cache = GetDefaultRules();
             }
 
             try
             {
-                Save(_cache);
+                SaveInternal();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Rewritten by whichever copy holds it; nothing here depends on this write.
             }
+        }
+    }
+
+    private static string? _rebuildNotice;
+
+    /// <summary>
+    /// The one-time message that <see cref="Initialize"/> replaced an untrusted intents.json, or
+    /// null. Cleared by the read, so the user is told once.
+    /// </summary>
+    public static string? TakeRebuildNotice()
+    {
+        lock (LockObject)
+        {
+            var notice = _rebuildNotice;
+            _rebuildNotice = null;
+            return notice;
+        }
+    }
+
+    /// <summary>
+    /// Reads the rules in <paramref name="filePath"/> and merges the built-in rules into them. A
+    /// row whose intent is a name the enum no longer declares is skipped. A file that holds an
+    /// intent as a number - or that is not readable JSON - cannot be trusted, because the enum
+    /// order that number belonged to is unknown: it is copied to <c>.bak</c> and the built-in rules
+    /// are returned alone, with <paramref name="rebuilt"/> set. A missing file gives the built-in
+    /// rules. Nothing is written except that backup.
+    /// </summary>
+    public static List<IntentRule> ReadFile(string filePath, out bool rebuilt)
+    {
+        rebuilt = false;
+
+        if (!File.Exists(filePath))
+            return GetDefaultRules();
+
+        var json = File.ReadAllText(filePath);
+        var stored = ParseNamedRules(json);
+
+        if (stored == null)
+        {
+            File.Copy(filePath, filePath + ".bak", overwrite: true);
+            rebuilt = true;
+            return GetDefaultRules();
+        }
+
+        foreach (var rule in GetDefaultRules())
+            Merge(stored, rule);
+
+        return stored;
+    }
+
+    /// <summary>Writes <paramref name="rules"/> to <paramref name="filePath"/>, intents by name.</summary>
+    public static void WriteFile(string filePath, IEnumerable<IntentRule> rules)
+        => File.WriteAllText(filePath, JsonSerializer.Serialize(rules.ToList(), IntentJson.Options));
+
+    /// <summary>The rows with a declared intent name, or null when the file cannot be trusted.</summary>
+    private static List<IntentRule>? ParseNamedRules(string json)
+    {
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                return null;
+
+            var rules = new List<IntentRule>();
+            foreach (var row in document.RootElement.EnumerateArray())
+            {
+                switch (IntentJson.Classify(row))
+                {
+                    case IntentJson.Stored.Number:
+                        return null;
+                    case IntentJson.Stored.Name:
+                        try
+                        {
+                            if (row.Deserialize<IntentRule>(IntentJson.Options) is { } rule)
+                                rules.Add(rule);
+                        }
+                        catch (JsonException)
+                        {
+                            // A malformed row costs that row only.
+                        }
+
+                        break;
+                }
+            }
+
+            return rules;
         }
     }
 
@@ -86,29 +172,33 @@ public static class IntentRepository
         lock (LockObject)
         {
             _cache ??= [];
-
-            var existing = _cache.FirstOrDefault(x => x.Intent == rule.Intent);
-
-            if (existing == null)
-            {
-                _cache.Add(rule);
-                return;
-            }
-
-            existing.Priority = rule.Priority;
-
-            existing.Actions = existing.Actions
-                .Union(rule.Actions, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            existing.Targets = existing.Targets
-                .Union(rule.Targets, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            existing.Keywords = existing.Keywords
-                .Union(rule.Keywords, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            Merge(_cache, rule);
         }
+    }
+
+    private static void Merge(List<IntentRule> rules, IntentRule rule)
+    {
+        var existing = rules.FirstOrDefault(x => x.Intent == rule.Intent);
+
+        if (existing == null)
+        {
+            rules.Add(rule);
+            return;
+        }
+
+        existing.Priority = rule.Priority;
+
+        existing.Actions = existing.Actions
+            .Union(rule.Actions, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        existing.Targets = existing.Targets
+            .Union(rule.Targets, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        existing.Keywords = existing.Keywords
+            .Union(rule.Keywords, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public static bool Remove(IntentType intent)
@@ -150,39 +240,13 @@ public static class IntentRepository
         }
     }
 
+    /// <summary>Reads the file the way <see cref="Initialize"/> does, without rewriting it.</summary>
     private static void LoadCache()
     {
-        EnsureFileExists();
-        var json = File.ReadAllText(FilePath);
-        _cache = JsonSerializer.Deserialize<List<IntentRule>>(json) ?? [];
+        _cache = ReadFile(FilePath, out _);
     }
 
-    private static void SaveInternal()
-    {
-        var json = JsonSerializer.Serialize(_cache,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-
-        File.WriteAllText(FilePath, json);
-    }
-
-    private static void EnsureFileExists()
-    {
-        if (File.Exists(FilePath))
-            return;
-
-        var defaults = GetDefaultRules();
-
-        var json = JsonSerializer.Serialize(defaults,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-
-        File.WriteAllText(FilePath, json);
-    }
+    private static void SaveInternal() => WriteFile(FilePath, _cache ?? []);
 
     private static List<IntentRule> GetDefaultRules()
     {

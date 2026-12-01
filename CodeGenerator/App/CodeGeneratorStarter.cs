@@ -211,6 +211,8 @@ internal class CodeGeneratorStarter
         PrintHeader();
 
         IntentRepository.Initialize();
+        if (IntentRepository.TakeRebuildNotice() is { } rebuilt)
+            Output.Warning(rebuilt);
 
         ProjectMetaData? currentProject = null;
 
