@@ -39,26 +39,14 @@ public sealed record VerbTargets(IReadOnlyList<string> Verbs, IReadOnlyList<stri
 public sealed record CommandDefinition(IntentType Intent)
 {
     /// <summary>
-    /// Runs the command. CommandHandlingService builds its handler table from this; a definition
-    /// without it fails <see cref="CommandRegistry.Validate(IReadOnlyCollection{IntentType}?)"/>.
+    /// Runs the command and gives its outcome: <see cref="CommandOutcome.Failed"/>,
+    /// <see cref="CommandOutcome.NothingFound"/> (an empty but valid answer, such as
+    /// <c>No properties found</c>) or <see cref="CommandOutcome.Succeeded"/>. The output goes to the
+    /// active collector through Output as it is written. CommandHandlingService builds its handler
+    /// table from this; a definition without it fails
+    /// <see cref="CommandRegistry.Validate(IReadOnlyCollection{IntentType}?)"/>.
     /// </summary>
-    public Func<CommandExecutionContext, CommandResult>? Run { get; init; }
-
-    /// <summary>
-    /// Migration adapter: a handler that says only whether it did not fail, read as
-    /// CommandHandlingService.Run has always read it - false is <see cref="CommandOutcome.Failed"/>,
-    /// true after <see cref="CommandExecutionContext.NothingFound"/> (or a nothing-found
-    /// <see cref="CommandExecutionContext.Report"/>) is <see cref="CommandOutcome.NothingFound"/>,
-    /// and any other true is <see cref="CommandOutcome.Succeeded"/>. The blocks are empty.
-    /// </summary>
-    public static Func<CommandExecutionContext, CommandResult> FromBool(Func<CommandExecutionContext, bool> handler) =>
-        context =>
-        {
-            var outcome = !handler(context) ? CommandOutcome.Failed
-                : context.FoundNothing ? CommandOutcome.NothingFound
-                : CommandOutcome.Succeeded;
-            return new CommandResult(outcome, []);
-        };
+    public Func<CommandExecutionContext, CommandOutcome>? Run { get; init; }
 
     /// <summary>Exact phrases (trimmed, any case) that resolve to this intent before the NLP path.</summary>
     public IReadOnlyList<string> LiteralPhrases { get; init; } = [];

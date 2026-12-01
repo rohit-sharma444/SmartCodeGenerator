@@ -1,5 +1,6 @@
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
+using CodeGenerationEngine.Results;
 using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
@@ -13,7 +14,7 @@ public static class DocumentationCommands
         // "generate design document" belongs to GenerateDesignDocument.
         new(IntentType.GenerateDocumentation)
         {
-            Run = CommandDefinition.FromBool(HandleGenerateDocument),
+            Run = HandleGenerateDocument,
             VerbTargets = new(["generate"], ["documentation", "design document", "project report"], Priority: 90)
             {
                 AiOnlyTargets = ["design document"],
@@ -41,7 +42,7 @@ public static class DocumentationCommands
         },
         new(IntentType.GenerateDesignDocument)
         {
-            Run = CommandDefinition.FromBool(HandleGenerateDocument),
+            Run = HandleGenerateDocument,
             VerbTargets = new(["generate"], ["design document", "architecture document", "technical document"], Priority: 90),
             Help =
             [
@@ -60,6 +61,6 @@ public static class DocumentationCommands
     // ----- Handlers -------------------------------------------------------
 
     // Shared by GenerateDocumentation and GenerateDesignDocument (identical behavior).
-    private static bool HandleGenerateDocument(CommandExecutionContext ctx) =>
-        Print(ctx, DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
+    private static CommandOutcome HandleGenerateDocument(CommandExecutionContext ctx) =>
+        Print(DesignDocumentGenerator.Generate(ctx.Command, ctx.WorkspaceRoot));
 }

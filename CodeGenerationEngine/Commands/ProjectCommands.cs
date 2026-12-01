@@ -2,6 +2,8 @@ using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Factory;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
+using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -12,7 +14,7 @@ public static class ProjectCommands
     [
         new(IntentType.ListProjects)
         {
-            Run = CommandDefinition.FromBool(ctx => ctx.Report(ProjectManager.ListProjects())),
+            Run = _ => ProjectManager.ListProjects(),
             VerbTargets = new(["list", "show", "display", "view"], ["project", "projects"], Priority: 90),
             Help =
             [
@@ -28,7 +30,7 @@ public static class ProjectCommands
         },
         new(IntentType.UseProject)
         {
-            Run = CommandDefinition.FromBool(ctx => ProjectManager.UseProject(ctx.Command.ProjectName)),
+            Run = ctx => OutcomeOf(ProjectManager.UseProject(ctx.Command.ProjectName)),
             Preview = CommandPreviews.Project,
             VerbTargets = new(["use", "select", "switch", "open", "activate"], ["project"], Priority: 100),
             RecognisedByGuard = true,
@@ -46,7 +48,7 @@ public static class ProjectCommands
         },
         new(IntentType.CurrentProject)
         {
-            Run = CommandDefinition.FromBool(_ => ProjectManager.ShowCurrentProject()),
+            Run = _ => OutcomeOf(ProjectManager.ShowCurrentProject()),
             VerbTargets = new(["current", "active", "selected"], ["project"], Priority: 100),
             Help =
             [
@@ -62,7 +64,7 @@ public static class ProjectCommands
         },
         new(IntentType.CreateProject)
         {
-            Run = CommandDefinition.FromBool(HandleCreateProject),
+            Run = HandleCreateProject,
             Preview = CommandPreviews.Project,
             VerbTargets = new(
                 ["create", "new", "generate"],
@@ -136,7 +138,7 @@ public static class ProjectCommands
         },
         new(IntentType.ShowProject)
         {
-            Run = CommandDefinition.FromBool(_ => ProjectManager.ShowCurrentProject()),
+            Run = _ => OutcomeOf(ProjectManager.ShowCurrentProject()),
             LiteralPhrases = ["show project"],
             Help =
             [
@@ -154,7 +156,7 @@ public static class ProjectCommands
 
     // ----- Handlers -------------------------------------------------------
 
-    private static bool HandleCreateProject(CommandExecutionContext ctx)
+    private static CommandOutcome HandleCreateProject(CommandExecutionContext ctx)
     {
         var command = ctx.Command;
 
@@ -164,7 +166,7 @@ public static class ProjectCommands
         {
             Output.Line(
                 "A project name is required, e.g. create console project EmployeeManagement");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         string projectName = command.ProjectName;
@@ -194,7 +196,7 @@ public static class ProjectCommands
         ctx.CurrentProject = projResult;
         ctx.SetLastCreatedProject?.Invoke(projResult); // persist for later saves
         Output.Line(projResult.Message);
-        return true;
+        return CommandOutcome.Succeeded;
     }
 
     private static string? ExistingProjectFile(ProjectRequest request, string workspaceRoot) =>

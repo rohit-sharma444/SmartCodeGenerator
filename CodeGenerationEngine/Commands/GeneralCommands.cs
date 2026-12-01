@@ -1,6 +1,7 @@
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -12,7 +13,7 @@ public static class GeneralCommands
         // The rule is AI only: "help" is a literal phrase, and a mapper row needs two words.
         new(IntentType.Help)
         {
-            Run = CommandDefinition.FromBool(HandleHelp),
+            Run = HandleHelp,
             LiteralPhrases = ["help"],
             VerbTargets = new(["help"], ["help"], Priority: 100) { AiOnly = true },
             Help =
@@ -56,9 +57,9 @@ public static class GeneralCommands
     /// thing typing <c>help</c> does — a user who asked the same question two ways should not get
     /// two different answers. <c>help all</c> is the way to the complete list.
     /// </remarks>
-    private static bool HandleHelp(CommandExecutionContext ctx)
+    private static CommandOutcome HandleHelp(CommandExecutionContext ctx)
     {
         Output.Line(CommandDictionary.GetOverview());
-        return true;
+        return CommandOutcome.Succeeded;
     }
 }

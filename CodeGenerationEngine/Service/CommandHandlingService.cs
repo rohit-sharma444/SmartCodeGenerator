@@ -14,18 +14,6 @@ namespace CodeGenerationEngine.Service;
 public static class CommandHandlingService
 {
     /// <summary>
-    /// Executes an already-parsed command and says whether it did not fail - nothing found counts
-    /// as not failing (<see cref="CommandResult.Ok"/>). See <see cref="Run"/>.
-    /// </summary>
-    public static bool Execute(
-        ParsedCommand command,
-        ref ProjectMetaData? currentProject,
-        List<PropertyRule> configuredRules,
-        string workspaceRoot,
-        Action<ProjectMetaData?> setLastCreatedProject)
-        => Run(command, ref currentProject, configuredRules, workspaceRoot, setLastCreatedProject).Ok;
-
-    /// <summary>
     /// Executes an already-parsed command. This is the seam: the bridge is the
     /// producer of <see cref="ParsedCommand"/>; CodeGenerationEngine only executes.
     /// </summary>
@@ -56,7 +44,7 @@ public static class CommandHandlingService
             && ClassTargetIntents.Contains(command.Intent))
             Output.Detail($"Using the current class '{command.ClassName}'.");
 
-        var outcome = Dispatch(context).Outcome;
+        var outcome = Dispatch(context);
 
         // Feed the outcome back to the learning layer.
         LearningCoordinator.RecordOutcome(command.OriginalSentence, command.Intent, outcome, command);
@@ -77,10 +65,10 @@ public static class CommandHandlingService
     /// definition (the handlers live beside their definitions in the Commands group files), and
     /// the one fallback below.
     /// </summary>
-    private static readonly IReadOnlyDictionary<IntentType, Func<CommandExecutionContext, CommandResult>> Handlers =
+    private static readonly IReadOnlyDictionary<IntentType, Func<CommandExecutionContext, CommandOutcome>> Handlers =
         BuildHandlers();
 
-    private static Dictionary<IntentType, Func<CommandExecutionContext, CommandResult>> BuildHandlers()
+    private static Dictionary<IntentType, Func<CommandExecutionContext, CommandOutcome>> BuildHandlers()
     {
         var handlers = CommandRegistry.All
             .Where(definition => definition.Run is not null)
@@ -89,7 +77,7 @@ public static class CommandHandlingService
         // The fallback: Unknown is not a command, so it has no definition (CommandRegistry.Validate
         // refuses one), but it has always had a handler - the batch command and the corpus read
         // IsSupported(Unknown) as true.
-        handlers[IntentType.Unknown] = CommandDefinition.FromBool(HandleUnknown);
+        handlers[IntentType.Unknown] = HandleUnknown;
         return handlers;
     }
 
@@ -101,7 +89,7 @@ public static class CommandHandlingService
     /// </summary>
     public static bool IsSupported(IntentType intent) => Handlers.ContainsKey(intent);
 
-    private static CommandResult Dispatch(CommandExecutionContext context)
+    private static CommandOutcome Dispatch(CommandExecutionContext context)
     {
         if (Handlers.TryGetValue(context.Command.Intent, out var handler))
             return handler(context);
@@ -110,16 +98,16 @@ public static class CommandHandlingService
 
         // Nothing ran, so this is a failure. Reporting success here would let the
         // batch command count an unexecuted action as applied and skip its rollback.
-        return new CommandResult(CommandOutcome.Failed, []);
+        return CommandOutcome.Failed;
     }
 
-    private static bool HandleUnknown(CommandExecutionContext ctx)
+    private static CommandOutcome HandleUnknown(CommandExecutionContext ctx)
     {
         // Report failure but stay silent: the CLI front-end owns the single
         // user-facing "Command not recognized / did you mean" message for
         // unrecognized input, keyed on PipelineOutcome.Recognized. Printing here
         // too produced two messages for the same unknown command.
-        return false;
+        return CommandOutcome.Failed;
     }
 
     public static (string code, ParsedCommand parsed) BuildDemo()

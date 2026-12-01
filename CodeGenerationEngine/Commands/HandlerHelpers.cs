@@ -2,6 +2,7 @@ using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Service;
+using CodeGenerationEngine.Results;
 
 namespace CodeGenerationEngine.Commands;
 
@@ -12,15 +13,21 @@ namespace CodeGenerationEngine.Commands;
 /// </summary>
 internal static class HandlerHelpers
 {
+    /// <summary>
+    /// The outcome of a handler step that says only whether it worked: true is
+    /// <see cref="CommandOutcome.Succeeded"/>, false is <see cref="CommandOutcome.Failed"/>.
+    /// </summary>
+    internal static CommandOutcome OutcomeOf(bool ok) => ok ? CommandOutcome.Succeeded : CommandOutcome.Failed;
+
     // A failure is a failure to the caller too: a batch rolls back on it and learning does not
     // reinforce the reading that produced it.
-    internal static bool Print(CommandExecutionContext ctx, CommandReport report)
+    internal static CommandOutcome Print(CommandReport report)
     {
         if (report.Ok)
             Output.Line(report.Text);
         else
             Output.Warning(report.Text);
-        return ctx.Report(report.Outcome);
+        return report.Outcome;
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ public class DataValidationCommandTests
         };
         ProjectMetaData? project = null;
 
-        var ok = CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+        var ok = CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
 
         Assert.IsTrue(ok);
         Assert.HasCount(1, ValidationRegistry.Get("Employee", ValidationCategory.Data));
@@ -50,7 +50,7 @@ public class DataValidationCommandTests
         Console.SetOut(writer);
         try
         {
-            var ok = CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+            var ok = CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
             return (ok, writer.ToString());
         }
         finally
@@ -193,7 +193,7 @@ public class DataValidationCommandTests
         };
         ProjectMetaData? project = null;
 
-        var ok = CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+        var ok = CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
 
         Assert.IsFalse(ok);
     }

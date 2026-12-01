@@ -34,7 +34,7 @@ public class AddValidationPhrasingTests
     {
         var command = CommandFront.Parse(sentence, "");
         ProjectMetaData? project = null;
-        return CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+        return CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
     }
 
     private static void AssertRegistered(string sentence, string className, string expectedDescription)

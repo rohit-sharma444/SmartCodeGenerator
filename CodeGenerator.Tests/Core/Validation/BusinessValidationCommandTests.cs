@@ -35,7 +35,7 @@ public class BusinessValidationCommandTests
         };
         ProjectMetaData? project = null;
 
-        var ok = CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+        var ok = CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
 
         Assert.IsTrue(ok);
         Assert.HasCount(1, ValidationRegistry.Get("Booking", ValidationCategory.Business));
@@ -54,7 +54,7 @@ public class BusinessValidationCommandTests
         };
         ProjectMetaData? project = null;
 
-        var ok = CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+        var ok = CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
 
         Assert.IsFalse(ok);
         Assert.IsEmpty(ValidationRegistry.Get(""));
@@ -74,7 +74,7 @@ public class BusinessValidationCommandTests
     {
         var command = CommandFront.Parse(sentence, "");
         ProjectMetaData? project = null;
-        return CommandHandlingService.Execute(command, ref project, [], _root, _ => { });
+        return CommandHandlingService.Run(command, ref project, [], _root, _ => { }).Ok;
     }
 
     private static void AssertRegistered(string sentence, string className, string expectedDescription)

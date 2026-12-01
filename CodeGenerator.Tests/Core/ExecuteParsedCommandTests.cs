@@ -24,7 +24,7 @@ public sealed class ExecuteParsedCommandTests
             };
             ProjectMetaData? project = null;
 
-            var handled = CommandHandlingService.Execute(command, ref project, [], workspace, _ => { });
+            var handled = CommandHandlingService.Run(command, ref project, [], workspace, _ => { }).Ok;
 
             Assert.IsTrue(handled);
             Assert.IsNotEmpty(Directory.GetFiles(workspace, "Customer.cs", SearchOption.AllDirectories));
@@ -43,7 +43,7 @@ public sealed class ExecuteParsedCommandTests
         var command = new ParsedCommand { Intent = IntentType.CreateRepository, OriginalSentence = "create a repository for Customer" };
         ProjectMetaData? project = null;
 
-        var handled = CommandHandlingService.Execute(command, ref project, [], Path.GetTempPath(), _ => { });
+        var handled = CommandHandlingService.Run(command, ref project, [], Path.GetTempPath(), _ => { }).Ok;
 
         Assert.IsFalse(handled);
     }

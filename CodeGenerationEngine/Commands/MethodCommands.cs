@@ -1,6 +1,7 @@
 using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Helper;
+using CodeGenerationEngine.Results;
 using static CodeGenerationEngine.Commands.HandlerHelpers;
 
 namespace CodeGenerationEngine.Commands;
@@ -12,7 +13,7 @@ public static class MethodCommands
     [
         new(IntentType.CreateMethod)
         {
-            Run = CommandDefinition.FromBool(HandleCreateMethod),
+            Run = HandleCreateMethod,
             Preview = command => command.MethodName,
             VerbTargets = new(["add", "create", "generate"], ["method"], Priority: 90),
             RecognisedByGuard = true,
@@ -36,7 +37,7 @@ public static class MethodCommands
         },
         new(IntentType.ListMethods)
         {
-            Run = CommandDefinition.FromBool(HandleListMethods),
+            Run = HandleListMethods,
             VerbTargets = new(["list", "show"], ["methods"], Priority: 90),
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -54,7 +55,7 @@ public static class MethodCommands
         },
         new(IntentType.DeleteMethod)
         {
-            Run = CommandDefinition.FromBool(HandleDeleteMethod),
+            Run = HandleDeleteMethod,
             Preview = command => command.MethodName,
             RecognisedByGuard = true,
             TargetsClass = true,
@@ -73,7 +74,7 @@ public static class MethodCommands
         },
         new(IntentType.RenameMethod)
         {
-            Run = CommandDefinition.FromBool(HandleRenameMethod),
+            Run = HandleRenameMethod,
             RecognisedByGuard = true,
             TargetsClass = true,
             Help =
@@ -93,12 +94,12 @@ public static class MethodCommands
 
     // ----- Handlers -------------------------------------------------------
 
-    private static bool HandleCreateMethod(CommandExecutionContext ctx)
+    private static CommandOutcome HandleCreateMethod(CommandExecutionContext ctx)
     {
         if (ctx.Command.Metadata.TryGetValue(ParsedCommand.ParameterErrorKey, out var parameterError))
         {
             Output.Error($"Method '{ctx.Command.MethodName}' was not added: {parameterError}");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: null);
@@ -109,20 +110,20 @@ public static class MethodCommands
         Output.Result(ok, message);
         if (ok)
             WarnOfImplementersLacking(ctx, ctx.Command.MethodName);
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleListMethods(CommandExecutionContext ctx)
+    private static CommandOutcome HandleListMethods(CommandExecutionContext ctx)
     {
-        return ctx.Report(ClassMethodLister.ListMethods(ctx.WorkspaceRoot, ctx.Command.ClassName));
+        return ClassMethodLister.ListMethods(ctx.WorkspaceRoot, ctx.Command.ClassName);
     }
 
-    private static bool HandleDeleteMethod(CommandExecutionContext ctx)
+    private static CommandOutcome HandleDeleteMethod(CommandExecutionContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
             Output.Line("No class specified for the method delete.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: "Method");
@@ -135,15 +136,15 @@ public static class MethodCommands
             WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "removed");
             WarnOfImplementers(ctx, $"any {ctx.Command.MethodName} declared there stays, no longer part of the interface.");
         }
-        return ok;
+        return OutcomeOf(ok);
     }
 
-    private static bool HandleRenameMethod(CommandExecutionContext ctx)
+    private static CommandOutcome HandleRenameMethod(CommandExecutionContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.Command.ClassName))
         {
             Output.Line("No class specified for the method rename.");
-            return false;
+            return CommandOutcome.Failed;
         }
 
         UseDeclaredNames(ctx, member: "Method");
@@ -157,6 +158,6 @@ public static class MethodCommands
             WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "renamed");
             WarnOfImplementers(ctx, $"rename {ctx.Command.MethodName} to {ctx.Command.NewMethodName} there as well, or that code will not compile.");
         }
-        return ok;
+        return OutcomeOf(ok);
     }
 }

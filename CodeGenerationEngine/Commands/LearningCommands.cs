@@ -12,7 +12,7 @@ public static class LearningCommands
     [
         new(IntentType.ShowLearning)
         {
-            Run = CommandDefinition.FromBool(ctx => ctx.Report(HandleShowLearning())),
+            Run = _ => HandleShowLearning(),
             LiteralPhrases = ["show learning", "list learning", "view learning"],
             Help =
             [
@@ -30,7 +30,7 @@ public static class LearningCommands
         },
         new(IntentType.ResetLearning)
         {
-            Run = CommandDefinition.FromBool(_ => HandleResetLearning()),
+            Run = _ => HandleResetLearning(),
             LiteralPhrases = ["reset learning", "clear learning", "forget learning"],
             Help =
             [
@@ -97,12 +97,12 @@ public static class LearningCommands
         return true;
     }
 
-    private static bool HandleResetLearning()
+    private static CommandOutcome HandleResetLearning()
     {
         LearnedIntentStore.Current.Reset();
         LearnedIntentStore.Save();
         PhraseCandidates.Clear();
         Output.Line("Learned command memory cleared.");
-        return true;
+        return CommandOutcome.Succeeded;
     }
 }
