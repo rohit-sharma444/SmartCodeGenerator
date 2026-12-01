@@ -840,13 +840,15 @@
     letter-spacing: 0.05em;
     cursor: pointer;
 
-    /* Out of the way until the row is under the pointer: one of these on every project turns the
-       tree into a column of buttons. */
-    opacity: 0;
+    /* Quiet until the row is under the pointer: one of these at full strength on every project
+       turns the tree into a column of buttons. Faint rather than invisible, so it can be found
+       without first hovering every row. */
+    opacity: 0.4;
     transition: opacity 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .tree-row:hover .tree-use,
+.tree-use:hover,
 .tree-use:focus-visible { opacity: 1; }
 
 .tree-use:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
