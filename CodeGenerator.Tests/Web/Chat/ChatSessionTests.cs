@@ -1,4 +1,5 @@
 using CodeGenerationEngine.Results;
+using CodeGenerationEngine.Core;
 using CodeGenerationEngine.Helper;
 using CodeGenerator.App;
 using CodeGenerator.Web.Chat;
@@ -10,9 +11,8 @@ namespace CodeGenerator.Tests.Web.Chat;
 /// One message in, one turn out.
 /// </summary>
 /// <remarks>
-/// <see cref="DoNotParallelizeAttribute"/> for two reasons that both bite: <c>OutputCapture</c>
-/// swaps <c>Console.Out</c>, which is process-global and refuses to nest, and every command runs
-/// against the static <c>ProjectManager</c>.
+/// <see cref="DoNotParallelizeAttribute"/> because every command runs against the static
+/// <c>ProjectManager</c>, and one test here swaps <c>Console.Out</c> to prove nothing reaches it.
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
@@ -244,8 +244,133 @@ public class ChatSessionTests
         Assert.Contains("help", CommandHistoryFile.ReadLines(workspace.HistoryPath));
     }
 
+    // Plain text and coloured messages alike: which one a line is depends on the role it was
+    // written in, and these tests are about the words.
     private static string TextOf(ChatTurn turn) =>
-        string.Join(Environment.NewLine, turn.Blocks.OfType<TextBlock>().Select(b => b.Text));
+        string.Join(Environment.NewLine, turn.Blocks.Select(b => b switch
+        {
+            TextBlock text => text.Text,
+            MessageBlock message => message.Text,
+            _ => null
+        }).OfType<string>());
+
+    // --- The turn is built from what the command wrote, not from captured console text ---
+
+    [TestMethod]
+    public async Task A_warning_inside_a_command_that_worked_is_a_warning_block()
+    {
+        ValidationRegistry.Clear();
+        try
+        {
+            var session = NewSession(out var workspace);
+            File.WriteAllText(Path.Combine(workspace.Root, "Employee.cs"),
+                "namespace S; public class Employee { public string Name { get; set; } = \"\"; }");
+
+            await session.Send("add validation required on Name in Employee");
+            await session.Send("add validation should not be blank on Name in Employee");
+
+            var turn = session.Turns.Last(t => t.Input.StartsWith("add validation should", StringComparison.Ordinal));
+            Assert.AreEqual(ChatVerdict.Succeeded, turn.Verdict, TextOf(turn));
+            var warning = turn.Blocks.OfType<MessageBlock>().Single(b => b.Role == OutputRole.Warning);
+            StringAssert.Contains(warning.Text, "already has this rule");
+        }
+        finally
+        {
+            ValidationRegistry.Clear();
+        }
+    }
+
+    [TestMethod]
+    public async Task A_command_that_found_nothing_reads_as_nothing_found()
+    {
+        var session = NewSession(out var workspace);
+        File.WriteAllText(Path.Combine(workspace.Root, "Book.cs"), "namespace S { public class Book { } }");
+
+        await session.Send("list methods of Book");
+
+        var turn = session.Turns.Single();
+        Assert.AreEqual(ChatVerdict.NothingFound, turn.Verdict);
+        StringAssert.Contains(TextOf(turn), "No methods found.");
+    }
+
+    [TestMethod]
+    public async Task A_command_that_failed_still_reads_as_failed()
+    {
+        var session = NewSession(out _);
+
+        await session.Send("show class Ghost");
+
+        var turn = session.Turns.Single();
+        Assert.AreEqual(ChatVerdict.Failed, turn.Verdict);
+        StringAssert.Contains(TextOf(turn), "Ghost");
+    }
+
+    [TestMethod]
+    public async Task Show_class_list_properties_and_list_classes_draw_as_before()
+    {
+        ProjectManager.CurrentProject = null;
+        var session = NewSession(out var workspace);
+        var source = "namespace S\r\n{\r\n    public class Book\r\n    {\r\n        public int Pages { get; set; }\r\n"
+                   + "        public string Title { get; set; }\r\n    }\r\n}";
+        File.WriteAllText(Path.Combine(workspace.Root, "Book.cs"), source);
+
+        await session.Send("show class Book");
+        await session.Send("list properties of Book");
+        await session.Send("list classes");
+
+        var code = (CodeBlock)session.Turns[0].Blocks.Single();
+        Assert.AreEqual("Book", code.Heading);
+        Assert.AreEqual(source.Replace("\r\n", "\n"), code.Code);
+
+        var table = (TableBlock)session.Turns[1].Blocks.Single();
+        Assert.AreEqual("Properties in Book", table.Heading);
+        CollectionAssert.AreEqual(new[] { "Type", "Name" }, table.Headers.ToArray());
+        CollectionAssert.AreEqual(new[] { "int Pages", "string Title" },
+            table.Rows.Select(r => string.Join(' ', r)).ToArray());
+
+        var list = (ListBlock)session.Turns[2].Blocks.Single();
+        Assert.AreEqual("Classes in workspace", list.Heading);
+        CollectionAssert.AreEqual(new[] { "Book" }, list.Items.ToArray());
+
+        Assert.IsTrue(session.Turns.All(t => t.Verdict == ChatVerdict.Succeeded));
+    }
+
+    [TestMethod]
+    public async Task Nothing_a_chat_command_prints_reaches_the_console()
+    {
+        var session = NewSession(out var workspace);
+        File.WriteAllText(Path.Combine(workspace.Root, "Book.cs"), "namespace S { public class Book { } }");
+        var console = new StringWriter();
+        var before = Console.Out;
+
+        Console.SetOut(console);
+        try
+        {
+            await session.Send("show class Book");
+            await session.Send("list methods of Book");
+            await session.Send("show class Ghost");
+            await session.Send("wibble the frobnicator");
+            await session.Send("help");
+        }
+        finally
+        {
+            Console.SetOut(before);
+        }
+
+        Assert.AreEqual(string.Empty, console.ToString());
+        Assert.HasCount(5, session.Turns);
+        Assert.IsTrue(session.Turns.All(t => t.Blocks.Count > 0), "every turn shows what it printed");
+    }
+
+    [TestMethod]
+    public async Task Words_the_tool_does_not_know_say_so_in_the_turn()
+    {
+        var session = NewSession(out _);
+
+        await session.Send("wibble the frobnicator");
+
+        StringAssert.Contains(TextOf(session.Turns.Single()), "Command not recognized: 'wibble the frobnicator'");
+    }
 
     [TestMethod]
     public async Task Undo_in_the_chat_reverses_a_command_and_says_so()
@@ -353,6 +478,8 @@ public class ChatSessionTests
         await session.Send("save session chat");
 
         StringAssert.Contains(TextOf(session.Turns[1]), "No methods found.");
+        Assert.AreEqual(ChatVerdict.NothingFound, session.Turns[1].Verdict);
+        Assert.AreEqual("add property Pages int to Book", session.Turns[2].Input, "the run went on to its second line");
         Assert.AreEqual(ChatVerdict.Succeeded, session.Turns[0].Verdict, TextOf(session.Turns[0]));
         StringAssert.Contains(TextOf(session.Turns[0]), "Ran 2 commands from look.cgs.");
         StringAssert.Contains(File.ReadAllText(book), "Pages");

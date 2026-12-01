@@ -231,12 +231,62 @@ public class ChatChromeTests
                 new("wibble", CommandKind.Pipeline, ChatVerdict.Unrecognized, []),
                 new("build app", CommandKind.BuildApp, ChatVerdict.Declined, []),
                 new("create class", CommandKind.Pipeline, ChatVerdict.Failed, []),
+                new("list methods of Book", CommandKind.Pipeline, ChatVerdict.NothingFound, []),
             }));
 
         var words = rendered.FindAll(".turn-verdict").Select(v => v.TextContent.Trim()).ToList();
 
         CollectionAssert.AreEqual(
-            new List<string> { "Succeeded", "Not understood", "Declined", "Failed" }, words);
+            new List<string> { "Succeeded", "Not understood", "Declined", "Failed", "Nothing found" }, words);
+    }
+
+    /// <summary>Nothing found is neither the green of success nor the red of failure: a rail and
+    /// a badge of its own.</summary>
+    [TestMethod]
+    public void A_turn_that_found_nothing_has_its_own_class()
+    {
+        using var context = new BunitContext();
+
+        var rendered = context.Render<ChatTranscript>(p => p.Add(
+            c => c.Turns,
+            new List<ChatTurn>
+            {
+                new("list methods of Book", CommandKind.Pipeline, ChatVerdict.NothingFound,
+                    [new TextBlock("No methods found.")]),
+            }));
+
+        Assert.IsNotNull(rendered.Find("article.turn.turn-nothing-found"));
+        Assert.IsEmpty(rendered.FindAll(".turn-succeeded, .turn-failed, .turn-unrecognized"));
+    }
+
+    /// <summary>A line written as a warning, an error, a success or a detail keeps that role in
+    /// the card, in its place among the plain text.</summary>
+    [TestMethod]
+    public void A_message_is_drawn_in_its_role()
+    {
+        using var context = new BunitContext();
+
+        var rendered = context.Render<ChatTranscript>(p => p.Add(
+            c => c.Turns,
+            new List<ChatTurn>
+            {
+                new("add validation", CommandKind.Pipeline, ChatVerdict.Succeeded,
+                [
+                    new TextBlock("before"),
+                    new MessageBlock(CodeGenerationEngine.Helper.OutputRole.Warning, "already has this rule"),
+                    new MessageBlock(CodeGenerationEngine.Helper.OutputRole.Error, "it broke"),
+                    new MessageBlock(CodeGenerationEngine.Helper.OutputRole.Success, "it worked"),
+                    new MessageBlock(CodeGenerationEngine.Helper.OutputRole.Detail, "a path"),
+                ]),
+            }));
+
+        var messages = rendered.FindAll(".turn-body > .block-message");
+
+        CollectionAssert.AreEqual(
+            new[] { "block-message-warning", "block-message-error", "block-message-success", "block-message-detail" },
+            messages.Select(m => m.ClassList.Single(c => c.StartsWith("block-message-", StringComparison.Ordinal))).ToArray());
+        Assert.AreEqual("already has this rule", messages[0].TextContent);
+        Assert.AreEqual("before", rendered.Find("pre.block-text").TextContent);
     }
 
     [TestMethod]

@@ -19,10 +19,10 @@ namespace CodeGenerator.Web.Chat;
 /// arrangement <c>BuildSession</c> uses, and for the same reason: a second tab must join the
 /// session rather than start a rival one against the same workspace.
 /// <para>
-/// Commands run one at a time. <c>OutputCapture</c> swaps <c>Console.Out</c>, which is
-/// process-global, and the engine keeps static state — so a second command starting while the
-/// first is mid-flight would capture into the wrong buffer and act on a tree the first one is
-/// changing. The page disables its composer in every tab while <see cref="Running"/> is true;
+/// Commands run one at a time. What a command writes is collected on its own flow
+/// (<c>CommandOutput.Capture</c>), but the engine keeps static state — <c>ProjectManager</c>'s
+/// current project among it — so a second command starting while the first is mid-flight would
+/// act on a tree the first one is changing. The page disables its composer in every tab while <see cref="Running"/> is true;
 /// nothing is queued, because a queued command is aimed at a workspace that no longer exists by
 /// the time it runs.
 /// </para>
@@ -409,11 +409,31 @@ public sealed class ChatSession
 
         var turn = Run(input, kind, ct);
 
-        if (kind == CommandKind.Pipeline && turn.Verdict == ChatVerdict.Succeeded)
+        if (kind == CommandKind.Pipeline && Kept(turn.Verdict))
             entry?.Keep([ScriptNotes.SavedForm(input, _neededAi)]);
 
         return [turn];
     }
+
+    /// <summary>
+    /// Whether a line counts as done: a script carries on past it and <c>save session</c> keeps
+    /// it. Nothing found is done - an empty list is an answer, not a fault - so an empty
+    /// <c>list methods</c> must not stop a script or drop out of the saved session.
+    /// </summary>
+    private static bool Kept(ChatVerdict verdict) => verdict is ChatVerdict.Succeeded or ChatVerdict.NothingFound;
+
+    /// <summary>
+    /// A pipeline command's verdict, from its outcome: the console's verdict
+    /// (<c>CommandColour.Verdict</c>) under the chat's names.
+    /// </summary>
+    private static ChatVerdict VerdictOf(PipelineOutcome outcome)
+        => CommandColour.Verdict(outcome.Recognized, outcome.Outcome) switch
+        {
+            CommandVerdict.Succeeded => ChatVerdict.Succeeded,
+            CommandVerdict.NothingFound => ChatVerdict.NothingFound,
+            CommandVerdict.Failed => ChatVerdict.Failed,
+            _ => ChatVerdict.Unrecognized
+        };
 
     private IReadOnlyList<ChatTurn> RunScript(string input, UndoScope? entry, CancellationToken ct)
     {
@@ -432,7 +452,7 @@ public sealed class ChatSession
             {
                 var turn = StepTurn(step);
                 turns.Add(turn);
-                return turn.Verdict == ChatVerdict.Succeeded;
+                return Kept(turn.Verdict);
             },
             say: _ => { },
             confirmSnapshot: () =>
@@ -463,47 +483,43 @@ public sealed class ChatSession
         var text = ScriptRunner.Text(step);
         var kind = CommandRoute.Classify(text);
         var verdict = ChatVerdict.Failed;
-        string captured;
+        CommandOutput output;
 
-        using var capture = OutputCapture.Start();
-        try
+        using (CommandOutput.Capture(out output))
         {
-            if (step is BuildAppStep build)
+            try
             {
-                verdict = ScriptBuildApp.Run(build.Lines, _workspace.Root, Console.WriteLine)
-                    ? ChatVerdict.Succeeded
-                    : ChatVerdict.Failed;
-            }
-            else
-            {
-                var project = _currentProject;
-                var outcome = _pipeline.Handle(text, ref project, _workspace.Rules, _workspace.Root,
-                    r => ProjectManager.CurrentProject = r);
-                _currentProject = project;
-
-                if (!outcome.Recognized)
-                    Console.WriteLine(UnrecognizedCommand.Describe(text, CommandSuggester.Closest(text)));
-
-                verdict = CommandColour.Verdict(outcome.Recognized, outcome.Handled) switch
+                if (step is BuildAppStep build)
                 {
-                    CommandVerdict.Succeeded => ChatVerdict.Succeeded,
-                    CommandVerdict.Failed => ChatVerdict.Failed,
-                    _ => ChatVerdict.Unrecognized
-                };
+                    // To the collector itself, not through Output: the copy's lines arrive on the
+                    // process runner's reader threads, which need not carry this flow's capture.
+                    var into = output;
+                    verdict = ScriptBuildApp.Run(build.Lines, _workspace.Root, line => into.Line(line))
+                        ? ChatVerdict.Succeeded
+                        : ChatVerdict.Failed;
+                }
+                else
+                {
+                    var project = _currentProject;
+                    var outcome = _pipeline.Handle(text, ref project, _workspace.Rules, _workspace.Root,
+                        r => ProjectManager.CurrentProject = r);
+                    _currentProject = project;
+
+                    if (!outcome.Recognized)
+                        Output.Warning(UnrecognizedCommand.Describe(text, CommandSuggester.Closest(text)));
+
+                    verdict = VerdictOf(outcome);
+                }
+            }
+            catch (Exception ex)
+            {
+                foreach (var line in ErrorText.Lines(ex, ErrorText.Verbose))
+                    Output.Error(line);
+                verdict = ChatVerdict.Failed;
             }
         }
-        catch (Exception ex)
-        {
-            foreach (var line in ErrorText.Lines(ex, ErrorText.Verbose))
-                Console.WriteLine(line);
-            verdict = ChatVerdict.Failed;
-        }
-        finally
-        {
-            captured = capture.Text;
-        }
 
-        return new ChatTurn(text, kind, verdict, OutputBlocks.Parse(text, captured), DateTimeOffset.Now,
+        return new ChatTurn(text, kind, verdict, OutputBlocks.From(text, output.Blocks), DateTimeOffset.Now,
             Label: $"Line {step.Line}");
     }
 
@@ -511,12 +527,18 @@ public sealed class ChatSession
         new(input, CommandRoute.Classify(input), verdict, [new TextBlock(text)], DateTimeOffset.Now);
 
     /// <summary>
-    /// Runs one classified input and turns what it printed into a turn.
+    /// Runs one classified input and turns what it wrote into a turn.
     /// </summary>
     /// <remarks>
-    /// The capture is written to the turn whatever happens, including a throw: the same
-    /// discipline <c>CommandColour.Run</c> keeps in its finally. A command that crashed after
-    /// printing half its work is much easier to diagnose with that half in front of you.
+    /// Everything the command writes through <c>Output</c> goes to a collector on this flow
+    /// (<see cref="CommandOutput.Capture"/>) rather than to the console, which stays untouched -
+    /// no <c>Console.SetOut</c> swap. Opened here, in a synchronous method, because a capture
+    /// opened inside an async helper is undone when that helper returns.
+    /// <para>
+    /// What was written reaches the turn whatever happens, including a throw: a command that
+    /// crashed after printing half its work is much easier to diagnose with that half in front
+    /// of you.
+    /// </para>
     /// </remarks>
     private ChatTurn Run(string input, CommandKind kind, CancellationToken ct)
     {
@@ -527,29 +549,26 @@ public sealed class ChatSession
         }
 
         var verdict = ChatVerdict.Failed;
-        string captured;
+        CommandOutput output;
         _drawn = null;
 
-        using var capture = OutputCapture.Start();
+        using (CommandOutput.Capture(out output))
+        {
+            try
+            {
+                verdict = Execute(input, kind, ct);
+            }
+            catch (Exception ex)
+            {
+                // The console reporting, word for word, rather than new phrasing for a crash.
+                foreach (var line in ErrorText.Lines(ex, ErrorText.Verbose))
+                    Output.Error(line);
 
-        try
-        {
-            verdict = Execute(input, kind, ct);
-        }
-        catch (Exception ex)
-        {
-            // The console reporting, word for word, rather than new phrasing for a crash.
-            foreach (var line in ErrorText.Lines(ex, ErrorText.Verbose))
-                Console.WriteLine(line);
-
-            verdict = ChatVerdict.Failed;
-        }
-        finally
-        {
-            captured = capture.Text;
+                verdict = ChatVerdict.Failed;
+            }
         }
 
-        var blocks = OutputBlocks.Parse(input, captured);
+        var blocks = OutputBlocks.From(input, output.Blocks);
 
         // Drawn, not printed: a picture has no text for the parser to find.
         if (_drawn is { } drawn)
@@ -593,12 +612,12 @@ public sealed class ChatSession
         switch (kind)
         {
             case CommandKind.History:
-                Console.WriteLine(HistoryView.Format([.. _history], 20));
+                Output.Line(HistoryView.Format([.. _history], 20));
                 return ChatVerdict.Succeeded;
 
             case CommandKind.Help:
                 // No pager: the page scrolls, and Pager needs a console to measure.
-                Console.WriteLine(HelpCommand.Render(input));
+                Output.Line(HelpCommand.Render(input));
                 return ChatVerdict.Succeeded;
 
             case CommandKind.Status:
@@ -614,34 +633,38 @@ public sealed class ChatSession
                     VersionInfo.Current,
                     Output.Explain()))
                 {
-                    Console.WriteLine(line);
+                    Output.Line(line);
                 }
 
                 return ChatVerdict.Succeeded;
 
             case CommandKind.Ai:
-                Console.WriteLine(AiCommand.Handle(input, _ai));
+                Output.Line(AiCommand.Handle(input, _ai));
                 return ChatVerdict.Succeeded;
 
             case CommandKind.SaveSession:
                 var saved = SaveSessionCommand.Handle(input, _workspace.Root, _recorder, DateTime.Now);
-                Console.WriteLine(saved.Message);
+                Output.Line(saved.Message);
                 return saved.Saved ? ChatVerdict.Succeeded : ChatVerdict.Failed;
 
             case CommandKind.ShowRelationships:
                 // The diagram the console opens a page for, drawn in the turn instead: the chat is
                 // already a page.
                 var sources = WorkspaceRelationships.Of(_workspace.Root);
+                // Nothing to relate is nothing found, as an empty list is: not a failure.
                 if (sources.Count == 0)
-                    Console.WriteLine("No classes in this workspace yet, so there is nothing to relate.");
-                else
-                    _drawn = new RelationshipsBlock(sources);
+                {
+                    Output.Line("No classes in this workspace yet, so there is nothing to relate.");
+                    return ChatVerdict.NothingFound;
+                }
+
+                _drawn = new RelationshipsBlock(sources);
                 return ChatVerdict.Succeeded;
 
             case CommandKind.Undo:
             case CommandKind.Redo:
                 var result = UndoCommand.Handle(_journal, kind);
-                Console.WriteLine(result.Message);
+                Output.Line(result.Message);
 
                 // Carried between commands like the console's; the journal restored ProjectManager's.
                 _currentProject = ProjectManager.CurrentProject;
@@ -673,18 +696,13 @@ public sealed class ChatSession
 
         if (!outcome.Recognized && !string.IsNullOrWhiteSpace(input))
         {
-            Console.WriteLine(
+            // A warning, as on the console: nothing failed, the words were not known.
+            Output.Warning(
                 UnrecognizedCommand.Describe(input, CommandSuggester.Closest(input)));
         }
 
-        // Nothing found is handled, so its badge reads Succeeded until the chat has a badge of its
-        // own for it.
-        return CommandColour.Verdict(outcome.Recognized, outcome.Handled) switch
-        {
-            CommandVerdict.Succeeded => ChatVerdict.Succeeded,
-            CommandVerdict.Failed => ChatVerdict.Failed,
-            _ => ChatVerdict.Unrecognized
-        };
+        // From the outcome, not from Handled: nothing found is handled, and has a badge of its own.
+        return VerdictOf(outcome);
     }
 
     /// <summary>
