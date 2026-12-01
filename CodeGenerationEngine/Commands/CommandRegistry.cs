@@ -79,4 +79,72 @@ public static class CommandRegistry
     /// <summary>The intents whose entities the extractor reads from the sentence as typed.</summary>
     public static IReadOnlySet<IntentType> VerbatimIntents { get; } =
         All.Where(d => d.VerbatimExtraction).Select(d => d.Intent).ToHashSet();
+
+    /// <summary>
+    /// The problems in the definitions, one sentence each; empty when there are none. The CLI
+    /// prints each one at startup and goes on, and a test fails on any.
+    /// </summary>
+    /// <param name="guardedIntents">
+    /// The intents the CommandFront guards produce. The guards live in NaturalLanguageBridge,
+    /// which references this assembly, so the caller passes them. Null skips the guard checks.
+    /// </param>
+    public static IReadOnlyList<string> Validate(IReadOnlyCollection<IntentType>? guardedIntents = null) =>
+        Validate(All, guardedIntents, CommandHandlingService.IsSupported);
+
+    /// <summary>
+    /// The checks behind <see cref="Validate(IReadOnlyCollection{IntentType}?)"/>, on any list of
+    /// definitions, so a test can show each check finds its problem:
+    /// <list type="bullet">
+    /// <item>no intent has two definitions, and no definition is for Unknown;</item>
+    /// <item>each definition's intent has a handler;</item>
+    /// <item>each definition not marked Hidden has a help entry and a recognition source (a
+    /// literal phrase, a mapper row or a CommandFront guard);</item>
+    /// <item>each RecognisedByGuard intent is one a guard produces, and each intent a guard
+    /// produces is marked RecognisedByGuard.</item>
+    /// </list>
+    /// </summary>
+    internal static IReadOnlyList<string> Validate(
+        IReadOnlyList<CommandDefinition> definitions,
+        IReadOnlyCollection<IntentType>? guardedIntents,
+        Func<IntentType, bool> hasHandler)
+    {
+        var problems = new List<string>();
+
+        foreach (var duplicate in definitions.GroupBy(d => d.Intent).Where(g => g.Count() > 1))
+            problems.Add($"{duplicate.Key} has {duplicate.Count()} command definitions; it must have one.");
+
+        foreach (var definition in definitions)
+        {
+            var intent = definition.Intent;
+
+            if (intent == IntentType.Unknown)
+                problems.Add("Unknown has a command definition; Unknown is not a command.");
+
+            if (!hasHandler(intent))
+                problems.Add($"{intent} has a command definition but no handler, so it would print 'not supported yet'.");
+
+            if (!definition.Hidden && definition.Help.Count == 0)
+                problems.Add($"{intent} has no help entry. Add one, or mark the definition Hidden.");
+
+            var recognised = definition.LiteralPhrases.Count > 0
+                || definition.VerbTargets?.MapperTargets.Any() == true
+                || definition.RecognisedByGuard;
+            if (!definition.Hidden && !recognised)
+                problems.Add($"{intent} has no recognition source: no literal phrase, no mapper row and no CommandFront guard.");
+
+            if (guardedIntents is not null && definition.RecognisedByGuard && !guardedIntents.Contains(intent))
+                problems.Add($"{intent} is marked RecognisedByGuard, but no CommandFront guard produces it.");
+        }
+
+        if (guardedIntents is not null)
+        {
+            foreach (var intent in guardedIntents.Distinct())
+            {
+                if (definitions.FirstOrDefault(d => d.Intent == intent) is { RecognisedByGuard: false })
+                    problems.Add($"A CommandFront guard produces {intent}, but its definition is not marked RecognisedByGuard.");
+            }
+        }
+
+        return problems;
+    }
 }
