@@ -682,6 +682,48 @@ body {
 /* After .next: the next box is also pending, and pending's colour wins. */
 .stage-node.pending { color: var(--pending); }
 
+/* The help icon on each stage box. A sibling of the box button, pinned to the top right, so it is
+   one click on any box - including one not reached yet, which can be read about in advance.
+   Present on every step, so quiet until the step is pointed at. */
+.stage-node .stage-help {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 0.7em;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--muted);
+    background: var(--surface);
+    text-decoration: none;
+    opacity: 0.45;
+    transition: opacity 120ms ease;
+}
+
+.stage-node .stage-help:hover,
+.stage-node .stage-help:focus-visible {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+    background: var(--accent-wash);
+}
+
+.stage-node:hover .stage-help,
+.stage-node.active .stage-help,
+.stage-node .stage-help:focus-visible { opacity: 1; }
+
+/* The mark is drawn at 16px; a transparent ring round it makes the part that takes the click
+   24px without moving anything. */
+.stage-node .stage-help::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
 /* One answer per line. Inline labels run seven application types into a single paragraph, which
    reads as prose rather than as a choice. */
 .choice {
@@ -1845,48 +1887,6 @@ body:has(.finished) #components-reconnect-modal { display: none; }
 .tables .cols, .tables .rows { text-align: right; color: var(--pending); }
 
 .picked { font-style: italic; margin: 0.25rem 0 0; }
-
-/* The help icon on each stage box. A sibling of the box button, pinned to the top right, so it is
-   one click on any box - including one not reached yet, which can be read about in advance.
-   Present on every step, so quiet until the step is pointed at. */
-.stage-node .stage-help {
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    width: 16px;
-    height: 16px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    font-size: 0.7em;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--muted);
-    background: var(--surface);
-    text-decoration: none;
-    opacity: 0.45;
-    transition: opacity 120ms ease;
-}
-
-.stage-node .stage-help:hover,
-.stage-node .stage-help:focus-visible {
-    color: var(--accent-ink);
-    border-color: var(--accent);
-    background: var(--accent-wash);
-}
-
-.stage-node:hover .stage-help,
-.stage-node.active .stage-help,
-.stage-node .stage-help:focus-visible { opacity: 1; }
-
-/* The mark is drawn at 16px; a transparent ring round it makes the part that takes the click
-   24px without moving anything. */
-.stage-node .stage-help::after {
-    content: "";
-    position: absolute;
-    inset: -4px;
-}
 
 /* The help page: the panel's card - surface, line, radius, lift and the accent strip on top -
    rather than text straight on the dotted page ground. */
