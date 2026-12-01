@@ -103,6 +103,35 @@ public sealed class CommandRegistryTests
         Assert.IsEmpty(problems, string.Join("\n", problems));
     }
 
+    /// <summary>Help is the command catalog users read: a command they can type must be in it.</summary>
+    [TestMethod]
+    public void Every_shown_definition_has_help()
+    {
+        var missing = CommandRegistry.All
+            .Where(d => !d.Hidden && d.Help.Count == 0)
+            .Select(d => d.Intent.ToString())
+            .ToList();
+
+        Assert.IsEmpty(missing, "No help entry (add one, or mark Hidden with a reason): " + string.Join(", ", missing));
+    }
+
+    /// <summary>HelpEntries sorts by HelpOrder, so two entries with one key have no defined order.</summary>
+    [TestMethod]
+    public void Every_help_entry_has_its_own_order_key()
+    {
+        var all = CommandRegistry.All.SelectMany(d => d.Help).Concat(HostCommands.Help).ToList();
+
+        var unset = all.Where(entry => entry.HelpOrder <= 0).Select(entry => entry.Command).ToList();
+        var shared = all.GroupBy(entry => entry.HelpOrder)
+            .Where(g => g.Count() > 1)
+            .Select(g => $"{g.Key}: {string.Join(" / ", g.Select(entry => entry.Command))}")
+            .ToList();
+
+        Assert.IsEmpty(unset, "HelpOrder not set: " + string.Join(", ", unset));
+        Assert.IsEmpty(shared, "HelpOrder used twice: " + string.Join("; ", shared));
+        Assert.HasCount(all.Count, CommandRegistry.HelpEntries);
+    }
+
     [TestMethod]
     public void Default_rules_are_new_objects_on_each_call()
     {
