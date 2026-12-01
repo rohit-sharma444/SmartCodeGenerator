@@ -1,0 +1,76 @@
+# NlpCommandMapper verb | target -> intent (75 rows)
+activate | project -> UseProject
+active | project -> CurrentProject
+add | class -> CreateClass
+add | method -> CreateMethod
+add | property -> CreateProperty
+analyze | class -> AnalyzeClass
+analyze | project -> AnalyzeProject
+create | blazor project -> CreateProject
+create | class -> CreateClass
+create | class library -> CreateProject
+create | console project -> CreateProject
+create | interface -> CreateInterface
+create | method -> CreateMethod
+create | project -> CreateProject
+create | property -> CreateProperty
+create | webapi project -> CreateProject
+create | worker service -> CreateProject
+create | wpf project -> CreateProject
+current | project -> CurrentProject
+delete | class -> DeleteClass
+delete | property -> DeleteProperty
+display | class -> ShowClass
+display | classes -> ListClasses
+display | project -> ListProjects
+display | projects -> ListProjects
+generate | architecture document -> GenerateDesignDocument
+generate | blazor project -> CreateProject
+generate | class -> CreateClass
+generate | class library -> CreateProject
+generate | console project -> CreateProject
+generate | design document -> GenerateDesignDocument
+generate | documentation -> GenerateDocumentation
+generate | interface -> CreateInterface
+generate | method -> CreateMethod
+generate | project -> CreateProject
+generate | project report -> GenerateDocumentation
+generate | technical document -> GenerateDesignDocument
+generate | webapi project -> CreateProject
+generate | worker service -> CreateProject
+generate | wpf project -> CreateProject
+list | classes -> ListClasses
+list | deleted classes -> ListDeletedClasses
+list | methods -> ListMethods
+list | project -> ListProjects
+list | projects -> ListProjects
+list | properties -> ListProperties
+new | blazor project -> CreateProject
+new | class library -> CreateProject
+new | console project -> CreateProject
+new | project -> CreateProject
+new | webapi project -> CreateProject
+new | worker service -> CreateProject
+new | wpf project -> CreateProject
+open | class -> ShowClass
+open | project -> UseProject
+recover | class -> RestoreClass
+remove | class -> DeleteClass
+remove | property -> DeleteProperty
+rename | class -> RenameClass
+restore | class -> RestoreClass
+restore | last class -> RestoreLastClass
+select | project -> UseProject
+selected | project -> CurrentProject
+show | class -> ShowClass
+show | classes -> ListClasses
+show | deleted classes -> ListDeletedClasses
+show | methods -> ListMethods
+show | project -> ListProjects
+show | projects -> ListProjects
+show | properties -> ListProperties
+switch | project -> UseProject
+use | project -> UseProject
+view | class -> ShowClass
+view | project -> ListProjects
+view | projects -> ListProjects

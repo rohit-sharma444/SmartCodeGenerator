@@ -1,0 +1,109 @@
+# IntentRepository built-in rules, sorted (27 rules)
+AnalyzeClass priority=90 enabled=True
+    actions: analyze
+    targets: class
+    keywords: 
+AnalyzeProject priority=90 enabled=True
+    actions: analyze
+    targets: project
+    keywords: 
+ClassInherit priority=90 enabled=True
+    actions: derive, extend, inherit
+    targets: class
+    keywords: 
+CreateClass priority=100 enabled=True
+    actions: add, create, generate
+    targets: class
+    keywords: 
+CreateInterface priority=100 enabled=True
+    actions: create, generate
+    targets: interface
+    keywords: 
+CreateMethod priority=90 enabled=True
+    actions: add, create, generate
+    targets: method
+    keywords: 
+CreateProject priority=100 enabled=True
+    actions: create, generate, new
+    targets: blazor project, class library, console project, project, webapi project, worker service, wpf project
+    keywords: 
+CreateProperty priority=100 enabled=True
+    actions: add, create
+    targets: property
+    keywords: 
+CurrentProject priority=100 enabled=True
+    actions: active, current, selected
+    targets: project
+    keywords: 
+DeleteClass priority=100 enabled=True
+    actions: delete, remove
+    targets: class
+    keywords: 
+DeleteProperty priority=100 enabled=True
+    actions: delete, remove
+    targets: property
+    keywords: 
+GenerateDesignDocument priority=90 enabled=True
+    actions: generate
+    targets: architecture document, design document, technical document
+    keywords: 
+GenerateDocumentation priority=90 enabled=True
+    actions: generate
+    targets: design document, documentation, project report
+    keywords: 
+Help priority=100 enabled=True
+    actions: help
+    targets: help
+    keywords: 
+ListClasses priority=90 enabled=True
+    actions: display, list, show
+    targets: classes
+    keywords: 
+ListClassesInProject priority=95 enabled=True
+    actions: display, list, show
+    targets: classes in
+    keywords: 
+ListDeletedClasses priority=90 enabled=True
+    actions: list, show
+    targets: deleted classes
+    keywords: 
+ListMethods priority=90 enabled=True
+    actions: list, show
+    targets: methods
+    keywords: 
+ListProjects priority=90 enabled=True
+    actions: display, list, show, view
+    targets: project, projects
+    keywords: 
+ListProperties priority=90 enabled=True
+    actions: list, show
+    targets: properties
+    keywords: 
+RenameClass priority=100 enabled=True
+    actions: rename
+    targets: class
+    keywords: 
+RenameProperty priority=100 enabled=True
+    actions: rename
+    targets: property
+    keywords: 
+RestoreClass priority=100 enabled=True
+    actions: recover, restore
+    targets: class
+    keywords: 
+RestoreLastClass priority=100 enabled=True
+    actions: restore
+    targets: last class
+    keywords: 
+ShowClass priority=90 enabled=True
+    actions: display, open, show, view
+    targets: class
+    keywords: 
+UseProject priority=100 enabled=True
+    actions: activate, open, select, switch, use
+    targets: project
+    keywords: 
+ValidateProject priority=90 enabled=True
+    actions: validate
+    targets: project
+    keywords: 
