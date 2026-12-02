@@ -113,7 +113,9 @@ public sealed class MemberRenameReferencesTests
         Assert.AreEqual("Order", r.RenamedClasses[0]);
         CollectionAssert.AreEquivalent(new[] { "Order", "ITotal", "Invoice" }, r.RenamedClasses.ToArray());
         Assert.Contains("Also renamed in:", r.Message);
-        Assert.Contains("Invoice", r.Message);
+        // Minor 7: each class says why it was renamed.
+        Assert.Contains("ITotal (interface member)", r.Message);
+        Assert.Contains("Invoice (implements ITotal.Total)", r.Message);
         AssertCompiles();
     }
 
@@ -344,6 +346,8 @@ public sealed class MemberRenameReferencesTests
         Assert.IsTrue(r.Ok, r.Message);
         Assert.AreEqual("Shape", r.RenamedClasses[0]);
         CollectionAssert.AreEquivalent(new[] { "Shape", "Box", "BigBox" }, r.RenamedClasses.ToArray());
+        Assert.Contains("Box (overrides Shape.Size)", r.Message);
+        Assert.Contains("BigBox (overrides Box.Size)", r.Message);
         Assert.IsFalse(Mentions(Read("App/Shapes.cs"), "Size"));
         Assert.IsFalse(Mentions(Read("Core/Shape.cs"), "Size"));
         AssertCompiles();

@@ -128,7 +128,12 @@ internal static class MemberRename
 
         var declaring = family.Members.Select(m => Path.GetFullPath(m.File)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var others = collected.Edits.Select(e => e.Path).Where(f => !declaring.Contains(f)).ToList();
-        var also = classes.Skip(1).ToList();
+        // Each other class with why it was renamed: "Invoice (implements ITotal.Total)".
+        var also = classes.Skip(1)
+            .Select(c => family.Members.FirstOrDefault(m => m.ClassName == c && m.Reason.Length > 0) is { } m
+                ? $"{c} ({m.Reason})"
+                : c)
+            .ToList();
 
         var message = $"{noun} '{name}' renamed to '{newName}' in '{className}'{overloadNote}."
             + (also.Count > 0 ? $" Also renamed in: {string.Join(", ", also)}." : string.Empty)
