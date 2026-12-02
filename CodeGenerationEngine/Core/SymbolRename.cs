@@ -212,6 +212,7 @@ internal static class SymbolRename
     /// every identifier already called <paramref name="newName"/> in the projects the rename
     /// reaches must bind to what it bound to before (an extension method an instance method
     /// would now take over, for example). An identifier that had no symbol before is not compared.
+    /// Last, an edited compilation may not have an error it did not have before ("path:line (CSxxxx)").
     /// </summary>
     public static List<string> Rebind(
         WorkspaceCompilations ws, IReadOnlyList<ProjectCompilation> scope, CollectedEdits collected,
@@ -316,8 +317,37 @@ internal static class SymbolRename
             }
         }
 
+        // Last: any error the edited compilation has that it did not have before, so no rename
+        // reports success and leaves a project that does not build. Counted per error id and
+        // file, as the edits move positions and change the names in the messages.
+        foreach (var project in ws.Projects)
+        {
+            if (!edited.TryGetValue(project.Compilation, out var after))
+                continue;
+
+            static (string Id, string File) Where(Diagnostic d) =>
+                (d.Id, d.Location.SourceTree?.FilePath is { Length: > 0 } f ? Path.GetFullPath(f) : string.Empty);
+
+            var before = Errors(project.Compilation).GroupBy(Where).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var group in Errors(after).GroupBy(Where))
+            {
+                if (group.Count() <= (before.TryGetValue(group.Key, out var was) ? was : 0))
+                    continue;
+
+                var d = group.Last();
+                var file = group.Key.File.Length == 0 ? project.Folder : group.Key.File;
+                var line = d.Location.GetLineSpan().StartLinePosition.Line + 1;
+                var where = $"{Path.GetRelativePath(workspaceRoot, file)}:{line} ({d.Id})";
+                if (!problems.Contains(where))
+                    problems.Add(where);
+            }
+        }
+
         return problems;
     }
+
+    private static IEnumerable<Diagnostic> Errors(Compilation compilation) =>
+        compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error);
 
     private static IEnumerable<ISymbol?> Bound(SymbolInfo info) =>
         info.Symbol is { } symbol ? [symbol] : info.CandidateSymbols;

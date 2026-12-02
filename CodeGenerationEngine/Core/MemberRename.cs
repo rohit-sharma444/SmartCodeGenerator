@@ -119,7 +119,7 @@ internal static class MemberRename
         var rebound = SymbolRename.Rebind(ws, family.Scope, collected, family.SymbolKeys, name, newName, workspaceRoot);
         if (rebound.Count > 0)
             return Refused($"'{name}' cannot be renamed to '{newName}': after the rename, code would use a different "
-                + $"member at {ClassRenameService.Shown(rebound)}.");
+                + $"member or no longer compile at {ClassRenameService.Shown(rebound)}.");
 
         // Every file is read strictly before the first is written, so a refusal leaves the
         // workspace untouched.
