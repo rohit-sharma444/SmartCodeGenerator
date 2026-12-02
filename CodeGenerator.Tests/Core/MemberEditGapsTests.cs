@@ -195,16 +195,18 @@ public sealed class MemberEditGapsTests
     }
 
     [TestMethod]
-    // "1 validation rule(s) still name name. Remove them (remove validation from customer.name)".
-    public void The_stale_rule_warning_names_the_declared_property_and_class()
+    // The rule used to be left naming Name, with a warning in the user's lowercase spelling. It now
+    // follows the rename, so the warning is gone and the message names the class as declared.
+    public void The_rule_follows_a_rename_typed_in_another_case()
     {
         Write("Customer.cs", "namespace Shop { public class Customer { public string Name { get; set; } = \"\"; } }");
         Assert.IsTrue(Run("add validation required on Name in Customer"), LastOutput);
 
         Assert.IsTrue(Run("rename property name to FullName in customer"), LastOutput);
 
-        StringAssert.Contains(LastOutput, "still name Name");
-        StringAssert.Contains(LastOutput, "remove validation from Customer.Name");
+        StringAssert.Contains(LastOutput, "'Customer'");
+        Assert.DoesNotContain("still names", LastOutput);
+        Assert.AreEqual("FullName", string.Join(",", ValidationRegistry.Get("Customer").Single().Properties));
     }
 
     // --- K13 ---

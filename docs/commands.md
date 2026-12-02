@@ -100,7 +100,7 @@
 | `add constructor [with <property>, ...] to <class name>` | Adds a constructor to a class, record or struct. With no list it takes every settable instance property the class declares that is not private, in order; 'with Total and Name' takes only those, in that order. Each parameter is assigned to its property. Refused on a static class, an interface, an enum and a positional record, and when the result would not compile. | `add constructor with Total and Name to Order` |
 | `add method <method name> to <class name>` | Adds a method to a class or an interface. Give a return type with 'add method <name> returns <type> to <class name>'. Give parameters as 'add method <name>(<type> <name>, ...) to <class name>' or 'add method <name> with parameters <name> <type>, ... to <class name>'. On an interface it names the implementers that lack the method. Use 'add abstract method <name> to <class name>' to add a method with no body to an abstract class, and 'add static method <name> to <class name>' for a static method (every method of a static class is static). A method cannot be both abstract and static, and an interface method takes no modifiers. | `add method ApplyDiscount(decimal percent) returns decimal to Order` |
 | `remove method <method name> from <class name>` | Removes a method from a class or an interface. When the name is overloaded it lists them and removes none. | `remove method Save from Employee` |
-| `rename method <old> to <new> in <class name>` | Renames a method on a class or an interface, every overload of it. References elsewhere are not updated; the command names the code that still uses the old name. | `rename method Save to Store in Employee` |
+| `rename method <old> to <new> in <class name>` | Renames a method on a class or an interface, every overload of it, and the same method on the classes that implement or override it. Calls and other references in the workspace are renamed too. | `rename method Save to Store in Employee` |
 | `show methods <class name>` | Lists all methods in a class. | `show methods of Employee` |
 
 ## Projects
@@ -127,7 +127,7 @@
 | `change type of <property> to <type> in <class name>` | Changes a property's type to any C# type (int, decimal?, List<string>). An initial value that still compiles for the new type is kept; one that does not, and an attribute that only suits text, is removed. The command refuses a change it cannot make safely. Works on interfaces too. Also: retype property <property> to <type> in <class name>. | `change type of Pages to int in Book` |
 | `list properties <class name>` | Lists all properties in a class. | `list properties of Employee` |
 | `remove property` | Removes a property from a class or an interface, with the validation rules saved for it, and writes the class's validator again. On an interface it names the implementers it left as they were. | `remove property Name from Employee` |
-| `rename property <old> to <new> in <class name>` | Renames a property on a class or an interface. Aliases: field for property; on/of for in. | `rename property Name to FullName in Employee` |
+| `rename property <old> to <new> in <class name>` | Renames a property on a class or an interface, the same property on the classes that implement or inherit it, every reference in the workspace, and the validation rules on it. Aliases: field for property; on/of for in. | `rename property Name to FullName in Employee` |
 | `show properties <class name>` | Lists all properties in a class. | `show properties of Employee` |
 
 ## RecycleBin

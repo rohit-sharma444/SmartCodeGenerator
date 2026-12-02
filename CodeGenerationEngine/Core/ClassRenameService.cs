@@ -135,7 +135,7 @@ public static class ClassRenameService
                 return false;
             }
 
-            if (!Apply(plan.Edits, moves, oldName, out message))
+            if (!SymbolRename.Apply(plan.Edits, moves, oldName, out message))
                 return false;
 
             ValidationRegistry.RenameClass(oldName, newClassName);
@@ -155,67 +155,6 @@ public static class ClassRenameService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             message = ex.Message;
-            return false;
-        }
-    }
-
-    // Writes the edits and moves the files; on any failure puts every file back as it was, so the
-    // refusal that says nothing was changed is true.
-    private static bool Apply(
-        List<(string Path, string Text)> edits, List<(string From, string To)> moves, string oldName, out string message)
-    {
-        message = string.Empty;
-        var originals = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (path, _) in edits)
-            originals[path] = File.ReadAllBytes(path);
-
-        var moved = new List<(string From, string To)>();
-        try
-        {
-            foreach (var (path, text) in edits)
-                Validation.SourceFileText.Rewrite(path, text);
-
-            foreach (var (from, to) in moves)
-            {
-                File.Move(from, to);
-                moved.Add((from, to));
-            }
-
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            var notPutBack = new List<string>();
-
-            for (var i = moved.Count - 1; i >= 0; i--)
-            {
-                try
-                {
-                    File.Move(moved[i].To, moved[i].From);
-                }
-                catch (Exception back) when (back is IOException or UnauthorizedAccessException)
-                {
-                    notPutBack.Add(moved[i].To);
-                }
-            }
-
-            foreach (var (path, bytes) in originals)
-            {
-                try
-                {
-                    if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
-                        File.WriteAllBytes(path, bytes);
-                }
-                catch (Exception back) when (back is IOException or UnauthorizedAccessException)
-                {
-                    notPutBack.Add(path);
-                }
-            }
-
-            message = notPutBack.Count == 0
-                ? $"{ex.Message} '{oldName}' was not renamed; nothing was changed."
-                : $"{ex.Message} '{oldName}' was not renamed, and these files could not be put back: "
-                    + $"{string.Join(", ", notPutBack.Distinct(StringComparer.OrdinalIgnoreCase))}. 'undo' puts them back.";
             return false;
         }
     }
@@ -414,7 +353,12 @@ public static class ClassRenameService
         }
     }
 
-    private static IReadOnlyList<string> Warnings(string workspaceRoot, RenamePlan plan, string oldName, string newName)
+    private static IReadOnlyList<string> Warnings(string workspaceRoot, RenamePlan plan, string oldName, string newName) =>
+        Warnings(workspaceRoot, plan.Covered, plan.StringUses, oldName, newName);
+
+    // Shared with the member renames: the code the compilations did not read, and the strings.
+    internal static IReadOnlyList<string> Warnings(
+        string workspaceRoot, IReadOnlySet<string> covered, IReadOnlyList<string> stringUses, string oldName, string newName)
     {
         var warnings = new List<string>();
         var word = new Regex($@"\b{Regex.Escape(oldName)}\b");
@@ -429,7 +373,7 @@ public static class ClassRenameService
                 || f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                 || f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 || f.Contains("DeletedClasses", StringComparison.OrdinalIgnoreCase)
-                || plan.Covered.Contains(Path.GetFullPath(f)))
+                || covered.Contains(Path.GetFullPath(f)))
                 continue;
 
             string text;
@@ -457,13 +401,13 @@ public static class ClassRenameService
             warnings.Add($"These files may still use '{oldName}' and were not changed: {Shown(uncovered)}. "
                 + $"Rename it to '{newName}' there, or that code will not compile.");
 
-        if (plan.StringUses.Count > 0)
-            warnings.Add($"Text \"{oldName}\" in {Shown(plan.StringUses)} was left as it is: strings are not renamed.");
+        if (stringUses.Count > 0)
+            warnings.Add($"Text \"{oldName}\" in {Shown(stringUses)} was left as it is: strings are not renamed.");
 
         return warnings;
     }
 
-    private static string Shown(IEnumerable<string> names)
+    internal static string Shown(IEnumerable<string> names)
     {
         var list = names.ToList();
         return string.Join(", ", list.Take(MaxShown))

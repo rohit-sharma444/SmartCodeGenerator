@@ -86,8 +86,9 @@ public static class MethodCommands
                     HelpOrder = 410,
                     Category = "Methods",
                     Command = "rename method <old> to <new> in <class name>",
-                    Description = "Renames a method on a class or an interface, every overload of it. References "
-                                + "elsewhere are not updated; the command names the code that still uses the old name.",
+                    Description = "Renames a method on a class or an interface, every overload of it, and the "
+                                + "same method on the classes that implement or override it. Calls and other "
+                                + "references in the workspace are renamed too.",
                     Example = "rename method Save to Store in Employee"
                 },
             ],
@@ -157,15 +158,12 @@ public static class MethodCommands
 
         UseDeclaredNames(ctx, member: "Method");
 
-        var ok = ClassMethodEditService.RenameMethod(
+        var result = ClassMethodEditService.Rename(
             ctx.WorkspaceRoot, ctx.Command.ClassName,
-            ctx.Command.MethodName, ctx.Command.NewMethodName, out var message);
-        Output.Line(message);
-        if (ok)
-        {
-            WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "renamed");
-            WarnOfImplementers(ctx, $"rename {ctx.Command.MethodName} to {ctx.Command.NewMethodName} there as well, or that code will not compile.");
-        }
-        return OutcomeOf(ok);
+            ctx.Command.MethodName, ctx.Command.NewMethodName);
+        Output.Line(result.Message);
+        foreach (var warning in result.Warnings)
+            Output.Warning(warning);
+        return OutcomeOf(result.Ok);
     }
 }

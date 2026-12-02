@@ -5,9 +5,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CodeGenerationEngine.Core;
 
 /// <summary>
-/// Deletes or renames a method declared in one class. Scope matches
-/// <see cref="ClassPropertyRenameService"/>: the declaration only, no reference updates,
-/// and the file is written back with <c>ToFullString</c> so the user's layout survives.
+/// Deletes or renames a method declared in one class. Delete changes the declaration only; rename
+/// is <see cref="MemberRename"/>. Files are written back with their layout intact.
 /// </summary>
 public static class ClassMethodEditService
 {
@@ -47,63 +46,79 @@ public static class ClassMethodEditService
     }
 
     /// <summary>
-    /// Renames the method — every overload of it, since they share the one name, in whichever of
-    /// the class's partial files each one is.
+    /// Renames the method (every overload of it in the named class, since they share the one name,
+    /// in whichever of the class's partial files each one is), every reference to it in the
+    /// workspace, and the methods it is tied to: the interface method it implements, the other
+    /// implementations, the overrides. Text the binding cannot see is reported as a warning.
     /// </summary>
     public static bool RenameMethod(
         string workspaceRoot, string className, string oldName, string newName, out string message)
     {
-        if (!TryLoadParts(workspaceRoot, className, out var parts, out message))
-            return false;
+        var result = Rename(workspaceRoot, className, oldName, newName);
+        message = result.Message;
+        return result.Ok;
+    }
 
-        // As declared, for the messages: "order" found Order.
-        className = parts[0].Node.Identifier.Text;
-
-        var matches = MethodsNamed(parts, oldName);
-
-        if (matches.Count == 0)
+    public static MemberRenameResult Rename(string workspaceRoot, string className, string oldName, string newName) =>
+        MemberRename.Guard(() =>
         {
-            message = NotFound(parts, oldName, "Method");
-            return false;
-        }
+            if (!TryLoadParts(workspaceRoot, className, out var parts, out var failure))
+                return MemberRename.Refused(failure);
 
-        var name = matches[0].Member.Identifier.Text;
+            var matches = MethodsNamed(parts, oldName);
 
-        if (MemberNames.NotAnIdentifier(newName, "method") is { } bad)
-        {
-            message = bad;
-            return false;
-        }
+            if (matches.Count == 0)
+                return MemberRename.Refused(NotFound(parts, oldName, "Method"));
 
+            // As declared, for the messages: "order" found Order.
+            className = parts[0].Node.Identifier.Text;
+            var name = matches[0].Member.Identifier.Text;
+
+            if (MemberNames.NotAnIdentifier(newName, "method") is { } bad)
+                return MemberRename.Refused(bad);
+
+            // A partial method's two parts (declaration and implementation) are one overload.
+            var count = matches.Count(m => !IsPartialImplementation(m.Member, matches.Select(x => x.Member)));
+            var overloads = count > 1 ? $" ({count} overloads)" : string.Empty;
+
+            return MemberRename.Run(
+                workspaceRoot, parts, className, name, newName, MemberKind.Method, "Method", overloads,
+                (classParts, declared, renamed) => MethodClashIn(classParts, declared, renamed, newName),
+                m => m is MethodDeclarationSyntax method && method.Identifier.Text == name,
+                (warnings, family) =>
+                {
+                    // Overloads of the name in a class the rename reaches that nothing ties to
+                    // the family keep their name; a call to one is not a call to the family.
+                    foreach (var unlinked in family.UnlinkedOverloads)
+                        warnings.Add($"{unlinked.Signature} in {unlinked.ClassName} was not renamed: it is not part of the family.");
+                });
+        });
+
+    // Why newName cannot be used in this class (all its parts), or null. The methods being
+    // renamed are those renamed says: in the named class every overload of the name, in another
+    // class of the family only its family members (an unlinked overload keeps the old name).
+    private static string? MethodClashIn(
+        IReadOnlyList<ClassPart> parts, string className, Func<MemberDeclarationSyntax, bool> renamed, string newName)
+    {
         if (parts.Any(p => p.Node.Members.OfType<MethodDeclarationSyntax>()
                 .Any(m => m.Identifier.Text.Equals(newName, StringComparison.Ordinal))))
-        {
-            message = $"Method '{newName}' already exists in '{className}'.";
-            return false;
-        }
+            return $"Method '{newName}' already exists in '{className}'.";
 
-        if (MemberNames.Taken(parts, newName, matches.Select(m => m.Member)) is { } taken)
-        {
-            message = taken;
-            return false;
-        }
+        var own = parts.SelectMany(p => p.Node.Members.OfType<MethodDeclarationSyntax>()).Where(renamed);
+        return MemberNames.Taken(parts, newName, own);
+    }
 
-        // One write per file: two parts in one file share its root, and a write per part would
-        // overwrite the first part's rename with the second's.
-        foreach (var group in matches.GroupBy(m => m.Part.File, StringComparer.OrdinalIgnoreCase))
-        {
-            var root = group.First().Part.Root.ReplaceNodes(group.Select(m => m.Member), (original, _) =>
-                original.WithIdentifier(SyntaxFactory.Identifier(newName).WithTriviaFrom(original.Identifier)));
+    // The implementing part of a partial method whose declaring part (no body, same parameter
+    // types) is among the others.
+    private static bool IsPartialImplementation(MethodDeclarationSyntax method, IEnumerable<MethodDeclarationSyntax> all)
+    {
+        static bool Partial(MethodDeclarationSyntax m) => m.Modifiers.Any(SyntaxKind.PartialKeyword);
+        static bool HasBody(MethodDeclarationSyntax m) => m.Body != null || m.ExpressionBody != null;
+        static string Types(MethodDeclarationSyntax m) =>
+            string.Join(",", m.ParameterList.Parameters.Select(p => p.Type?.ToString() ?? string.Empty));
 
-            if (!TryWrite(group.Key, root, string.Empty, out message))
-                return false;
-        }
-
-        var overloads = matches.Count > 1 ? $" ({matches.Count} overloads)" : string.Empty;
-
-        message = $"Method '{name}' renamed to '{newName}' in '{className}'{overloads}. "
-            + "References elsewhere were not updated.";
-        return true;
+        return Partial(method) && HasBody(method)
+            && all.Any(o => o != method && Partial(o) && !HasBody(o) && Types(o) == Types(method));
     }
 
     private static List<(ClassPart Part, MethodDeclarationSyntax Member)> MethodsNamed(
