@@ -126,4 +126,109 @@ public sealed class MemberFamilyTests
         Assert.AreEqual("D", r.UnlinkedOverloads[0].ClassName);
         Assert.AreEqual("Save(int)", r.UnlinkedOverloads[0].Signature);
     }
+
+    private const string InheritedApp = """
+        using Lib;
+        namespace App;
+        public class Base { public void Save() { } public void Dispose() { } }
+        public class D : Base, I { }
+        public class E : Base, IDisposable { }
+        """;
+
+    [TestMethod]
+    public void An_implementation_inherited_from_a_base_class_is_linked_from_the_interface()
+    {
+        var ws = TwoProjects("namespace Lib; public interface I { void Save(); }", InheritedApp);
+
+        var r = MemberFamily.Find(ws, "I", "Save", MemberKind.Method);
+
+        Assert.IsNull(r.Refusal);
+        CollectionAssert.AreEqual(new[] { "Base", "I" }, Classes(r));
+    }
+
+    [TestMethod]
+    public void An_implementation_inherited_from_a_base_class_is_linked_from_the_base()
+    {
+        var ws = TwoProjects("namespace Lib; public interface I { void Save(); }", InheritedApp);
+
+        var r = MemberFamily.Find(ws, "Base", "Save", MemberKind.Method);
+
+        Assert.IsNull(r.Refusal);
+        CollectionAssert.AreEqual(new[] { "Base", "I" }, Classes(r));
+    }
+
+    [TestMethod]
+    public void An_inherited_framework_interface_member_is_refused()
+    {
+        var ws = TwoProjects("namespace Lib; public interface I { void Save(); }", InheritedApp);
+
+        var r = MemberFamily.Find(ws, "Base", "Dispose", MemberKind.Method);
+
+        Assert.IsNotNull(r.Refusal);
+        Assert.Contains("from the framework", r.Refusal);
+    }
+
+    [TestMethod]
+    public void A_direct_framework_interface_implementation_is_refused()
+    {
+        var ws = TwoProjects("namespace Lib; public class Other { }", "namespace App; public class R : IDisposable { public void Dispose() { } }");
+
+        var r = MemberFamily.Find(ws, "R", "Dispose", MemberKind.Method);
+
+        Assert.IsNotNull(r.Refusal);
+        Assert.Contains("implements IDisposable.Dispose from the framework", r.Refusal);
+    }
+
+    [TestMethod]
+    public void A_generic_interface_is_reached_from_its_implementation()
+    {
+        var ws = TwoProjects(
+            "namespace Lib; public interface IRepo<T> { T Get(); }",
+            """
+            using Lib;
+            namespace App;
+            public class Order { }
+            public class OrderRepo : IRepo<Order> { public Order Get() => new(); }
+            """);
+
+        var r = MemberFamily.Find(ws, "OrderRepo", "Get", MemberKind.Method);
+
+        Assert.IsNull(r.Refusal);
+        CollectionAssert.AreEqual(new[] { "IRepo", "OrderRepo" }, Classes(r));
+    }
+
+    [TestMethod]
+    public void A_hidden_member_is_not_in_the_family()
+    {
+        var ws = TwoProjects(
+            "namespace Lib; public class Other { }",
+            """
+            namespace App;
+            public class A { public int Size() => 1; }
+            public class B : A { public new int Size() => 2; }
+            """);
+
+        var r = MemberFamily.Find(ws, "A", "Size", MemberKind.Method);
+
+        Assert.IsNull(r.Refusal);
+        CollectionAssert.AreEqual(new[] { "A" }, Classes(r));
+    }
+
+    [TestMethod]
+    public void A_property_override_chain_is_one_family()
+    {
+        var ws = TwoProjects(
+            "namespace Lib; public abstract class Shape { public abstract int Sides { get; } }",
+            """
+            using Lib;
+            namespace App;
+            public class Tri : Shape { public override int Sides => 3; }
+            public class Equi : Tri { public override int Sides => 3; }
+            """);
+
+        var r = MemberFamily.Find(ws, "Equi", "Sides", MemberKind.Property);
+
+        Assert.IsNull(r.Refusal);
+        CollectionAssert.AreEqual(new[] { "Equi", "Shape", "Tri" }, Classes(r));
+    }
 }

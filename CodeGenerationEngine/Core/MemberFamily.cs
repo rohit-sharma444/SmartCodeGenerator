@@ -65,13 +65,24 @@ internal static class MemberFamily
                         break;
                 }
 
-                // The interface members that this one is the implementation of in its type.
-                foreach (var iface in t.AllInterfaces)
-                    foreach (var im in iface.GetMembers(name).Where(x => IsKind(x, kind)))
-                        if (SameId(t.FindImplementationForInterfaceMember(im), m))
-                            links.Add(im);
-
                 candidates.Add((m, Id(m), links));
+            }
+        }
+
+        // Interface members and their implementations, found from the implementing type so that a
+        // member inherited from a base class (class D : Base, I) is tied to the interface too.
+        var byId = candidates.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Links);
+        foreach (var t in types)
+        {
+            foreach (var iface in t.AllInterfaces)
+            {
+                foreach (var im in iface.GetMembers(name).Where(x => IsKind(x, kind)))
+                {
+                    var impl = t.FindImplementationForInterfaceMember(im);
+                    if (impl is not null && IsKind(impl, kind) && SimpleName(impl) == name
+                        && byId.TryGetValue(Id(impl), out var links) && links.All(l => Id(l) != Id(im)))
+                        links.Add(im);
+                }
             }
         }
 
