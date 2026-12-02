@@ -399,13 +399,16 @@ public class SourceFidelityEditTests
             }
             """);
 
-        Assert.IsTrue(ClassPropertyRenameService.RenameProperty(_root, "Customer", "Name", "FullName", out var message), message);
-
-        // The rename updates Report.Of, so the use is now of FullName.
-        var users = MemberReferences.UsersOf(_root, "Customer", "FullName");
+        // Asked before the rename: EntityBase's GetType().Name is System.Type's, not Customer's.
+        var users = MemberReferences.UsersOf(_root, "Customer", "Name");
 
         CollectionAssert.Contains(users.ToList(), "Report.Of()");
         Assert.IsFalse(users.Any(u => u.StartsWith("EntityBase", StringComparison.Ordinal)), string.Join(", ", users));
+
+        Assert.IsTrue(ClassPropertyRenameService.RenameProperty(_root, "Customer", "Name", "FullName", out var message), message);
+
+        StringAssert.Contains(File.ReadAllText(PathOf("Report.cs")), "customer.FullName");
+        StringAssert.Contains(File.ReadAllText(PathOf("EntityBase.cs")), "GetType().Name");
     }
 
     [TestMethod]

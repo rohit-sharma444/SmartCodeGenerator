@@ -191,7 +191,7 @@ public sealed class MemberRenameReferencesTests
 
         Assert.IsTrue(r.Ok, r.Message);
         var all = string.Join(" | ", r.Warnings);
-        Assert.Contains("Saved data in orders.json still has 'Total'", all);
+        Assert.Contains("Saved data in " + Path.Combine("data", "orders.json") + " still has 'Total'", all);
         Assert.Contains("under 'Amount'", all);
         Assert.Contains("[{\"Total\": 5}]", Read("data/orders.json"));
     }
@@ -218,5 +218,44 @@ public sealed class MemberRenameReferencesTests
         var edits = SymbolRename.Collect(ws, family.SymbolIds, "Total", "Amount", _workspace);
 
         Assert.IsEmpty(edits.Unbound, string.Join(", ", edits.Unbound));
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        var service = Read("App/OrderService.cs");
+        Assert.Contains("new { Total = 1 }", service);
+        Assert.Contains("Pay(Total: 1)", service);
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void A_rename_that_only_changes_the_case_is_allowed_and_one_other_file_is_singular()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Order.cs", "namespace App; public class Order { public decimal amount { get; set; } }");
+        Write("App/OrderService.cs", "namespace App; public class OrderService { public decimal Get(Order o) => o.amount; }");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "amount", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.Contains("References updated in 1 other file: OrderService.cs.", r.Message);
+        Assert.Contains("o.Amount", Read("App/OrderService.cs"));
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void Saved_data_in_a_build_folder_is_not_reported_and_the_path_is_relative()
+    {
+        AppProject();
+        Write("data/orders.json", "{\"Total\": 1}");
+        Write("App/bin/Debug/old.json", "{\"Total\": 1}");
+        Write("node_modules/x/y.json", "{\"Total\": 1}");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        var all = string.Join(" | ", r.Warnings);
+        Assert.Contains(Path.Combine("data", "orders.json"), all);
+        Assert.DoesNotContain("old.json", all);
+        Assert.DoesNotContain("y.json", all);
     }
 }

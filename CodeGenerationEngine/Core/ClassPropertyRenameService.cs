@@ -51,35 +51,42 @@ public static class ClassPropertyRenameService
             if (MemberNames.NotAnIdentifier(newName, "property") is { } bad)
                 return Refused(bad);
 
+            // The named class's clash checks come first: they are cheap, and today's messages
+            // must not wait for a compile of the workspace.
+            if (ClashIn(parts, className, property, newName) is { } clash)
+                return Refused(clash);
+
             var ws = SymbolRename.CompileWorkspace(workspaceRoot);
             var family = MemberFamily.Find(ws, className, name, MemberKind.Property);
             if (family.Refusal is { } refusal)
                 return Refused(refusal);
 
-            // The named class first, then the others as the family lists them.
+            // The same checks for every other class of the family: a rename that fits the named
+            // class can still collide in an implementer. Each is read from the file that declares
+            // the family member, so two types of one name in different namespaces are both checked;
+            // only the parts of a partial class that live in other files are not read.
+            var namedFiles = parts.Select(p => Path.GetFullPath(p.File)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seen = new HashSet<(string, string)>();
+            foreach (var member in family.Members)
+            {
+                var file = Path.GetFullPath(member.File);
+                if ((member.ClassName == className && namedFiles.Contains(file)) || !seen.Add((member.ClassName, file)))
+                    continue;
+
+                var root = CSharpSyntaxTree.ParseText(Validation.SourceFileText.Load(file)).GetRoot();
+                var memberParts = root.DescendantNodes().OfType<TypeDeclarationSyntax>()
+                    .Where(t => t.Identifier.Text == member.ClassName)
+                    .Select(t => new ClassPart(file, root, t))
+                    .ToList();
+                var own = memberParts.SelectMany(p => p.Node.Members.OfType<PropertyDeclarationSyntax>())
+                    .FirstOrDefault(x => x.Identifier.Text == name);
+
+                if (ClashIn(memberParts, member.ClassName, own, newName) is { } other)
+                    return Refused(other);
+            }
+
             var classes = family.Members.Select(m => m.ClassName)
                 .Prepend(className).Distinct(StringComparer.Ordinal).ToList();
-
-            // The clash checks run for every class of the family: a rename that fits the named
-            // class can still collide in an implementer.
-            foreach (var familyClass in classes)
-            {
-                if (familyClass != className
-                    && !ClassMethodEditService.TryLoadParts(workspaceRoot, familyClass, out parts, out failure))
-                    return Refused(failure);
-
-                var own = familyClass == className
-                    ? property
-                    : ClassMethodEditService.PropertyNamed(parts, name)?.Property;
-                var except = own is null ? [] : new[] { own };
-
-                if (parts.Any(p => p.Node.Members.OfType<PropertyDeclarationSyntax>()
-                        .Any(x => x != own && x.Identifier.Text.Equals(newName, StringComparison.Ordinal))))
-                    return Refused($"Property '{newName}' already exists in '{familyClass}'.");
-
-                if (MemberNames.Taken(parts, newName, except) is { } taken)
-                    return Refused(taken);
-            }
 
             var collected = SymbolRename.Collect(ws, family.SymbolIds, name, newName, workspaceRoot);
 
@@ -87,6 +94,10 @@ public static class ClassPropertyRenameService
             // workspace untouched.
             if (Relationships.RelationshipWriter.Unreadable(collected.Edits.Select(e => e.Path)) is { } unreadable)
                 return Refused(unreadable);
+
+            // Before Apply: a folder that cannot be read must not turn a rename that is done into
+            // a refusal.
+            var warnings = Warnings(workspaceRoot, ws, collected, name, newName);
 
             if (!SymbolRename.Apply(collected.Edits, [], name, out var applied))
                 return Refused(applied);
@@ -102,15 +113,25 @@ public static class ClassPropertyRenameService
                         + $"{ClassRenameService.Shown(others.Select(f => Path.GetFileName(f)))}."
                     : string.Empty);
 
-            return new MemberRenameResult(true, message, Warnings(workspaceRoot, ws, collected, name, newName), classes);
+            return new MemberRenameResult(true, message, warnings, classes);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Validation.NotUtf8Exception)
         {
             return Refused(ex.Message);
         }
     }
 
     private static MemberRenameResult Refused(string message) => new(false, message, [], []);
+
+    // Why newName cannot be used in this class (all its parts), or null. own is the property being renamed.
+    private static string? ClashIn(IReadOnlyList<ClassPart> parts, string className, PropertyDeclarationSyntax? own, string newName)
+    {
+        if (parts.Any(p => p.Node.Members.OfType<PropertyDeclarationSyntax>()
+                .Any(x => x != own && x.Identifier.Text.Equals(newName, StringComparison.Ordinal))))
+            return $"Property '{newName}' already exists in '{className}'.";
+
+        return MemberNames.Taken(parts, newName, own is null ? [] : [own]);
+    }
 
     private static List<string> Warnings(
         string workspaceRoot, WorkspaceCompilations ws, CollectedEdits collected, string oldName, string newName)
@@ -121,22 +142,36 @@ public static class ClassPropertyRenameService
             warnings.Add($"These uses of '{oldName}' could not be checked and were not renamed: "
                 + $"{ClassRenameService.Shown(collected.Unbound)}.");
 
-        warnings.AddRange(ClassRenameService.Warnings(
-            workspaceRoot, ws.CoveredFiles, collected.StringUses, oldName, newName));
+        try
+        {
+            warnings.AddRange(ClassRenameService.Warnings(
+                workspaceRoot, ws.CoveredFiles, collected.StringUses, oldName, newName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            warnings.Add($"Some folders could not be read, so code in them was not checked for '{oldName}'.");
+        }
 
         // Saved data is keyed by the property name; the app reads nothing under the new one.
         var key = new Regex($@"""{Regex.Escape(oldName)}""\s*:");
         var data = new List<string>();
-        foreach (var f in Directory.EnumerateFiles(workspaceRoot, "*.json", SearchOption.AllDirectories))
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+        foreach (var f in Directory.EnumerateFiles(workspaceRoot, "*.json", options))
         {
-            var sep = Path.DirectorySeparatorChar;
-            if (f.Contains($"{sep}bin{sep}") || f.Contains($"{sep}obj{sep}") || f.Contains($"{sep}.codegen{sep}"))
+            var relative = Path.GetRelativePath(workspaceRoot, f);
+            var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var folders = segments[..^1];
+            if (folders.Any(x => x.Equals("bin", StringComparison.OrdinalIgnoreCase)
+                    || x.Equals("obj", StringComparison.OrdinalIgnoreCase)
+                    || x.Equals(".codegen", StringComparison.OrdinalIgnoreCase)
+                    || x.Equals("node_modules", StringComparison.OrdinalIgnoreCase))
+                || relative.Contains($"wwwroot{Path.DirectorySeparatorChar}lib{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
                 continue;
 
             try
             {
                 if (key.IsMatch(File.ReadAllText(f)))
-                    data.Add(Path.GetFileName(f));
+                    data.Add(relative);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
