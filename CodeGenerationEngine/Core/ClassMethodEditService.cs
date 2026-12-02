@@ -77,7 +77,9 @@ public static class ClassMethodEditService
             if (MemberNames.NotAnIdentifier(newName, "method") is { } bad)
                 return MemberRename.Refused(bad);
 
-            var overloads = matches.Count > 1 ? $" ({matches.Count} overloads)" : string.Empty;
+            // A partial method's two parts (declaration and implementation) are one overload.
+            var count = matches.Count(m => !IsPartialImplementation(m.Member, matches.Select(x => x.Member)));
+            var overloads = count > 1 ? $" ({count} overloads)" : string.Empty;
 
             return MemberRename.Run(
                 workspaceRoot, parts, className, name, newName, MemberKind.Method, "Method", overloads,
@@ -104,6 +106,19 @@ public static class ClassMethodEditService
 
         var own = parts.SelectMany(p => p.Node.Members.OfType<MethodDeclarationSyntax>()).Where(renamed);
         return MemberNames.Taken(parts, newName, own);
+    }
+
+    // The implementing part of a partial method whose declaring part (no body, same parameter
+    // types) is among the others.
+    private static bool IsPartialImplementation(MethodDeclarationSyntax method, IEnumerable<MethodDeclarationSyntax> all)
+    {
+        static bool Partial(MethodDeclarationSyntax m) => m.Modifiers.Any(SyntaxKind.PartialKeyword);
+        static bool HasBody(MethodDeclarationSyntax m) => m.Body != null || m.ExpressionBody != null;
+        static string Types(MethodDeclarationSyntax m) =>
+            string.Join(",", m.ParameterList.Parameters.Select(p => p.Type?.ToString() ?? string.Empty));
+
+        return Partial(method) && HasBody(method)
+            && all.Any(o => o != method && Partial(o) && !HasBody(o) && Types(o) == Types(method));
     }
 
     private static List<(ClassPart Part, MethodDeclarationSyntax Member)> MethodsNamed(

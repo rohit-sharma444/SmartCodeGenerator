@@ -525,6 +525,50 @@ public sealed class MemberRenameReferencesTests
     }
 
     [TestMethod]
+    // Round 3: the implementing part of a partial method has its own location; both parts are one
+    // member and one overload.
+    public void A_partial_method_is_renamed_in_both_parts()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/D.cs", "namespace App;\r\npublic partial class D\r\n{\r\n    public partial void Write(string s);\r\n}\r\n");
+        Write("App/D.Impl.cs", "namespace App;\r\npublic partial class D\r\n{\r\n    public partial void Write(string s) { }\r\n}\r\n");
+        Write("App/Use.cs", "namespace App;\r\npublic class Use { public void Run(D d) => d.Write(\"x\"); }\r\n");
+
+        var r = ClassMethodEditService.Rename(_workspace, "D", "Write", "Emit");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.DoesNotContain("overloads", r.Message);
+        foreach (var f in new[] { "App/D.cs", "App/D.Impl.cs", "App/Use.cs" })
+        {
+            Assert.IsFalse(Mentions(Read(f), "Write"), f);
+            Assert.IsTrue(Mentions(Read(f), "Emit"), f);
+        }
+
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    // Round 3: a C# 13 partial property, declared in one file and implemented in another.
+    public void A_partial_property_is_renamed_in_both_parts()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/D.cs", "namespace App;\r\npublic partial class D\r\n{\r\n    public partial decimal Total { get; set; }\r\n}\r\n");
+        Write("App/D.Impl.cs", "namespace App;\r\npublic partial class D\r\n{\r\n    private decimal _total;\r\n    public partial decimal Total { get => _total; set => _total = value; }\r\n}\r\n");
+        Write("App/Use.cs", "namespace App;\r\npublic class Use { public decimal Get(D d) => d.Total; }\r\n");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "D", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        foreach (var f in new[] { "App/D.cs", "App/D.Impl.cs", "App/Use.cs" })
+        {
+            Assert.IsFalse(Mentions(Read(f), "Total"), f);
+            Assert.IsTrue(Mentions(Read(f), "Amount"), f);
+        }
+
+        AssertCompiles();
+    }
+
+    [TestMethod]
     // The checks above must not refuse what cannot change meaning: a type named like the new
     // name, a local of that name read on the right of an initialiser, an unrelated class's member.
     public void Names_that_cannot_capture_a_use_do_not_refuse()

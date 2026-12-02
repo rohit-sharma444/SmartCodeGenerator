@@ -184,7 +184,7 @@ internal static class MemberFamily
         }
 
         var declarations = new HashSet<(string, TextSpan)>();
-        foreach (var r in family.SelectMany(c => c.Symbol.DeclaringSyntaxReferences))
+        foreach (var r in family.SelectMany(c => DeclarationsOf(c.Symbol)))
             if (!string.IsNullOrEmpty(r.SyntaxTree.FilePath))
                 declarations.Add((Path.GetFullPath(r.SyntaxTree.FilePath), r.Span));
 
@@ -421,7 +421,7 @@ internal static class MemberFamily
     /// </summary>
     internal static string Key(ISymbol s)
     {
-        var definition = s.OriginalDefinition;
+        var definition = DefinitionPart(s.OriginalDefinition);
         var file = definition.Locations
             .Where(l => l.IsInSource && !string.IsNullOrEmpty(l.SourceTree?.FilePath))
             .Select(l => Path.GetFullPath(l.SourceTree!.FilePath).ToUpperInvariant())
@@ -429,6 +429,25 @@ internal static class MemberFamily
             .FirstOrDefault();
         return file is null ? Id(definition) : $"{Id(definition)}@{file}";
     }
+
+    /// <summary>
+    /// The declaring part of a partial method or property: the implementing part is the same
+    /// member, though it is declared (and located) in another file.
+    /// </summary>
+    internal static ISymbol DefinitionPart(ISymbol s) => s switch
+    {
+        IMethodSymbol { PartialDefinitionPart: { } part } => part,
+        IPropertySymbol { PartialDefinitionPart: { } part } => part,
+        _ => s,
+    };
+
+    // The declaration of the member and, for a partial one, of its implementing part.
+    private static IEnumerable<SyntaxReference> DeclarationsOf(ISymbol s) => s switch
+    {
+        IMethodSymbol { PartialImplementationPart: { } impl } => s.DeclaringSyntaxReferences.Concat(impl.DeclaringSyntaxReferences),
+        IPropertySymbol { PartialImplementationPart: { } impl } => s.DeclaringSyntaxReferences.Concat(impl.DeclaringSyntaxReferences),
+        _ => s.DeclaringSyntaxReferences,
+    };
 
     /// <summary>The documentation id part of a <see cref="Key"/>.</summary>
     internal static string IdOfKey(string key)
