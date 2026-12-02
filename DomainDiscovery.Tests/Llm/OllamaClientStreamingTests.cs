@@ -32,7 +32,7 @@ internal sealed class ScriptedStream : Stream
             {
                 if (_hangAtEnd)
                     // Exactly a model that has stopped saying anything but never says it is done.
-                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                    await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
 
                 return 0;
             }
@@ -79,7 +79,7 @@ internal sealed class StreamingHandler : HttpMessageHandler
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (request.Content is not null)
-            LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken);
+            LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
         return new HttpResponseMessage(HttpStatusCode.OK)
         {

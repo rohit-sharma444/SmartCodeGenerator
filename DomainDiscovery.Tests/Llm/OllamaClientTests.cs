@@ -27,7 +27,7 @@ internal sealed class StubHandler : HttpMessageHandler
         LastRequestUri = request.RequestUri;
 
         if (request.Content is not null)
-            LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken);
+            LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
         return new HttpResponseMessage(_status)
         {
@@ -153,7 +153,7 @@ public class OllamaClientTests
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            await Task.Delay(Timeout.Infinite, cancellationToken);
+            await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException("unreachable");
         }
     }
