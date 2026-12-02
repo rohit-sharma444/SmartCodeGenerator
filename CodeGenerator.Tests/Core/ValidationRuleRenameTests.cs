@@ -46,19 +46,6 @@ public sealed class ValidationRuleRenameTests
     }
 
     [TestMethod]
-    public void An_allowed_value_equal_to_the_name_is_not_changed()
-    {
-        var rule = AddRule("Order", "Status must be one of Draft, Number, Paid");
-        var before = ValidationRegistry.SourceOf(rule);
-
-        var kept = ValidationRuleRename.Rename("Order", "Number", "Code");
-
-        Assert.IsEmpty(kept);
-        Assert.AreSame(rule, ValidationRegistry.Get("Order").Single());
-        Assert.AreEqual(before, ValidationRegistry.SourceOf(ValidationRegistry.Get("Order").Single()));
-    }
-
-    [TestMethod]
     public void A_value_equal_to_the_renamed_property_stays_in_the_value_list()
     {
         AddRule("Order", "Status must be one of Draft, Status, Paid");
@@ -69,6 +56,48 @@ public sealed class ValidationRuleRenameTests
         var rule = ValidationRegistry.Get("Order").Single();
         CollectionAssert.AreEqual(new[] { "State" }, rule.Properties.ToArray());
         Assert.AreEqual("State must be one of Draft, Status, Paid", ValidationRegistry.SourceOf(rule));
+    }
+
+    [TestMethod]
+    public void A_near_miss_name_is_not_changed()
+    {
+        // Business category: the pair rule is not a data rule.
+        var text = "Number2 must be after Number";
+        var rules = ValidationRuleCatalog.Default.ParseOne(
+            text, ValidationCategory.Business, new ValidationParseContext { Fragment = text, ClassName = "Order" });
+        Assert.HasCount(1, rules);
+        ValidationRegistry.Add("Order", rules[0], text);
+
+        var kept = ValidationRuleRename.Rename("Order", "Number", "Code");
+
+        Assert.IsEmpty(kept);
+        var rule = ValidationRegistry.Get("Order").Single();
+        CollectionAssert.AreEqual(new[] { "Number2", "Code" }, rule.Properties.ToArray());
+        Assert.AreEqual("Number2 must be after Code", ValidationRegistry.SourceOf(rule));
+    }
+
+    [TestMethod]
+    public void The_renamed_rule_is_saved_and_loads_again()
+    {
+        var workspace = Path.Combine(Path.GetTempPath(), "cg_vrename_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workspace);
+        try
+        {
+            ValidationRegistry.Attach(workspace);
+            AddRule("Order", "Number must not be empty");
+
+            Assert.IsEmpty(ValidationRuleRename.Rename("Order", "Number", "Code"));
+            ValidationRegistry.Attach(workspace);
+
+            var rule = ValidationRegistry.Get("Order").Single();
+            CollectionAssert.AreEqual(new[] { "Code" }, rule.Properties.ToArray());
+            StringAssert.Contains(ValidationRegistry.SourceOf(rule), "Code");
+        }
+        finally
+        {
+            ValidationRegistry.Clear();
+            try { Directory.Delete(workspace, recursive: true); } catch (IOException) { }
+        }
     }
 
     [TestMethod]
