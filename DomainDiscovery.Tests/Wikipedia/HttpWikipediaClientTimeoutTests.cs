@@ -23,12 +23,17 @@ public class HttpWikipediaClientTimeoutTests
         }
     }
 
-    /// <summary>A context whose posts run only after 5 s, as xUnit's does when every worker is
-    /// running another test.</summary>
+    /// <summary>How long <see cref="BusyContext"/> holds each post: far past the bound below, so
+    /// a request that resumes on the context cannot pass, and a loaded CI runner cannot fail one
+    /// that does not.</summary>
+    private static readonly TimeSpan BusyFor = TimeSpan.FromSeconds(30);
+
+    /// <summary>A context whose posts run only after <see cref="BusyFor"/>, as xUnit's does when
+    /// every worker is running another test.</summary>
     private sealed class BusyContext : SynchronizationContext
     {
         public override void Post(SendOrPostCallback d, object? state)
-            => new Thread(() => { Thread.Sleep(5000); d(state); }) { IsBackground = true }.Start();
+            => new Thread(() => { Thread.Sleep(BusyFor); d(state); }) { IsBackground = true }.Start();
     }
 
     private static string NewCacheDir()
@@ -116,9 +121,11 @@ public class HttpWikipediaClientTimeoutTests
             var extract = client.FetchExtract("Book");
             stopwatch.Stop();
 
-            // The bound is the assertion: a request that resumes on the context takes 5 s or more.
+            // The bound is the assertion: a request that resumes on the context takes BusyFor
+            // (30 s) or more. 3 s was too close: the fixed request took 3.7 s once on a loaded CI
+            // runner (the 250 ms timeout's timer and the 150 ms throttle wait for CPU too).
             Assert.Equal(string.Empty, extract);
-            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(3),
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(15),
                 $"FetchExtract took {stopwatch.Elapsed}; the timeout waited for the caller's context.");
         }
         finally
