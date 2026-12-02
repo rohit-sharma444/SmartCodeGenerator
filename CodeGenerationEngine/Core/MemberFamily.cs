@@ -136,13 +136,23 @@ internal static class MemberFamily
         var namedTypeId = Id(type);
 
         string? refusal = null;
-        foreach (var (_, _, _, links) in family)
+        foreach (var (_, symbol, _, links) in family)
         {
             foreach (var l in links.Where(l => !l.Locations.Any(x => x.IsInSource)))
             {
                 var verb = l.ContainingType.TypeKind == TypeKind.Interface ? "implements" : "overrides";
                 refusal ??= $"'{name}' {verb} {l.ContainingType.Name}.{name} from the framework, so it cannot be renamed.";
             }
+
+            // Only a member the user declared as a property or method can be renamed: a positional
+            // record's property is declared by its parameter, and renaming its uses alone leaves
+            // the record without the new name.
+            var declared = symbol.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).ToList();
+            if (declared.Any(d => d is ParameterSyntax))
+                refusal ??= $"'{name}' in {symbol.ContainingType.Name} is a positional record parameter, so it cannot be renamed.";
+            else if (symbol.IsImplicitlyDeclared || declared.Count == 0
+                || declared.Any(d => d is not (PropertyDeclarationSyntax or MethodDeclarationSyntax)))
+                refusal ??= $"'{name}' in {symbol.ContainingType.Name} is declared by the compiler, so it cannot be renamed.";
         }
 
         var members = new List<FamilyMember>();

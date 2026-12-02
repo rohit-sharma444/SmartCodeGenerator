@@ -477,6 +477,23 @@ public sealed class MemberRenameReferencesTests
     }
 
     [TestMethod]
+    // P7: Invoice's Total is declared by its record parameter. It was reported renamed, i.Total
+    // was renamed, and Invoice.cs was left as it was (CS0535, CS1061).
+    public void A_positional_record_parameter_in_the_family_refuses()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/ITotal.cs", "namespace App;\r\npublic interface ITotal { decimal Total { get; } }\r\n");
+        Write("App/Invoice.cs", "namespace App;\r\npublic record Invoice(decimal Total) : ITotal;\r\n");
+        Write("App/Order.cs", "namespace App;\r\npublic class Order : ITotal { public decimal Total { get; set; } }\r\n");
+        Write("App/Use.cs", "namespace App;\r\npublic class Use { public decimal Get(ITotal i) => i.Total; }\r\n");
+        var before = AllBytes();
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        AssertRefusedUnchanged(r, before, "'Total' in Invoice is a positional record parameter");
+    }
+
+    [TestMethod]
     // Minor 8: D's save(int) is not in the family and keeps its name, so after a case-only rename
     // D would hold Save and save, which every later edit has to refuse as ambiguous.
     public void A_case_only_rename_beside_an_unlinked_overload_in_a_family_class_is_refused()
