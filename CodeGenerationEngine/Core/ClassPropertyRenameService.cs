@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -62,9 +63,10 @@ public static class ClassPropertyRenameService
                 return Refused(refusal);
 
             // The same checks for every other class of the family: a rename that fits the named
-            // class can still collide in an implementer. Each is read from the file that declares
-            // the family member, so two types of one name in different namespaces are both checked;
-            // only the parts of a partial class that live in other files are not read.
+            // class can still collide in an implementer. The type is found in the compilation from
+            // the file that declares the family member, and every part of it is read from the
+            // syntax the compiler holds, so a partial class is checked across all its files and
+            // two types of one name in different namespaces stay apart.
             var namedFiles = parts.Select(p => Path.GetFullPath(p.File)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<(string, string)>();
             foreach (var member in family.Members)
@@ -73,11 +75,7 @@ public static class ClassPropertyRenameService
                 if ((member.ClassName == className && namedFiles.Contains(file)) || !seen.Add((member.ClassName, file)))
                     continue;
 
-                var root = CSharpSyntaxTree.ParseText(Validation.SourceFileText.Load(file)).GetRoot();
-                var memberParts = root.DescendantNodes().OfType<TypeDeclarationSyntax>()
-                    .Where(t => t.Identifier.Text == member.ClassName)
-                    .Select(t => new ClassPart(file, root, t))
-                    .ToList();
+                var memberParts = PartsOf(ws, member);
                 var own = memberParts.SelectMany(p => p.Node.Members.OfType<PropertyDeclarationSyntax>())
                     .FirstOrDefault(x => x.Identifier.Text == name);
 
@@ -122,6 +120,32 @@ public static class ClassPropertyRenameService
     }
 
     private static MemberRenameResult Refused(string message) => new(false, message, [], []);
+
+    // Every declaration of the type that holds the family member, whatever file it is in.
+    private static List<ClassPart> PartsOf(WorkspaceCompilations ws, FamilyMember member)
+    {
+        var parts = new List<ClassPart>();
+        foreach (var project in ws.Projects)
+        {
+            foreach (var symbol in project.Compilation.GetSymbolsWithName(member.ClassName, SymbolFilter.Type)
+                .OfType<INamedTypeSymbol>())
+            {
+                var refs = symbol.DeclaringSyntaxReferences;
+                if (!refs.Any(r => string.Equals(Path.GetFullPath(r.SyntaxTree.FilePath), Path.GetFullPath(member.File),
+                        StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                foreach (var r in refs)
+                {
+                    if (r.GetSyntax() is TypeDeclarationSyntax node
+                        && !parts.Any(p => p.Node.SyntaxTree == node.SyntaxTree && p.Node.Span == node.Span))
+                        parts.Add(new ClassPart(r.SyntaxTree.FilePath, node.SyntaxTree.GetRoot(), node));
+                }
+            }
+        }
+
+        return parts;
+    }
 
     // Why newName cannot be used in this class (all its parts), or null. own is the property being renamed.
     private static string? ClashIn(IReadOnlyList<ClassPart> parts, string className, PropertyDeclarationSyntax? own, string newName)

@@ -258,4 +258,38 @@ public sealed class MemberRenameReferencesTests
         Assert.DoesNotContain("old.json", all);
         Assert.DoesNotContain("y.json", all);
     }
+
+    [TestMethod]
+    public void A_clash_in_another_part_of_a_partial_family_class_refuses_and_changes_nothing()
+    {
+        InterfaceFamily();
+        Write("App/Invoice.cs", "using Lib; namespace App; public partial class Invoice : ITotal { public decimal Total { get; set; } }");
+        Write("App/Invoice.Validation.cs", "namespace App; public partial class Invoice { public decimal Amount => 0; }");
+        var before = Directory.EnumerateFiles(_workspace, "*.cs", SearchOption.AllDirectories)
+            .ToDictionary(f => f, File.ReadAllBytes);
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsFalse(r.Ok);
+        Assert.Contains("Invoice", r.Message);
+        foreach (var (file, bytes) in before)
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
+    }
+
+    [TestMethod]
+    public void A_family_file_that_is_not_utf8_refuses_and_changes_nothing()
+    {
+        InterfaceFamily();
+        var invoice = Path.Combine(_workspace, "App/Invoice.cs");
+        // 0xE9 is e-acute in Latin-1 and an invalid byte in UTF-8.
+        File.WriteAllBytes(invoice, [.. File.ReadAllBytes(invoice), .. "// caf"u8.ToArray(), 0xE9]);
+        var before = Directory.EnumerateFiles(_workspace, "*.cs", SearchOption.AllDirectories)
+            .ToDictionary(f => f, File.ReadAllBytes);
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsFalse(r.Ok);
+        foreach (var (file, bytes) in before)
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
+    }
 }
