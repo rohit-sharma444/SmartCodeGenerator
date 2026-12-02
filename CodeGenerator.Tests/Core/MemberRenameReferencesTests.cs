@@ -292,4 +292,99 @@ public sealed class MemberRenameReferencesTests
         foreach (var (file, bytes) in before)
             CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
     }
+
+    [TestMethod]
+    public void A_method_call_and_method_group_in_another_class_are_renamed()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Order.cs", "namespace App;\r\npublic class Order\r\n{\r\n    public void Ship() { }\r\n}\r\n");
+        Write("App/OrderService.cs", """
+            using System;
+            namespace App;
+            public class OrderService
+            {
+                public void Run(Order order)
+                {
+                    order.Ship();
+                    Action a = order.Ship;
+                    a();
+                }
+            }
+            """);
+
+        var r = ClassMethodEditService.Rename(_workspace, "Order", "Ship", "Dispatch");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        foreach (var f in new[] { "App/Order.cs", "App/OrderService.cs" })
+        {
+            Assert.IsFalse(Mentions(Read(f), "Ship"), f);
+            Assert.IsTrue(Mentions(Read(f), "Dispatch"), f);
+        }
+
+        Assert.Contains("Method 'Ship' renamed to 'Dispatch' in 'Order'.", r.Message);
+        Assert.Contains("References updated in 1 other file: OrderService.cs.", r.Message);
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void An_override_chain_renamed_from_the_base_renames_every_override()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/Shape.cs", "namespace Lib; public abstract class Shape { public abstract int Size(); }");
+        Write("App/App.csproj", string.Format(Csproj, Ref("Core")));
+        Write("App/Shapes.cs", """
+            using Lib;
+            namespace App;
+            public class Box : Shape { public override int Size() => 1; }
+            public class BigBox : Box { public override int Size() => 2; }
+            """);
+
+        var r = ClassMethodEditService.Rename(_workspace, "Shape", "Size", "Measure");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.AreEqual("Shape", r.RenamedClasses[0]);
+        CollectionAssert.AreEquivalent(new[] { "Shape", "Box", "BigBox" }, r.RenamedClasses.ToArray());
+        Assert.IsFalse(Mentions(Read("App/Shapes.cs"), "Size"));
+        Assert.IsFalse(Mentions(Read("Core/Shape.cs"), "Size"));
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void An_unlinked_overload_is_warned_and_kept()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/I.cs", "namespace Lib; public interface I { void Save(string s); }");
+        Write("App/App.csproj", string.Format(Csproj, Ref("Core")));
+        Write("App/Classes.cs", """
+            using Lib;
+            namespace App;
+            public class C : I { public void Save(string s) { } public void Save(int i) { } }
+            public class D : I { public void Save(string s) { } public void Save(int i) { } }
+            """);
+
+        var r = ClassMethodEditService.Rename(_workspace, "C", "Save", "Store");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.Contains("(2 overloads)", r.Message);
+        Assert.Contains("Save(int) in D was not renamed: it is not part of the family.", string.Join(" | ", r.Warnings));
+        Assert.Contains("public void Save(int i)", Read("App/Classes.cs"));
+        Assert.Contains("void Store(string s)", Read("Core/I.cs"));
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void Overriding_a_framework_method_is_refused()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Item.cs", "namespace App; public class Item { public override string ToString() => \"\"; }");
+        var before = Bytes("App/Item.cs");
+
+        var r = ClassMethodEditService.Rename(_workspace, "Item", "ToString", "Describe");
+
+        Assert.IsFalse(r.Ok);
+        Assert.Contains("from the framework", r.Message);
+        Assert.IsEmpty(r.Warnings);
+        Assert.IsEmpty(r.RenamedClasses);
+        CollectionAssert.AreEqual(before, Bytes("App/Item.cs"));
+    }
 }
