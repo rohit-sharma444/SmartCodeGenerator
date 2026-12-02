@@ -344,8 +344,9 @@ public static class ClassCommands
             // An enum takes values, not properties or methods: add property was then refused.
             var isEnum = EnumValueService.MemberEditRefusalFor(ctx.WorkspaceRoot, name) is not null;
 
+            // An interface, record or struct was named "Class" too.
             Output.Error(ownFile && !isEnum
-                ? $"Class '{name}' already exists: {existing}"
+                ? $"{TypeKindWord.Capital(TypeKindWord.In(existing, name))} '{name}' already exists: {existing}"
                 : $"'{name}' already exists: it is declared in {existing}");
             Output.Line(
                 "  It was left as it is: creating it again would replace its "

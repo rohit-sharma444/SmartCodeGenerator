@@ -335,4 +335,63 @@ public sealed class CreateClassCommandTests
         AssertCompilesAndDeclares(Path.Combine(GeneratedDir, "Rec.cs"), out var properties);
         CollectionAssert.AreEquivalent(new[] { "Name", "A" }, properties);
     }
+    [TestMethod]
+    // "to the class" was read as a class named class, and the line was refused as two commands;
+    // "generate class" was not seen as a create; and a comma before "add method" did not end the
+    // property clause, so the method was read as a property of type method ("Type 'method' of 'Add'").
+    [DataRow("create class Dice and add method Roll to the class", new string[0], new[] { "Roll" })]
+    [DataRow("create class Dice and add method Roll to this class", new string[0], new[] { "Roll" })]
+    [DataRow("create class Dice and add method Roll into the class", new string[0], new[] { "Roll" })]
+    [DataRow("create class Dice and add method Roll for the class", new string[0], new[] { "Roll" })]
+    [DataRow("create class Dice and add property Note string to the class", new[] { "Note" }, new string[0])]
+    [DataRow("create class Dice and add property Note string for this class", new[] { "Note" }, new string[0])]
+    [DataRow("create class Dice and add field Note string into the class", new[] { "Note" }, new string[0])]
+    [DataRow("create class Dice and add property Note string to the class and add method Roll to the class", new[] { "Note" }, new[] { "Roll" })]
+    [DataRow("generate class Dice and add method Roll", new string[0], new[] { "Roll" })]
+    [DataRow("generate class Dice with properties Sides int and add method Roll", new[] { "Sides" }, new[] { "Roll" })]
+    [DataRow("create class Dice and add property Note string, add method Roll", new[] { "Note" }, new[] { "Roll" })]
+    [DataRow("create class Dice and add property Note string; add method Roll", new[] { "Note" }, new[] { "Roll" })]
+    [DataRow("create class Dice and add method Roll, add property Note string", new[] { "Note" }, new[] { "Roll" })]
+    [DataRow("create class Dice and add property Note string, Sides int and add method Roll", new[] { "Note", "Sides" }, new[] { "Roll" })]
+    public void Members_added_in_the_same_line_go_onto_the_new_class(string line, string[] expectedProperties, string[] expectedMethods)
+    {
+        var (handled, output) = RunCapturing(line);
+
+        Assert.IsTrue(handled, output);
+        // "to the class" was reported as ignored words while the property was written.
+        Assert.DoesNotContain("gnored", output, output);
+        CollectionAssert.AreEqual(new[] { "Dice.cs" }, ClassFilesWritten(), output);
+        var file = Path.Combine(GeneratedDir, "Dice.cs");
+        AssertCompilesAndDeclares(file, out var properties);
+        CollectionAssert.AreEquivalent(expectedProperties, properties, File.ReadAllText(file));
+        var methods = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot()
+            .DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text).ToArray();
+        CollectionAssert.AreEquivalent(expectedMethods, methods, File.ReadAllText(file));
+    }
+
+    [TestMethod]
+    // "to the interface" on create interface: reported as ignored words.
+    public void An_interface_member_to_the_interface_goes_onto_it()
+    {
+        var (handled, output) = RunCapturing("create interface IShape and add property Name string to the interface");
+
+        Assert.IsTrue(handled, output);
+        Assert.DoesNotContain("gnored", output, output);
+        StringAssert.Contains(File.ReadAllText(Path.Combine(GeneratedDir, "IShape.cs")), "string Name");
+    }
+
+    [TestMethod]
+    // A member for another class named after "to the class" is still its own command, and so is a
+    // class whose name is one of the words (a class This).
+    [DataRow("create class Dice and add method Roll to the class Cup")]
+    [DataRow("create class Dice and add method Roll to this Cup")]
+    [DataRow("create class Dice and add method Roll to This")]
+    [DataRow("create class Dice and add property Note string to the class Cup")]
+    public void A_member_for_another_named_class_is_still_refused(string line)
+    {
+        var (handled, output) = RunCapturing(line);
+
+        Assert.IsFalse(handled, output);
+        StringAssert.Contains(output, "two commands", output);
+    }
 }

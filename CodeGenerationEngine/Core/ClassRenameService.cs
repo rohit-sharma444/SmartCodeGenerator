@@ -76,11 +76,11 @@ public static class ClassRenameService
             }
 
             var oldName = declaration.Identifier.Text;
-            var kind = KindOf(declaration);
+            var kind = TypeKindWord.Of(declaration);
 
             if (oldName.Equals(newClassName, StringComparison.Ordinal))
             {
-                message = $"{Capital(kind)} '{oldName}' is already called {newClassName}; nothing was changed.";
+                message = $"{TypeKindWord.Capital(kind)} '{oldName}' is already called {newClassName}; nothing was changed.";
                 return true;
             }
 
@@ -141,7 +141,7 @@ public static class ClassRenameService
             ValidationRegistry.RenameClass(oldName, newClassName);
 
             var edited = plan.Edits.Select(e => e.Path).Where(p => !plan.DeclaringFiles.Contains(p)).ToList();
-            message = $"{Capital(kind)} '{oldName}' renamed to '{newClassName}'."
+            message = $"{TypeKindWord.Capital(kind)} '{oldName}' renamed to '{newClassName}'."
                 + (moves.Count > 0
                     ? $" File{(moves.Count == 1 ? "" : "s")} renamed: {string.Join(", ", moves.Select(m => $"{Path.GetFileName(m.From)} -> {Path.GetFileName(m.To)}"))}."
                     : string.Empty)
@@ -469,15 +469,4 @@ public static class ClassRenameService
         return string.Join(", ", list.Take(MaxShown))
             + (list.Count > MaxShown ? $" and {list.Count - MaxShown} more" : string.Empty);
     }
-
-    private static string KindOf(BaseTypeDeclarationSyntax t) => t switch
-    {
-        InterfaceDeclarationSyntax => "interface",
-        RecordDeclarationSyntax r => r.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "record struct" : "record",
-        StructDeclarationSyntax => "struct",
-        EnumDeclarationSyntax => "enum",
-        _ => "class",
-    };
-
-    private static string Capital(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 }
