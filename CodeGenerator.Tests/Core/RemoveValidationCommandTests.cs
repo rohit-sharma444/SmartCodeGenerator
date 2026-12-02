@@ -164,15 +164,16 @@ public sealed class RemoveValidationCommandTests
     }
 
     [TestMethod]
-    public void Renaming_a_property_warns_about_rules_still_naming_it()
+    // The rules used to be left naming the old property, with a warning; they now follow it.
+    public void Renaming_a_property_moves_its_rules_to_the_new_name()
     {
         AddThreeRules();
 
         var output = RunAndCapture("rename property Name to FullName in Employee");
 
-        StringAssert.Contains(output, "2 validation rule(s) still name Name");
-        // Warned about, not rewritten or dropped.
-        Assert.HasCount(3, ValidationRegistry.Get("Employee", ValidationCategory.Data));
+        Assert.DoesNotContain("still name", output, output);
+        // Rewritten, not dropped.
+        CollectionAssert.AreEqual(new[] { "FullName", "FullName", "Age" }, RuleProperties().ToArray(), output);
     }
 
     [TestMethod]
