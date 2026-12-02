@@ -91,7 +91,8 @@ public sealed class MemberRenameCommandTests
         StringAssert.Contains(Read("OrderService.cs"), "o.Code");
         Assert.DoesNotContain("o.Number", Read("OrderService.cs"));
         Assert.AreEqual("Code", string.Join(",", ValidationRegistry.Get("Order").Single().Properties), LastOutput);
-        Assert.DoesNotContain("References elsewhere were not updated", LastOutput);
+        StringAssert.Contains(LastOutput,
+            "Property 'Number' renamed to 'Code' in 'Order'. References updated in 1 other file: OrderService.cs.");
         AssertCompiles();
     }
 
@@ -101,13 +102,78 @@ public sealed class MemberRenameCommandTests
         Assert.IsTrue(Run("rename method Ship to Dispatch in Order"), LastOutput);
 
         StringAssert.Contains(Read("OrderService.cs"), "o.Dispatch()");
-        Assert.DoesNotContain("References elsewhere were not updated", LastOutput);
+        StringAssert.Contains(LastOutput,
+            "Method 'Ship' renamed to 'Dispatch' in 'Order'. References updated in 1 other file: OrderService.cs.");
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void Rename_property_in_the_cli_prints_the_warnings()
+    {
+        File.WriteAllText(Path.Combine(Shop, "Keys.cs"),
+            "namespace Shop { public static class Keys { public const string Field = \"Number\"; } }");
+
+        Assert.IsTrue(Run("rename property Number to Code in Order"), LastOutput);
+
+        StringAssert.Contains(LastOutput, "Text \"Number\" in Keys.cs was left as it is: strings are not renamed.");
+        StringAssert.Contains(Read("Keys.cs"), "\"Number\"");
+    }
+
+    [TestMethod]
+    public void Rename_method_in_the_cli_prints_the_warnings()
+    {
+        Directory.CreateDirectory(Path.Combine(Shop, "Pages"));
+        File.WriteAllText(Path.Combine(Shop, "Pages", "Order.razor"), "<button @onclick=\"() => order.Ship()\">Ship</button>");
+
+        Assert.IsTrue(Run("rename method Ship to Dispatch in Order"), LastOutput);
+
+        StringAssert.Contains(LastOutput, "These files may still use 'Ship' and were not changed: "
+            + Path.Combine("Shop", "Pages", "Order.razor") + ".");
+    }
+
+    [TestMethod]
+    // A rule saved without its text cannot be rewritten; it is kept and named, with the class
+    // and property as declared, though they were typed in another case.
+    public void A_rule_that_cannot_follow_is_warned_with_declared_names()
+    {
+        var rule = ValidationRuleCatalog.Default.ParseOne("Number must not be empty", ValidationCategory.Data,
+            new ValidationParseContext { Fragment = "Number must not be empty", ClassName = "Order" }).Single();
+        ValidationRegistry.Add("Order", rule);
+
+        Assert.IsTrue(Run("rename property number to Code in order"), LastOutput);
+
+        StringAssert.Contains(LastOutput,
+            $"Validation rule \"{rule.Describe()}\" on Order still names Number; remove it and add it again for Code.");
+        Assert.AreEqual("Number", string.Join(",", ValidationRegistry.Get("Order").Single().Properties));
+        StringAssert.Contains(Read("OrderService.cs"), "o.Code");
+    }
+
+    [TestMethod]
+    // Spec: a validation rule follows the property, and the refreshed validator compiles.
+    public void The_rule_follows_and_the_regenerated_validator_compiles()
+    {
+        AddRule("Number must not be empty");
+        Assert.IsTrue(Run("generate validator for Order"), LastOutput);
+        var validator = Path.Combine(Shop, "Order.Validation.cs");
+        Assert.IsTrue(File.Exists(validator), LastOutput);
+        StringAssert.Contains(File.ReadAllText(validator), "Number");
+        AssertCompiles();
+
+        Assert.IsTrue(Run("rename property Number to Code in Order"), LastOutput);
+
+        StringAssert.Contains(LastOutput, "Validator regenerated");
+        var text = File.ReadAllText(validator);
+        StringAssert.Contains(text, "Code");
+        Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(text, @"\bNumber\b"), text);
         AssertCompiles();
     }
 
     [TestMethod]
     public void Undo_puts_every_renamed_file_back()
     {
+        AddRule("Number must not be empty");
+        Assert.IsTrue(Run("generate validator for Order"), LastOutput);
+        Assert.IsTrue(File.Exists(Path.Combine(Shop, "Order.Validation.cs")), LastOutput);
         var before = Directory.GetFiles(Shop).ToDictionary(f => f, File.ReadAllBytes);
 
         // The journal CodeGeneratorStarter wraps around every pipeline command.
@@ -115,6 +181,7 @@ public sealed class MemberRenameCommandTests
         using (journal.Begin("rename property Number to Code in Order"))
             Assert.IsTrue(Run("rename property Number to Code in Order"), LastOutput);
         Assert.AreNotEqual(ServiceSource, Read("OrderService.cs"));
+        Assert.AreEqual("Code", string.Join(",", ValidationRegistry.Get("Order").Single().Properties));
 
         var undone = journal.Undo();
 
@@ -122,5 +189,6 @@ public sealed class MemberRenameCommandTests
         CollectionAssert.AreEquivalent(before.Keys.ToList(), Directory.GetFiles(Shop).ToList());
         foreach (var (file, bytes) in before)
             CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
+        Assert.AreEqual("Number", string.Join(",", ValidationRegistry.Get("Order").Single().Properties));
     }
 }

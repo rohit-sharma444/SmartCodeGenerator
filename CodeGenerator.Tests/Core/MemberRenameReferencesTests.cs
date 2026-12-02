@@ -371,8 +371,63 @@ public sealed class MemberRenameReferencesTests
         Assert.IsTrue(r.Ok, r.Message);
         Assert.Contains("(2 overloads)", r.Message);
         Assert.Contains("Save(int) in D was not renamed: it is not part of the family.", string.Join(" | ", r.Warnings));
-        Assert.Contains("public void Save(int i)", Read("App/Classes.cs"));
+        // C is the named class: every overload of the name follows, and C is not warned about.
+        Assert.IsFalse(r.Warnings.Any(w => w.Contains("in C ", StringComparison.Ordinal)), string.Join(" | ", r.Warnings));
+        var classes = Read("App/Classes.cs");
+        Assert.Contains("public class C : I { public void Store(string s) { } public void Store(int i) { } }", classes);
+        Assert.Contains("public class D : I { public void Store(string s) { } public void Save(int i) { } }", classes);
         Assert.Contains("void Store(string s)", Read("Core/I.cs"));
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    // Spec: an interface member renamed from an explicit implementation renames the family.
+    public void An_interface_property_renamed_from_an_explicit_implementation_renames_the_family()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/IShape.cs", "namespace Lib;\r\npublic interface IShape { int Area { get; } }\r\n");
+        Write("App/App.csproj", string.Format(Csproj, Ref("Core")));
+        Write("App/Circle.cs", "using Lib;\r\nnamespace App;\r\npublic class Circle : IShape { public int Area => 1; }\r\n");
+        Write("App/Square.cs", "using Lib;\r\nnamespace App;\r\npublic class Square : IShape { int IShape.Area => 2; }\r\n");
+        Write("App/Use.cs", "using Lib;\r\nnamespace App;\r\npublic class Use { public int Sum(IShape s, Circle c) => s.Area + c.Area; }\r\n");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Square", "Area", "Size");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.AreEqual("Square", r.RenamedClasses[0]);
+        CollectionAssert.AreEquivalent(new[] { "Square", "IShape", "Circle" }, r.RenamedClasses.ToArray());
+        Assert.Contains("Circle (implements IShape.Area)", r.Message);
+        Assert.Contains("int IShape.Size => 2;", Read("App/Square.cs"));
+        Assert.Contains("s.Size + c.Size", Read("App/Use.cs"));
+        foreach (var f in new[] { "Core/IShape.cs", "App/Circle.cs", "App/Square.cs", "App/Use.cs" })
+            Assert.IsFalse(Mentions(Read(f), "Area"), f);
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    // Spec: an override chain renamed from the most derived override renames the base too.
+    public void An_override_chain_renamed_from_the_override_renames_the_chain()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/Shape.cs", "namespace Lib; public abstract class Shape { public abstract int Size(); }");
+        Write("App/App.csproj", string.Format(Csproj, Ref("Core")));
+        Write("App/Shapes.cs", """
+            using Lib;
+            namespace App;
+            public class Box : Shape { public override int Size() => 1; }
+            public class BigBox : Box { public override int Size() => 2; }
+            public class Use { public int Run(Shape s, BigBox b) => s.Size() + b.Size(); }
+            """);
+
+        var r = ClassMethodEditService.Rename(_workspace, "BigBox", "Size", "Measure");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.AreEqual("BigBox", r.RenamedClasses[0]);
+        CollectionAssert.AreEquivalent(new[] { "BigBox", "Box", "Shape" }, r.RenamedClasses.ToArray());
+        Assert.Contains("Box (overrides Shape.Size)", r.Message);
+        Assert.Contains("Shape (overridden by Box.Size)", r.Message);
+        Assert.IsFalse(Mentions(Read("App/Shapes.cs"), "Size"));
+        Assert.IsFalse(Mentions(Read("Core/Shape.cs"), "Size"));
         AssertCompiles();
     }
 
