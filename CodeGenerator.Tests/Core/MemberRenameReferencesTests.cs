@@ -372,6 +372,110 @@ public sealed class MemberRenameReferencesTests
         AssertCompiles();
     }
 
+    private Dictionary<string, byte[]> AllBytes() =>
+        Directory.EnumerateFiles(_workspace, "*.cs", SearchOption.AllDirectories).ToDictionary(f => f, File.ReadAllBytes);
+
+    private static void AssertRefusedUnchanged(MemberRenameResult r, Dictionary<string, byte[]> before, string mentions)
+    {
+        Assert.IsFalse(r.Ok, r.Message);
+        Assert.Contains(mentions, r.Message);
+        Assert.IsEmpty(r.Warnings);
+        Assert.IsEmpty(r.RenamedClasses);
+        foreach (var (file, bytes) in before)
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
+    }
+
+    [TestMethod]
+    // P1: Special already has Amount; Total * 2 and s.Total would both have become Special.Amount.
+    public void A_derived_class_that_already_has_the_new_name_refuses()
+    {
+        AppProject();
+        Write("App/Special.cs", """
+            namespace App;
+            public class Special : Order
+            {
+                public decimal Amount { get; set; }
+                public decimal Twice => Total * 2;
+                public decimal Get(Special s) => s.Total;
+            }
+            """);
+        var before = AllBytes();
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        AssertRefusedUnchanged(r, before, "Special");
+    }
+
+    [TestMethod]
+    // P1b: the new Order.Amount would hide Base.Amount, and o.Amount + o.Total would add it twice.
+    public void A_base_class_that_already_has_the_new_name_refuses()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Base.cs", "namespace App;\r\npublic class Base { public decimal Amount { get; set; } }\r\n");
+        Write("App/Order.cs", "namespace App;\r\npublic class Order : Base { public decimal Total { get; set; } }\r\n");
+        Write("App/Use.cs", "namespace App;\r\npublic class Use { public decimal Sum(Order o) => o.Amount + o.Total; }\r\n");
+        var before = AllBytes();
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        AssertRefusedUnchanged(r, before, "Base");
+    }
+
+    [TestMethod]
+    // P2: the parameter Amount would capture the renamed use: Total + Amount -> Amount + Amount.
+    public void A_parameter_with_the_new_name_at_a_use_refuses()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Order.cs", "namespace App;\r\npublic class Order\r\n{\r\n    public decimal Total { get; set; }\r\n    public decimal Add(decimal Amount) => Total + Amount;\r\n}\r\n");
+        var before = AllBytes();
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        AssertRefusedUnchanged(r, before, Path.Combine("App", "Order.cs") + ":5");
+    }
+
+    [TestMethod]
+    // P5: d.Log("x") called Base.Log(object); after the rename it would call D.Log(string).
+    public void A_method_renamed_to_an_inherited_methods_name_refuses()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Base.cs", "namespace App;\r\npublic class Base { public void Log(object o) { } }\r\n");
+        Write("App/D.cs", "namespace App;\r\npublic class D : Base { public void Write(string s) { } }\r\n");
+        Write("App/Use.cs", "namespace App;\r\npublic class Use { public void Run(D d) { d.Log(\"x\"); d.Write(\"y\"); } }\r\n");
+        var before = AllBytes();
+
+        var r = ClassMethodEditService.Rename(_workspace, "D", "Write", "Log");
+
+        AssertRefusedUnchanged(r, before, "Base");
+    }
+
+    [TestMethod]
+    // The checks above must not refuse what cannot change meaning: a type named like the new
+    // name, a local of that name read on the right of an initialiser, an unrelated class's member.
+    public void Names_that_cannot_capture_a_use_do_not_refuse()
+    {
+        AppProject();
+        Write("App/Amount.cs", "namespace App;\r\npublic class Amount { }\r\n");
+        Write("App/Other.cs", "namespace App;\r\npublic class Other { public decimal Amount { get; set; } }\r\n");
+        Write("App/OrderService.cs", """
+            namespace App;
+            public class OrderService
+            {
+                public Order Make()
+                {
+                    decimal Amount = 3;
+                    return new Order { Total = Amount };
+                }
+            }
+            """);
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.Contains("new Order { Amount = Amount }", Read("App/OrderService.cs"));
+        AssertCompiles();
+    }
+
     [TestMethod]
     // Minor 8: D's save(int) is not in the family and keeps its name, so after a case-only rename
     // D would hold Save and save, which every later edit has to refuse as ambiguous.

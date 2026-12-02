@@ -95,12 +95,23 @@ internal static class MemberRename
                 return Refused(other);
         }
 
+        // A name the new member would share with a base or derived class's member: code that
+        // used one would silently use the other.
+        if (MemberFamily.Rebinding(family, name, newName) is { } rebinding)
+            return Refused(rebinding);
+
         var classes = family.Members.Select(m => m.ClassName)
             .Prepend(className).Distinct(StringComparer.Ordinal).ToList();
 
         // Only the projects that can see the family: another project's type of the same full
         // name is another type.
         var collected = SymbolRename.Collect(ws with { Projects = family.Scope }, family.SymbolIds, name, newName, workspaceRoot);
+
+        // A renamed use where the new name already means something else would compile and do
+        // something else: Total + Amount with a parameter Amount becomes Amount + Amount.
+        if (collected.Captured.Count > 0)
+            return Refused($"'{name}' cannot be renamed to '{newName}': where '{name}' is used, '{newName}' already means "
+                + $"something else, so the code would change meaning: {ClassRenameService.Shown(collected.Captured)}.");
 
         // Every file is read strictly before the first is written, so a refusal leaves the
         // workspace untouched.

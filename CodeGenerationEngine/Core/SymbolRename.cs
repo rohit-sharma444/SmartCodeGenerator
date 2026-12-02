@@ -24,7 +24,15 @@ internal sealed record WorkspaceCompilations(IReadOnlyList<ProjectCompilation> P
 /// told from a use of the renamed symbol) as "relative path:line", and the files holding the old
 /// name in a string.
 /// </summary>
-internal sealed record CollectedEdits(List<(string Path, string Text)> Edits, List<string> Unbound, List<string> StringUses);
+internal sealed record CollectedEdits(List<(string Path, string Text)> Edits, List<string> Unbound, List<string> StringUses)
+{
+    /// <summary>
+    /// The renamed uses where the new name already means something else (a parameter, a local,
+    /// an inherited member), as "relative path:line (what it means)": renamed, each would bind to
+    /// that instead.
+    /// </summary>
+    public List<string> Captured { get; } = [];
+}
 
 /// <summary>
 /// The engine shared by every rename that finds its references by binding: it compiles the whole
@@ -143,10 +151,18 @@ internal static class SymbolRename
                             break;
 
                         case SimpleNameSyntax s when s.Identifier.Text == oldName:
-                            switch (Classify(model, s, symbolIds))
+                            switch (Classify(model, s, symbolIds, out var bound))
                             {
                                 case Use.Renamed:
                                     spans.Add(s.Identifier.Span);
+                                    if (Capture(model, s, bound!, symbolIds, newName) is { } what)
+                                    {
+                                        var at = tree.GetLineSpan(s.Span).StartLinePosition.Line + 1;
+                                        var captured = $"{Path.GetRelativePath(workspaceRoot, path)}:{at} ({what})";
+                                        if (!result.Captured.Contains(captured))
+                                            result.Captured.Add(captured);
+                                    }
+
                                     break;
                                 case Use.Unbound:
                                     var line = tree.GetLineSpan(s.Span).StartLinePosition.Line + 1;
@@ -241,17 +257,19 @@ internal static class SymbolRename
     private static bool Declared(SemanticModel model, SyntaxNode declaration, IReadOnlySet<string> ids) =>
         model.GetDeclaredSymbol(declaration)?.OriginalDefinition.GetDocumentationCommentId() is { } id && ids.Contains(id);
 
-    private static Use Classify(SemanticModel model, SimpleNameSyntax name, IReadOnlySet<string> ids)
+    private static Use Classify(SemanticModel model, SimpleNameSyntax name, IReadOnlySet<string> ids, out ISymbol? bound)
     {
+        bound = null;
         var info = model.GetSymbolInfo(name);
         var symbols = info.Symbol != null ? [info.Symbol] : info.CandidateSymbols;
 
         foreach (var symbol in symbols)
         {
-            // An extension method called as `x.Name()` is reduced; its id is the static method's.
-            var definition = (symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol).OriginalDefinition;
-            if (definition.GetDocumentationCommentId() is { } id && ids.Contains(id))
+            if (InSet(symbol, ids))
+            {
+                bound = symbol;
                 return Use.Renamed;
+            }
         }
 
         // A name that binds to something else is not ours to report; one that binds to nothing
@@ -277,6 +295,79 @@ internal static class SymbolRename
 
         var type = model.GetTypeInfo(receiver).Type;
         return type == null || type.TypeKind == TypeKind.Error ? Use.Unbound : Use.Other;
+    }
+
+    // An extension method called as `x.Name()` is reduced; its id is the static method's.
+    private static bool InSet(ISymbol symbol, IReadOnlySet<string> ids) =>
+        (symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol).OriginalDefinition
+            .GetDocumentationCommentId() is { } id && ids.Contains(id);
+
+    /// <summary>
+    /// What <paramref name="newName"/> already means where <paramref name="name"/> is used, when
+    /// that is not in the renamed set, or null. Looked up in the receiver's type for <c>x.Name</c>,
+    /// in the member's type for an initialiser or pattern name, and in the scope for a bare name,
+    /// where a parameter, a local or an inherited member would win.
+    /// </summary>
+    private static string? Capture(SemanticModel model, SimpleNameSyntax name, ISymbol bound, IReadOnlySet<string> ids, string newName)
+    {
+        // A doc comment's cref is not code; nothing runs differently if it binds elsewhere.
+        if (name.IsPartOfStructuredTrivia())
+            return null;
+
+        INamespaceOrTypeSymbol? container;
+        var bare = false;
+        switch (name.Parent)
+        {
+            case MemberAccessExpressionSyntax access when access.Name == name:
+                container = model.GetTypeInfo(access.Expression).Type
+                    ?? model.GetSymbolInfo(access.Expression).Symbol as INamespaceOrTypeSymbol;
+                break;
+            case MemberBindingExpressionSyntax binding when binding.Name == name:
+                var receiver = binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault()?.Expression;
+                var type = receiver is null ? null : model.GetTypeInfo(receiver).Type;
+                container = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+                    ? nullable.TypeArguments[0]
+                    : type;
+                break;
+            case QualifiedNameSyntax qualified when qualified.Right == name:
+                container = model.GetSymbolInfo(qualified.Left).Symbol as INamespaceOrTypeSymbol;
+                break;
+            case AssignmentExpressionSyntax assignment when assignment.Left == name && assignment.Parent is InitializerExpressionSyntax:
+            case NameColonSyntax or ExpressionColonSyntax or NameEqualsSyntax:
+                container = bound.ContainingType;
+                break;
+            default:
+                container = null;
+                bare = true;
+                break;
+        }
+
+        if (!bare && container is null)
+            container = bound.ContainingType;
+
+        foreach (var other in model.LookupSymbols(name.SpanStart, container, newName, includeReducedExtensionMethods: true))
+        {
+            if (InSet(other, ids))
+                continue;
+
+            // A bare name finds the members of the enclosing types before anything declared in a
+            // namespace, so a type or namespace of the new name cannot take the use.
+            if (bare && (other is INamespaceSymbol || other.ContainingSymbol is INamespaceSymbol))
+                continue;
+
+            return other switch
+            {
+                IParameterSymbol => $"the parameter {newName}",
+                ILocalSymbol => $"the local {newName}",
+                IRangeVariableSymbol => $"the query variable {newName}",
+                ITypeParameterSymbol => $"the type parameter {newName}",
+                IMethodSymbol { MethodKind: MethodKind.LocalFunction } => $"the local function {newName}",
+                _ when other.ContainingType is { } owner => $"{owner.Name}.{newName}",
+                _ => newName,
+            };
+        }
+
+        return null;
     }
 
     private static bool InBuildFolder(string path) =>

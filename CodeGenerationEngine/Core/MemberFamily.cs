@@ -180,6 +180,41 @@ internal static class MemberFamily
         };
     }
 
+    /// <summary>
+    /// Why <paramref name="newName"/> would change what existing code means, or null: a base type
+    /// or an interface of a family class already has a member of that name (the renamed member
+    /// would hide it, or be hidden), or a class that derives from or implements one has.
+    /// </summary>
+    public static string? Rebinding(MemberFamilyResult family, string oldName, string newName)
+    {
+        var familyTypes = new Dictionary<string, INamedTypeSymbol>(StringComparer.Ordinal);
+        foreach (var t in family.Members.Select(m => m.Type).OfType<INamedTypeSymbol>())
+            familyTypes.TryAdd(Id(t), t);
+
+        string Refusal(string where) =>
+            $"'{newName}' already exists in {where}, so '{oldName}' cannot be renamed to it: "
+            + "existing code would then use a different member.";
+
+        foreach (var t in familyTypes.Values)
+        {
+            foreach (var b in BasesOf(t).Where(b => !familyTypes.ContainsKey(Id(b))))
+            {
+                // A base's private member is not inherited, so nothing can bind to it by mistake.
+                if (b.GetMembers(newName).Any(m => m.DeclaredAccessibility != Accessibility.Private))
+                    return Refusal($"{b.Name}, a base type of {t.Name}");
+            }
+        }
+
+        foreach (var t in family.ScopeTypes.Where(t => !familyTypes.ContainsKey(Id(t))))
+        {
+            var from = BasesOf(t).FirstOrDefault(b => familyTypes.ContainsKey(Id(b)));
+            if (from is not null && t.GetMembers(newName).Any())
+                return Refusal($"{t.Name}, which {(from.TypeKind == TypeKind.Interface ? "implements" : "derives from")} {from.Name}");
+        }
+
+        return null;
+    }
+
     private sealed record Candidate(ProjectCompilation Project, ISymbol Symbol, string Id, List<ISymbol> Links);
 
     // Every candidate in the given types, and the ids of the family closed over their links.
@@ -295,6 +330,16 @@ internal static class MemberFamily
 
     private static bool SamePath(string? a, string b) =>
         !string.IsNullOrEmpty(a) && string.Equals(Path.GetFullPath(a), b, StringComparison.OrdinalIgnoreCase);
+
+    // The base classes up the chain and every interface, as their definitions.
+    private static IEnumerable<INamedTypeSymbol> BasesOf(INamedTypeSymbol t)
+    {
+        for (var b = t.BaseType; b is not null; b = b.BaseType)
+            yield return b.OriginalDefinition;
+
+        foreach (var i in t.AllInterfaces)
+            yield return i.OriginalDefinition;
+    }
 
     private static List<INamedTypeSymbol> SourceTypes(ProjectCompilation project)
     {
