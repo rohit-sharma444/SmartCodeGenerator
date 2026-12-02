@@ -473,7 +473,7 @@ public static class ClassRenameService
     private static string KindOf(BaseTypeDeclarationSyntax t) => t switch
     {
         InterfaceDeclarationSyntax => "interface",
-        RecordDeclarationSyntax => "record",
+        RecordDeclarationSyntax r => r.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "record struct" : "record",
         StructDeclarationSyntax => "struct",
         EnumDeclarationSyntax => "enum",
         _ => "class",
