@@ -353,7 +353,12 @@ public static class ClassRenameService
         }
     }
 
-    private static IReadOnlyList<string> Warnings(string workspaceRoot, RenamePlan plan, string oldName, string newName)
+    private static IReadOnlyList<string> Warnings(string workspaceRoot, RenamePlan plan, string oldName, string newName) =>
+        Warnings(workspaceRoot, plan.Covered, plan.StringUses, oldName, newName);
+
+    // Shared with the member renames: the code the compilations did not read, and the strings.
+    internal static IReadOnlyList<string> Warnings(
+        string workspaceRoot, IReadOnlySet<string> covered, IReadOnlyList<string> stringUses, string oldName, string newName)
     {
         var warnings = new List<string>();
         var word = new Regex($@"\b{Regex.Escape(oldName)}\b");
@@ -368,7 +373,7 @@ public static class ClassRenameService
                 || f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                 || f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                 || f.Contains("DeletedClasses", StringComparison.OrdinalIgnoreCase)
-                || plan.Covered.Contains(Path.GetFullPath(f)))
+                || covered.Contains(Path.GetFullPath(f)))
                 continue;
 
             string text;
@@ -396,13 +401,13 @@ public static class ClassRenameService
             warnings.Add($"These files may still use '{oldName}' and were not changed: {Shown(uncovered)}. "
                 + $"Rename it to '{newName}' there, or that code will not compile.");
 
-        if (plan.StringUses.Count > 0)
-            warnings.Add($"Text \"{oldName}\" in {Shown(plan.StringUses)} was left as it is: strings are not renamed.");
+        if (stringUses.Count > 0)
+            warnings.Add($"Text \"{oldName}\" in {Shown(stringUses)} was left as it is: strings are not renamed.");
 
         return warnings;
     }
 
-    private static string Shown(IEnumerable<string> names)
+    internal static string Shown(IEnumerable<string> names)
     {
         var list = names.ToList();
         return string.Join(", ", list.Take(MaxShown))

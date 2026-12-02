@@ -401,7 +401,8 @@ public class SourceFidelityEditTests
 
         Assert.IsTrue(ClassPropertyRenameService.RenameProperty(_root, "Customer", "Name", "FullName", out var message), message);
 
-        var users = MemberReferences.UsersOf(_root, "Customer", "Name");
+        // The rename updates Report.Of, so the use is now of FullName.
+        var users = MemberReferences.UsersOf(_root, "Customer", "FullName");
 
         CollectionAssert.Contains(users.ToList(), "Report.Of()");
         Assert.IsFalse(users.Any(u => u.StartsWith("EntityBase", StringComparison.Ordinal)), string.Join(", ", users));

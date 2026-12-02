@@ -1,0 +1,222 @@
+using System.Text.RegularExpressions;
+using CodeGenerationEngine.Core;
+
+namespace CodeGenerator.Tests.Core;
+
+[TestClass]
+public sealed class MemberRenameReferencesTests
+{
+    private string _workspace = string.Empty;
+
+    private const string Csproj = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>{0}</Project>";
+
+    private static string Ref(string project) => $"<ItemGroup><ProjectReference Include=\"..\\{project}\\{project}.csproj\" /></ItemGroup>";
+
+    [TestInitialize]
+    public void Setup()
+    {
+        _workspace = Path.Combine(Path.GetTempPath(), "cg_memberref_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_workspace);
+    }
+
+    [TestCleanup]
+    public void Cleanup()
+    {
+        try { Directory.Delete(_workspace, recursive: true); } catch (IOException) { }
+    }
+
+    private string Write(string relative, string text)
+    {
+        var file = Path.GetFullPath(Path.Combine(_workspace, relative));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, text);
+        return file;
+    }
+
+    private string Read(string relative) => File.ReadAllText(Path.Combine(_workspace, relative));
+
+    private byte[] Bytes(string relative) => File.ReadAllBytes(Path.Combine(_workspace, relative));
+
+    private void AssertCompiles()
+    {
+        var sources = Directory.EnumerateFiles(_workspace, "*.cs", SearchOption.AllDirectories)
+            .Select(f => (f, File.ReadAllText(f)));
+        var result = Compiler.CompileSources(sources);
+        Assert.IsTrue(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+    }
+
+    private static bool Mentions(string text, string word) => Regex.IsMatch(text, $@"\b{word}\b");
+
+    private void AppProject()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/Order.cs", "namespace App;\r\npublic class Order\r\n{\r\n    public decimal Total { get; set; }\r\n}\r\n");
+    }
+
+    [TestMethod]
+    public void A_property_use_in_another_class_and_in_a_test_project_is_renamed()
+    {
+        AppProject();
+        Write("App/OrderService.cs", """
+            namespace App;
+            public class OrderService
+            {
+                public void Run(Order order)
+                {
+                    order.Total += 1;
+                    var n = nameof(Order.Total);
+                    var o = new Order { Total = 2 };
+                }
+            }
+            """);
+        Write("Tests/Tests.csproj", string.Format(Csproj, Ref("App")));
+        Write("Tests/OrderChecks.cs", """
+            using App;
+            namespace Tests;
+            public class OrderChecks
+            {
+                public bool Check(Order order) => order.Total == 0;
+            }
+            """);
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        foreach (var f in new[] { "App/Order.cs", "App/OrderService.cs", "Tests/OrderChecks.cs" })
+        {
+            Assert.IsFalse(Mentions(Read(f), "Total"), f);
+            Assert.IsTrue(Mentions(Read(f), "Amount"), f);
+        }
+
+        CollectionAssert.AreEqual(new[] { "Order" }, r.RenamedClasses.ToArray());
+        Assert.Contains("References updated in 2 other files", r.Message);
+        AssertCompiles();
+    }
+
+    private void InterfaceFamily()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/ITotal.cs", "namespace Lib; public interface ITotal { decimal Total { get; } }");
+        Write("App/App.csproj", string.Format(Csproj, Ref("Core")));
+        Write("App/Order.cs", "using Lib;\r\nnamespace App;\r\npublic class Order : ITotal { public decimal Total { get; set; } }\r\n");
+        Write("App/Invoice.cs", "using Lib;\r\nnamespace App;\r\npublic class Invoice : ITotal { public decimal Total { get; set; } }\r\n");
+    }
+
+    [TestMethod]
+    public void An_interface_property_renamed_from_an_implementer_renames_the_family()
+    {
+        InterfaceFamily();
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        Assert.AreEqual("Order", r.RenamedClasses[0]);
+        CollectionAssert.AreEquivalent(new[] { "Order", "ITotal", "Invoice" }, r.RenamedClasses.ToArray());
+        Assert.Contains("Also renamed in:", r.Message);
+        Assert.Contains("Invoice", r.Message);
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void An_unrelated_property_of_the_same_name_is_untouched()
+    {
+        AppProject();
+        Write("App/Invoice.cs", "namespace App;\r\npublic class Invoice { public decimal Total { get; set; } }\r\n");
+        Write("App/OrderService.cs", """
+            namespace App;
+            public class OrderService
+            {
+                public int Run(Order order)
+                {
+                    var Total = 1;
+                    return Total + (int)order.Total;
+                }
+            }
+            """);
+        var invoice = Bytes("App/Invoice.cs");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        CollectionAssert.AreEqual(invoice, Bytes("App/Invoice.cs"));
+        Assert.Contains("var Total = 1;", Read("App/OrderService.cs"));
+        Assert.Contains("Total + (int)order.Amount", Read("App/OrderService.cs"));
+        AssertCompiles();
+    }
+
+    [TestMethod]
+    public void A_clash_in_another_family_class_refuses_and_changes_nothing()
+    {
+        InterfaceFamily();
+        Write("App/Invoice.cs", "using Lib;\r\nnamespace App;\r\npublic class Invoice : ITotal\r\n{\r\n    public decimal Total { get; set; }\r\n    public decimal Amount { get; set; }\r\n}\r\n");
+        var before = Directory.EnumerateFiles(_workspace, "*.cs", SearchOption.AllDirectories)
+            .ToDictionary(f => f, File.ReadAllBytes);
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsFalse(r.Ok);
+        Assert.Contains("Invoice", r.Message);
+        Assert.IsEmpty(r.Warnings);
+        Assert.IsEmpty(r.RenamedClasses);
+        foreach (var (file, bytes) in before)
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
+    }
+
+    [TestMethod]
+    public void A_string_and_a_razor_page_are_warned_not_changed()
+    {
+        AppProject();
+        Write("App/OrderService.cs", "namespace App;\r\npublic class OrderService { public string Key = \"Total\"; }\r\n");
+        Write("App/Pages/Order.razor", "<p>@order.Total</p>\r\n");
+        var service = Bytes("App/OrderService.cs");
+        var razor = Bytes("App/Pages/Order.razor");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        CollectionAssert.AreEqual(service, Bytes("App/OrderService.cs"));
+        CollectionAssert.AreEqual(razor, Bytes("App/Pages/Order.razor"));
+        var all = string.Join(" | ", r.Warnings);
+        Assert.Contains("OrderService.cs", all);
+        Assert.Contains("Order.razor", all);
+    }
+
+    [TestMethod]
+    public void Saved_json_data_is_warned()
+    {
+        AppProject();
+        Write("data/orders.json", "[{\"Total\": 5}]");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        var all = string.Join(" | ", r.Warnings);
+        Assert.Contains("Saved data in orders.json still has 'Total'", all);
+        Assert.Contains("under 'Amount'", all);
+        Assert.Contains("[{\"Total\": 5}]", Read("data/orders.json"));
+    }
+
+    [TestMethod]
+    public void A_name_in_an_anonymous_object_or_a_named_argument_is_not_reported_as_unbound()
+    {
+        AppProject();
+        Write("App/OrderService.cs", """
+            namespace App;
+            public class OrderService
+            {
+                public void Pay(decimal Total) { }
+                public void Run(Order order)
+                {
+                    var a = new { Total = 1 };
+                    Pay(Total: 1);
+                }
+            }
+            """);
+
+        var ws = SymbolRename.CompileWorkspace(_workspace);
+        var family = MemberFamily.Find(ws, "Order", "Total", MemberKind.Property);
+        var edits = SymbolRename.Collect(ws, family.SymbolIds, "Total", "Amount", _workspace);
+
+        Assert.IsEmpty(edits.Unbound, string.Join(", ", edits.Unbound));
+    }
+}
