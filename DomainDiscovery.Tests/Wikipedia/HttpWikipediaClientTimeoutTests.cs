@@ -26,7 +26,15 @@ public class HttpWikipediaClientTimeoutTests
     /// <summary>How long <see cref="BusyContext"/> holds each post: far past the bound below, so
     /// a request that resumes on the context cannot pass, and a loaded CI runner cannot fail one
     /// that does not.</summary>
-    private static readonly TimeSpan BusyFor = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan BusyFor = TimeSpan.FromSeconds(90);
+
+    /// <summary>
+    /// The longest a request that gives up at its 250 ms timeout may take. Not tight: on a loaded
+    /// CI runner the timeout's timer waits for a free thread-pool thread, and a fixed request took
+    /// 3.7 s and then 9.5 s there. What the bound separates is "the timeout was applied" from "it
+    /// was not": HttpClient's own 100 s default, or <see cref="BusyFor"/> for the context test.
+    /// </summary>
+    private static readonly TimeSpan GenerousBound = TimeSpan.FromSeconds(45);
 
     /// <summary>A context whose posts run only after <see cref="BusyFor"/>, as xUnit's does when
     /// every worker is running another test.</summary>
@@ -62,7 +70,7 @@ public class HttpWikipediaClientTimeoutTests
             stopwatch.Stop();
 
             Assert.Empty(hits);
-            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10),
+            Assert.True(stopwatch.Elapsed < GenerousBound,
                 $"Search blocked for {stopwatch.Elapsed}; the timeout was not applied.");
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
@@ -82,7 +90,7 @@ public class HttpWikipediaClientTimeoutTests
             stopwatch.Stop();
 
             Assert.Equal(string.Empty, extract);
-            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10),
+            Assert.True(stopwatch.Elapsed < GenerousBound,
                 $"FetchExtract blocked for {stopwatch.Elapsed}; the timeout was not applied.");
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
@@ -122,10 +130,9 @@ public class HttpWikipediaClientTimeoutTests
             stopwatch.Stop();
 
             // The bound is the assertion: a request that resumes on the context takes BusyFor
-            // (30 s) or more. 3 s was too close: the fixed request took 3.7 s once on a loaded CI
-            // runner (the 250 ms timeout's timer and the 150 ms throttle wait for CPU too).
+            // (90 s) or more; see GenerousBound for why it is not tighter.
             Assert.Equal(string.Empty, extract);
-            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(15),
+            Assert.True(stopwatch.Elapsed < GenerousBound,
                 $"FetchExtract took {stopwatch.Elapsed}; the timeout waited for the caller's context.");
         }
         finally
