@@ -97,8 +97,9 @@ public static class PropertyCommands
                     HelpOrder = 350,
                     Category = "Properties",
                     Command = "rename property <old> to <new> in <class name>",
-                    Description = "Renames a property on a class or an interface. Aliases: field for property; "
-                                + "on/of for in.",
+                    Description = "Renames a property on a class or an interface, the same property on the classes "
+                                + "that implement or inherit it, every reference in the workspace, and the validation "
+                                + "rules on it. Aliases: field for property; on/of for in.",
                     Example = "rename property Name to FullName in Employee"
                 },
             ],
@@ -202,7 +203,7 @@ public static class PropertyCommands
                     + string.Join("; ", removed.Select(r => r.Describe())));
 
             // Regenerated first, so the users-of scan does not report the stale validator.
-            var named = RefreshValidators(ctx, "was removed");
+            var named = RefreshValidators(ctx, ctx.Command.ClassName, "was removed");
             WarnOfUsers(ctx, ctx.Command.PropertyName, "Property", "removed", named);
             WarnOfImplementers(ctx, $"any {ctx.Command.PropertyName} declared there stays, no longer part of the interface.");
         }
@@ -227,29 +228,27 @@ public static class PropertyCommands
 
         UseDeclaredNames(ctx, member: "Property");
 
-        var ok = ClassPropertyRenameService.RenameProperty(
+        var result = ClassPropertyRenameService.Rename(
             ctx.WorkspaceRoot, ctx.Command.ClassName,
-            ctx.Command.PropertyName, ctx.Command.NewPropertyName, out var message);
+            ctx.Command.PropertyName, ctx.Command.NewPropertyName);
 
-        Output.Line(message);
+        Output.Line(result.Message);
+        foreach (var warning in result.Warnings)
+            Output.Warning(warning);
 
-        // Rules are parsed objects, not text, so they are not rewritten — but left unsaid,
-        // generate validator would skip them quietly.
-        if (ok)
+        if (result.Ok)
         {
-            var stale = ValidationRegistry.Get(ctx.Command.ClassName)
-                .Count(r => r.Properties.Any(p => p.Equals(ctx.Command.PropertyName, StringComparison.OrdinalIgnoreCase)));
-            if (stale > 0)
-                Output.Warning($"{stale} validation rule(s) still name {ctx.Command.PropertyName}. "
-                    + $"Remove them (remove validation from {ctx.Command.ClassName}.{ctx.Command.PropertyName}) "
-                    + $"and add them again for {ctx.Command.NewPropertyName}.");
+            // Rules are rewritten for every class of the family; a rule that cannot be is named.
+            foreach (var cls in result.RenamedClasses)
+                foreach (var text in ValidationRuleRename.Rename(cls, ctx.Command.PropertyName, ctx.Command.NewPropertyName))
+                    Output.Warning($"Validation rule \"{text}\" on {cls} still names {ctx.Command.PropertyName}; "
+                        + $"remove it and add it again for {ctx.Command.NewPropertyName}.");
 
-            var named = RefreshValidators(ctx, $"was renamed to {ctx.Command.NewPropertyName}");
-            WarnOfUsers(ctx, ctx.Command.PropertyName, "Property", "renamed", named);
-            WarnOfImplementers(ctx, $"rename {ctx.Command.PropertyName} to {ctx.Command.NewPropertyName} there as well, or that code will not compile.");
+            foreach (var cls in result.RenamedClasses)
+                RefreshValidators(ctx, cls, $"was renamed to {ctx.Command.NewPropertyName}");
         }
 
-        return OutcomeOf(ok);
+        return OutcomeOf(result.Ok);
     }
 
     private static CommandOutcome HandleChangePropertyType(CommandExecutionContext ctx)
@@ -268,7 +267,7 @@ public static class PropertyCommands
         Output.Line(message);
         if (ok)
         {
-            var named = RefreshValidators(ctx, $"is now {ctx.Command.PropertyType}");
+            var named = RefreshValidators(ctx, ctx.Command.ClassName, $"is now {ctx.Command.PropertyType}");
 
             // A member computed from it, or code elsewhere reading it, was written for the old type
             // (`int Total => Qty * 2` after Qty became long is CS0266). The validators just
@@ -284,11 +283,11 @@ public static class PropertyCommands
     // as it was. generate validator's file is rebuilt from the current rules and properties; a
     // built app's .Generated.cs cannot be (see StaleValidators), so it is named.
     // Returns the validator files it dealt with, so the users-of warning does not name them again.
-    private static List<string> RefreshValidators(CommandExecutionContext ctx, string change)
+    private static List<string> RefreshValidators(CommandExecutionContext ctx, string className, string change)
     {
         var handled = new List<string>();
 
-        var regenerated = StaleValidators.Regenerate(ctx.WorkspaceRoot, ctx.Command.ClassName);
+        var regenerated = StaleValidators.Regenerate(ctx.WorkspaceRoot, className);
         if (regenerated != null)
         {
             Output.Line($"Validator regenerated: {regenerated}");
@@ -296,10 +295,10 @@ public static class PropertyCommands
         }
 
         if (StaleValidators.AppValidatorWarning(
-                ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.PropertyName, change) is { } warning)
+                ctx.WorkspaceRoot, className, ctx.Command.PropertyName, change) is { } warning)
         {
             Output.Warning(warning);
-            handled.AddRange(StaleValidators.AppValidatorsReading(ctx.WorkspaceRoot, ctx.Command.ClassName, ctx.Command.PropertyName)
+            handled.AddRange(StaleValidators.AppValidatorsReading(ctx.WorkspaceRoot, className, ctx.Command.PropertyName)
                 .Select(f => Path.Combine(ctx.WorkspaceRoot, f)));
         }
 

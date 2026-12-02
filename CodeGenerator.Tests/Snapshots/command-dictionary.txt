@@ -102,7 +102,7 @@
     description: Lists all properties in a class.
     example: list properties of Employee
 035 [Properties] rename property <old> to <new> in <class name>
-    description: Renames a property on a class or an interface. Aliases: field for property; on/of for in.
+    description: Renames a property on a class or an interface, the same property on the classes that implement or inherit it, every reference in the workspace, and the validation rules on it. Aliases: field for property; on/of for in.
     example: rename property Name to FullName in Employee
 036 [Properties] change type of <property> to <type> in <class name>
     description: Changes a property's type to any C# type (int, decimal?, List<string>). An initial value that still compiles for the new type is kept; one that does not, and an attribute that only suits text, is removed. The command refuses a change it cannot make safely. Works on interfaces too. Also: retype property <property> to <type> in <class name>.
@@ -120,7 +120,7 @@
     description: Removes a method from a class or an interface. When the name is overloaded it lists them and removes none.
     example: remove method Save from Employee
 041 [Methods] rename method <old> to <new> in <class name>
-    description: Renames a method on a class or an interface, every overload of it. References elsewhere are not updated; the command names the code that still uses the old name.
+    description: Renames a method on a class or an interface, every overload of it, and the same method on the classes that implement or override it. Calls and other references in the workspace are renamed too.
     example: rename method Save to Store in Employee
 042 [Interfaces] create interface <interface name>
     description: Creates a new interface. A name that is I followed by a capital letter (IShape) is kept as typed; any other name is PascalCased and given the I prefix, so Item makes IItem, invoice makes IInvoice, and an all lower case name is always prefixed (ishape makes IIshape - type IShape for that name). The reply names the interface when it differs from what you typed. Refuses a name that already exists. Add, remove, rename and retype members with the commands for properties and methods; they name the classes that implement it. A validation rule or a validator cannot go on an interface.
