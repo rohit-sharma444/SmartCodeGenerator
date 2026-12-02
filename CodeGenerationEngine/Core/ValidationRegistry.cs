@@ -87,6 +87,26 @@ public static class ValidationRegistry
         Save();
     }
 
+    /// <summary>
+    /// Puts <paramref name="replacement"/> in the place of <paramref name="old"/>, at the same
+    /// position in the class's list, with <paramref name="source"/> as its saved text. Does nothing
+    /// when the class does not hold <paramref name="old"/>.
+    /// </summary>
+    public static void Replace(string className, IValidationRule old, IValidationRule replacement, string source)
+    {
+        if (replacement == null || !_rules.TryGetValue(className ?? string.Empty, out var list))
+            return;
+
+        var index = list.IndexOf(old);
+        if (index < 0)
+            return;
+
+        list[index] = replacement;
+        if (!string.IsNullOrWhiteSpace(source))
+            _sources.AddOrUpdate(replacement, source.Trim());
+        Save();
+    }
+
     /// <summary>The text <paramref name="rule"/> was parsed from, or null.</summary>
     public static string? SourceOf(IValidationRule rule) =>
         _sources.TryGetValue(rule, out var text) ? text : null;
