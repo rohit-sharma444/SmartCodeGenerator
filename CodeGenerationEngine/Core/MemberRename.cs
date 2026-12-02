@@ -114,6 +114,13 @@ internal static class MemberRename
             return Refused($"'{name}' cannot be renamed to '{newName}': where '{name}' is used, '{newName}' already means "
                 + $"something else, so the code would change meaning: {ClassRenameService.Shown(collected.Captured)}.");
 
+        // The safety net: compiled again with the edits in memory, every renamed use must still
+        // name the family and every existing use of the new name must bind as before.
+        var rebound = SymbolRename.Rebind(ws, family.Scope, collected, family.SymbolKeys, name, newName, workspaceRoot);
+        if (rebound.Count > 0)
+            return Refused($"'{name}' cannot be renamed to '{newName}': after the rename, code would use a different "
+                + $"member at {ClassRenameService.Shown(rebound)}.");
+
         // Every file is read strictly before the first is written, so a refusal leaves the
         // workspace untouched.
         if (Relationships.RelationshipWriter.Unreadable(collected.Edits.Select(e => e.Path)) is { } unreadable)

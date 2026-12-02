@@ -32,6 +32,9 @@ internal sealed record CollectedEdits(List<(string Path, string Text)> Edits, Li
     /// that instead.
     /// </summary>
     public List<string> Captured { get; } = [];
+
+    /// <summary>The spans renamed in each edited file (full path), in order, in the text as it was.</summary>
+    public Dictionary<string, List<TextSpan>> Spans { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -191,11 +194,160 @@ internal static class SymbolRename
                 }
 
                 if (spans.Count > 0)
-                    result.Edits.Add((path, text.WithChanges(spans.Distinct().Select(s => new TextChange(s, newName))).ToString()));
+                {
+                    var distinct = spans.Distinct().OrderBy(s => s.Start).ToList();
+                    result.Spans[path] = distinct;
+                    result.Edits.Add((path, text.WithChanges(distinct.Select(s => new TextChange(s, newName))).ToString()));
+                }
             }
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The safety net after every other check: the workspace is compiled again in memory with the
+    /// edits, and each place whose meaning would change is returned as "relative path:line" (in
+    /// the text as it was). A renamed span must still bind to a member of the renamed family, and
+    /// every identifier already called <paramref name="newName"/> in the projects the rename
+    /// reaches must bind to what it bound to before (an extension method an instance method
+    /// would now take over, for example). An identifier that had no symbol before is not compared.
+    /// </summary>
+    public static List<string> Rebind(
+        WorkspaceCompilations ws, IReadOnlyList<ProjectCompilation> scope, CollectedEdits collected,
+        IReadOnlySet<string> keys, string oldName, string newName, string workspaceRoot)
+    {
+        var problems = new List<string>();
+        if (collected.Edits.Count == 0)
+            return problems;
+
+        var texts = collected.Edits.ToDictionary(e => e.Path, e => e.Text, StringComparer.OrdinalIgnoreCase);
+        var delta = newName.Length - oldName.Length;
+        var renamed = keys.Select(k => RenamedKey(k, oldName, newName)).ToHashSet(StringComparer.Ordinal);
+
+        // Each project with its edited files, against the edited compilations of the projects it
+        // references, as CompileWorkspace built it (Projects are in dependency order).
+        var edited = new Dictionary<Compilation, CSharpCompilation>(ReferenceEqualityComparer.Instance);
+        var changedTrees = new Dictionary<SyntaxTree, SyntaxTree>();
+        foreach (var project in ws.Projects)
+        {
+            var compilation = project.Compilation;
+            foreach (var tree in project.Trees)
+            {
+                if (!string.IsNullOrEmpty(tree.FilePath) && texts.TryGetValue(Path.GetFullPath(tree.FilePath), out var text))
+                {
+                    var changed = tree.WithChangedText(SourceText.From(text));
+                    compilation = compilation.ReplaceSyntaxTree(tree, changed);
+                    changedTrees[tree] = changed;
+                }
+            }
+
+            foreach (var reference in compilation.References.OfType<CompilationReference>().ToList())
+            {
+                if (edited.TryGetValue(reference.Compilation, out var now))
+                    compilation = compilation.ReplaceReference(reference, now.ToMetadataReference());
+            }
+
+            if (!ReferenceEquals(compilation, project.Compilation))
+                edited[project.Compilation] = compilation;
+        }
+
+        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var project in scope)
+        {
+            // Neither its files nor anything it references changed: nothing in it can bind anew.
+            if (!edited.TryGetValue(project.Compilation, out var after))
+                continue;
+
+            foreach (var tree in project.Trees)
+            {
+                if (string.IsNullOrEmpty(tree.FilePath))
+                    continue;
+
+                var path = Path.GetFullPath(tree.FilePath);
+                if (!done.Add(path))
+                    continue;
+
+                var spans = collected.Spans.TryGetValue(path, out var s) ? s : [];
+                if (spans.Count == 0 && !tree.GetText().ToString().Contains(newName, StringComparison.Ordinal))
+                    continue;
+
+                var changedTree = changedTrees.TryGetValue(tree, out var c) ? c : tree;
+                var before = project.Compilation.GetSemanticModel(tree);
+                var model = after.GetSemanticModel(changedTree);
+                var root = changedTree.GetRoot();
+
+                void Problem(int oldPosition)
+                {
+                    var line = tree.GetLineSpan(new TextSpan(oldPosition, 0)).StartLinePosition.Line + 1;
+                    var where = $"{Path.GetRelativePath(workspaceRoot, path)}:{line}";
+                    if (!problems.Contains(where))
+                        problems.Add(where);
+                }
+
+                // Every renamed span still names a member of the family, under its new name.
+                for (var i = 0; i < spans.Count; i++)
+                {
+                    var token = root.FindToken(spans[i].Start + i * delta, findInsideTrivia: true);
+                    IEnumerable<ISymbol?> symbols = token.Parent switch
+                    {
+                        PropertyDeclarationSyntax p when p.Identifier == token => [model.GetDeclaredSymbol(p)],
+                        MethodDeclarationSyntax m when m.Identifier == token => [model.GetDeclaredSymbol(m)],
+                        SimpleNameSyntax n => Bound(model.GetSymbolInfo(n)),
+                        _ => [],
+                    };
+
+                    if (!symbols.Any(x => x is not null && renamed.Contains(MemberFamily.Key(Definition(x)))))
+                        Problem(spans[i].Start);
+                }
+
+                // Every name that already was the new name binds as it did.
+                foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>()
+                    .Where(n => n.Identifier.Text == newName))
+                {
+                    if (before.GetSymbolInfo(name).Symbol is not { } was)
+                        continue;
+
+                    var position = name.Identifier.SpanStart + spans.Count(x => x.Start < name.Identifier.SpanStart) * delta;
+                    var now = root.FindToken(position).Parent is SimpleNameSyntax moved ? model.GetSymbolInfo(moved).Symbol : null;
+                    if (now is null || BindKey(now) != BindKey(was))
+                        Problem(name.SpanStart);
+                }
+            }
+        }
+
+        return problems;
+    }
+
+    private static IEnumerable<ISymbol?> Bound(SymbolInfo info) =>
+        info.Symbol is { } symbol ? [symbol] : info.CandidateSymbols;
+
+    // A member by its key; a local, parameter or other symbol with no id by its kind and name.
+    private static string BindKey(ISymbol symbol)
+    {
+        var definition = Definition(symbol);
+        return definition.GetDocumentationCommentId() is null
+            ? $"{definition.Kind}:{definition.Name}"
+            : MemberFamily.Key(definition);
+    }
+
+    // The key a family member has once renamed: "M:App.D.Write(System.String)@F" becomes
+    // "M:App.D.Log(System.String)@F"; an explicit implementation "P:App.Sq.Lib#IShape#Area" keeps its
+    // interface part, and a generic method its arity.
+    private static string RenamedKey(string key, string oldName, string newName)
+    {
+        var at = key.LastIndexOf('@');
+        var id = at < 0 ? key : key[..at];
+        var file = at < 0 ? string.Empty : key[at..];
+        var paren = id.IndexOf('(');
+        var head = paren < 0 ? id : id[..paren];
+        var tail = paren < 0 ? string.Empty : id[paren..];
+        var cut = Math.Max(head.LastIndexOf('.'), head.LastIndexOf('#')) + 1;
+        var member = head[cut..];
+        if (member.StartsWith(oldName, StringComparison.Ordinal)
+            && (member.Length == oldName.Length || member[oldName.Length] == '`'))
+            member = newName + member[oldName.Length..];
+        return head[..cut] + member + tail + file;
     }
 
     // Writes the edits and moves the files; on any failure puts every file back as it was, so the

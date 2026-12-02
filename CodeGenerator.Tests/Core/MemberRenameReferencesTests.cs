@@ -509,6 +509,22 @@ public sealed class MemberRenameReferencesTests
     }
 
     [TestMethod]
+    // E1: d.Log("x") called the extension Ext.Log and is not a use of Write, so nothing edits it;
+    // after the rename the instance method D.Log would win.
+    public void An_extension_method_call_that_the_new_name_would_take_over_refuses()
+    {
+        Write("App/App.csproj", string.Format(Csproj, ""));
+        Write("App/D.cs", "namespace App;\r\npublic class D { public void Write(string s) { } }\r\n");
+        Write("App/Ext.cs", "namespace App;\r\npublic static class Ext { public static void Log(this D d, string s) { } }\r\n");
+        Write("App/Use.cs", "namespace App;\r\npublic class Use\r\n{\r\n    public void Run(D d) { d.Log(\"x\"); }\r\n}\r\n");
+        var before = AllBytes();
+
+        var r = ClassMethodEditService.Rename(_workspace, "D", "Write", "Log");
+
+        AssertRefusedUnchanged(r, before, Path.Combine("App", "Use.cs") + ":4");
+    }
+
+    [TestMethod]
     // The checks above must not refuse what cannot change meaning: a type named like the new
     // name, a local of that name read on the right of an initialiser, an unrelated class's member.
     public void Names_that_cannot_capture_a_use_do_not_refuse()
