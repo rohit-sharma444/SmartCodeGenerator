@@ -105,7 +105,8 @@ internal static class MemberRename
 
         // Only the projects that can see the family: another project's type of the same full
         // name is another type.
-        var collected = SymbolRename.Collect(ws with { Projects = family.Scope }, family.SymbolIds, name, newName, workspaceRoot);
+        var collected = SymbolRename.Collect(
+            ws with { Projects = family.Scope }, family.SymbolIds, name, newName, workspaceRoot, family.SymbolKeys);
 
         // A renamed use where the new name already means something else would compile and do
         // something else: Total + Amount with a parameter Amount becomes Amount + Amount.

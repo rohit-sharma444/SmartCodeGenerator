@@ -115,6 +115,32 @@ public sealed class MemberRenameScopeTests
     }
 
     [TestMethod]
+    // E2: Alpha and Beta both reference Core and both declare Shop.Order, so the two Totals share
+    // a documentation id. Only Beta's implements ITotal; Alpha's is not linked to the family and
+    // must not be renamed because its id equals the named member's.
+    public void A_same_id_member_in_another_project_that_sees_the_family_is_untouched_unless_linked()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/ITotal.cs", "namespace Lib;\r\npublic interface ITotal { decimal Total { get; } }\r\n");
+        Write("Alpha/Alpha.csproj", string.Format(Csproj, Ref("Core")));
+        Write("Alpha/Order.cs", "namespace Shop;\r\npublic class Order { public decimal Total { get; set; } }\r\n");
+        Write("Alpha/Use.cs", "namespace Shop;\r\npublic class Use { public decimal Get(Order o) => o.Total; }\r\n");
+        Write("Beta/Beta.csproj", string.Format(Csproj, Ref("Core")));
+        Write("Beta/Order.cs", "using Lib;\r\nnamespace Shop;\r\npublic class Order : ITotal { public decimal Total { get; set; } }\r\n");
+        var alpha = Snapshot("Alpha");
+        Select("Beta");
+
+        var r = ClassPropertyRenameService.Rename(_workspace, "Order", "Total", "Amount");
+
+        Assert.IsTrue(r.Ok, r.Message);
+        StringAssert.Contains(Read("Beta/Order.cs"), "decimal Amount");
+        StringAssert.Contains(Read("Core/ITotal.cs"), "decimal Amount");
+        AssertSame(alpha);
+        AssertProjectCompiles("Core", "Beta");
+        AssertProjectCompiles("Core", "Alpha");
+    }
+
+    [TestMethod]
     // P6: the edit commands take the top-level Order; the rename took a nested Aaa.Order.
     public void A_nested_type_of_the_same_name_is_untouched()
     {

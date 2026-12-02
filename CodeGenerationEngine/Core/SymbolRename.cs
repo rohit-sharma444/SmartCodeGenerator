@@ -110,10 +110,17 @@ internal static class SymbolRename
         return new WorkspaceCompilations(projects, covered);
     }
 
+    /// <param name="keys">When given, a symbol is in the set by its <see cref="MemberFamily.Key"/>
+    /// (id and declaring file), so a same-id member of an unlinked project is not renamed; else by
+    /// its documentation id.</param>
     public static CollectedEdits Collect(
-        WorkspaceCompilations ws, IReadOnlySet<string> symbolIds, string oldName, string newName, string workspaceRoot)
+        WorkspaceCompilations ws, IReadOnlySet<string> symbolIds, string oldName, string newName, string workspaceRoot,
+        IReadOnlySet<string>? keys = null)
     {
         var result = new CollectedEdits([], [], []);
+        Func<ISymbol, bool> inSet = keys is null
+            ? s => symbolIds.Contains(MemberFamily.Id(Definition(s)))
+            : s => keys.Contains(MemberFamily.Key(Definition(s)));
         var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var project in ws.Projects)
@@ -141,21 +148,21 @@ internal static class SymbolRename
                     switch (n)
                     {
                         case PropertyDeclarationSyntax p when p.Identifier.Text == oldName
-                            && Declared(model, p, symbolIds):
+                            && Declared(model, p, inSet):
                             spans.Add(p.Identifier.Span);
                             break;
 
                         case MethodDeclarationSyntax m when m.Identifier.Text == oldName
-                            && Declared(model, m, symbolIds):
+                            && Declared(model, m, inSet):
                             spans.Add(m.Identifier.Span);
                             break;
 
                         case SimpleNameSyntax s when s.Identifier.Text == oldName:
-                            switch (Classify(model, s, symbolIds, out var bound))
+                            switch (Classify(model, s, inSet, out var bound))
                             {
                                 case Use.Renamed:
                                     spans.Add(s.Identifier.Span);
-                                    if (Capture(model, s, bound!, symbolIds, newName) is { } what)
+                                    if (Capture(model, s, bound!, inSet, newName) is { } what)
                                     {
                                         var at = tree.GetLineSpan(s.Span).StartLinePosition.Line + 1;
                                         var captured = $"{Path.GetRelativePath(workspaceRoot, path)}:{at} ({what})";
@@ -254,10 +261,10 @@ internal static class SymbolRename
 
     private enum Use { Other, Renamed, Unbound }
 
-    private static bool Declared(SemanticModel model, SyntaxNode declaration, IReadOnlySet<string> ids) =>
-        model.GetDeclaredSymbol(declaration)?.OriginalDefinition.GetDocumentationCommentId() is { } id && ids.Contains(id);
+    private static bool Declared(SemanticModel model, SyntaxNode declaration, Func<ISymbol, bool> inSet) =>
+        model.GetDeclaredSymbol(declaration) is { } symbol && inSet(symbol);
 
-    private static Use Classify(SemanticModel model, SimpleNameSyntax name, IReadOnlySet<string> ids, out ISymbol? bound)
+    private static Use Classify(SemanticModel model, SimpleNameSyntax name, Func<ISymbol, bool> inSet, out ISymbol? bound)
     {
         bound = null;
         var info = model.GetSymbolInfo(name);
@@ -265,7 +272,7 @@ internal static class SymbolRename
 
         foreach (var symbol in symbols)
         {
-            if (InSet(symbol, ids))
+            if (inSet(symbol))
             {
                 bound = symbol;
                 return Use.Renamed;
@@ -298,9 +305,8 @@ internal static class SymbolRename
     }
 
     // An extension method called as `x.Name()` is reduced; its id is the static method's.
-    private static bool InSet(ISymbol symbol, IReadOnlySet<string> ids) =>
-        (symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol).OriginalDefinition
-            .GetDocumentationCommentId() is { } id && ids.Contains(id);
+    private static ISymbol Definition(ISymbol symbol) =>
+        (symbol is IMethodSymbol { ReducedFrom: { } from } ? from : symbol).OriginalDefinition;
 
     /// <summary>
     /// What <paramref name="newName"/> already means where <paramref name="name"/> is used, when
@@ -308,7 +314,7 @@ internal static class SymbolRename
     /// in the member's type for an initialiser or pattern name, and in the scope for a bare name,
     /// where a parameter, a local or an inherited member would win.
     /// </summary>
-    private static string? Capture(SemanticModel model, SimpleNameSyntax name, ISymbol bound, IReadOnlySet<string> ids, string newName)
+    private static string? Capture(SemanticModel model, SimpleNameSyntax name, ISymbol bound, Func<ISymbol, bool> inSet, string newName)
     {
         // A doc comment's cref is not code; nothing runs differently if it binds elsewhere.
         if (name.IsPartOfStructuredTrivia())
@@ -347,7 +353,7 @@ internal static class SymbolRename
 
         foreach (var other in model.LookupSymbols(name.SpanStart, container, newName, includeReducedExtensionMethods: true))
         {
-            if (InSet(other, ids))
+            if (inSet(other))
                 continue;
 
             // A bare name finds the members of the enclosing types before anything declared in a
