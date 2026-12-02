@@ -413,8 +413,10 @@ public static partial class CommandFront
     private static bool FromSession(Match match) =>
         !match.Groups["class"].Success && !string.IsNullOrEmpty(SessionContext.CurrentClass);
 
+    // generate too, as the create-class parser takes it: "generate class Dice and add method Roll"
+    // was refused as two commands.
     private static readonly Regex CreatesAType = new(
-        @"\bcreate\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|sealed|static)\s+)*(?:class|record|struct|enum|interface)\b",
+        @"\b(?:create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|sealed|static)\s+)*(?:class|record|struct|enum|interface)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex MemberAddition = new(
@@ -436,7 +438,7 @@ public static partial class CommandFront
 
     // The class a member addition names at its end: "... to|for|in|on|into [the] [class] Customer [class]".
     private static readonly Regex MemberTarget = new(
-        @"\s(?:to|for|in|on|into)\s+(?:the\s+)?(?:(?:class|record|struct|interface)\s+)?(?<name>[A-Za-z_]\w*)"
+        @"\s(?:to|for|in|on|into)\s+(?:(?:the|this)\s+)?(?:(?:class|record|struct|interface)\s+)?(?<name>[A-Za-z_]\w*)"
         + @"(?:\s+(?:class|record|struct|interface))?\s*[.!]?$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -491,6 +493,11 @@ public static partial class CommandFront
     /// read: it names no class, or that one.</summary>
     private static bool IsFor(string part, Match createdName)
     {
+        // "to the class" / "to this class": the type being created, so the line was refused as
+        // two commands.
+        if (CommandEntityExtractor.OwnTypeTarget.IsMatch(part))
+            return true;
+
         var target = MemberTarget.Match(part);
         return !target.Success
             || (createdName.Success

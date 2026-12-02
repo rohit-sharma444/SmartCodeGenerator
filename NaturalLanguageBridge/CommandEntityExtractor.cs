@@ -185,6 +185,9 @@ public static class CommandEntityExtractor
 
         text = QuotedText.Replace(text, Keep);
 
+        // "... add method Roll to the class": the type being created, so no target (OwnTypeTarget).
+        text = OwnTypeTarget.Replace(text, string.Empty);
+
         // The one-word value after default or =: "default A" lost the A as the article.
         text = Regex.Replace(text, @"(?<=(?:^|\s)(?:default|=)\s+)[^\s""\u0001]\S*", Keep, RegexOptions.IgnoreCase);
 
@@ -215,6 +218,20 @@ public static class CommandEntityExtractor
     private static bool LooksLikeType(string word) =>
         word.Contains('<') || word.EndsWith("[]", StringComparison.Ordinal) || word.EndsWith('?')
         || IsTypeWord(word);
+
+    /// <summary>
+    /// "to|for|in|on|into the|this class|record|struct|interface" ending a member addition in a
+    /// create line: the type being created. It was read as a class called class (or the), so
+    /// "create class Dice and add method Roll to the class" was refused as two commands.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="MemberListText"/> removes it before any member is read: left in, a method after
+    /// "into" or "for" was lost and a property was reported with "to class" as ignored words.
+    /// </remarks>
+    internal static readonly Regex OwnTypeTarget = new(
+        @"\s+(?:to|for|in|on|into)\s+(?:the|this)\s+(?:class|record|struct|interface)"
+        + @"(?=\s*(?:[,;.!]|$)|\s+(?:and|then)\s)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The words that start a base class or interface clause in a create command.</summary>
     private const string BaseTypeClause = @"implements?|inherits?|extends|derived\s+from|base\s+class";
@@ -655,10 +672,21 @@ public static class CommandEntityExtractor
     /// create class or create interface line, up to the next <c>and add|create|generate</c> or the end.
     /// </summary>
     private static readonly Regex AddPropertyClause = new(
-        @"\s+and\s+(?:add|create|generate)\s+(?:(?:an?|new)\s+)?"
+        $@"{MemberSeparator}(?:add|create|generate)\s+(?:(?:an?|new)\s+)?"
         + @"(?<mods>(?:(?:readonly|private|static|required)\s+)*)(?:property|field)\s+"
-        + @"(?<entry>.+?)(?=\s+and\s+(?:add|create|generate)\b|$)",
+        + $@"(?<entry>.+?)(?=\s+and\s+(?:add|create|generate)\b|{MemberSeparator}{MemberAddition}|$)",
         RegexOptions.IgnoreCase);
+
+    /// <summary>What comes before a further member addition in a create line: "and", "then", a comma
+    /// or a semicolon. Only "and" was known, so in "and add property Note string, add method Roll"
+    /// the property entry ran to the end of the line and the method was read as a property of type
+    /// method ("Type 'method' of 'Add'").</summary>
+    private const string MemberSeparator = @"(?:\s+(?:and|then)|\s*[,;])\s+(?:then\s+)?";
+
+    /// <summary>The start of a member addition: add|create|generate [a|an|new] [modifiers] method|function|property|field.</summary>
+    private const string MemberAddition =
+        @"(?:add|create|generate)\s+(?:(?:an?|new)\s+)?(?:(?:abstract|readonly|private|static|required)\s+)*"
+        + @"(?:method|function|property|field)\b";
 
     /// <summary>
     /// Reads each <see cref="AddPropertyClause"/> out of <paramref name="members"/> as a property of

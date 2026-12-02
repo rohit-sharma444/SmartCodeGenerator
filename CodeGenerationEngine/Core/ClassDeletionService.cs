@@ -207,19 +207,10 @@ public static class ClassDeletionService
                 .DescendantNodes(n => n is not BaseTypeDeclarationSyntax)
                 .OfType<BaseTypeDeclarationSyntax>()
                 .Where(t => !t.Identifier.Text.Equals(stem, StringComparison.OrdinalIgnoreCase))
-                .Select(t => $"{KindOf(t)} {t.Identifier.Text}")
+                .Select(t => $"{TypeKindWord.Of(t)} {t.Identifier.Text}")
                 .Distinct(StringComparer.Ordinal),
         ];
     }
-
-    private static string KindOf(BaseTypeDeclarationSyntax type) => type switch
-    {
-        EnumDeclarationSyntax => "enum",
-        InterfaceDeclarationSyntax => "interface",
-        StructDeclarationSyntax => "struct",
-        RecordDeclarationSyntax r => r.ClassOrStructKeyword.IsKind(SyntaxKind.StructKeyword) ? "record struct" : "record",
-        _ => "class",
-    };
 
     private static string? DeclaredName(string file)
     {

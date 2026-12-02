@@ -89,4 +89,20 @@ public sealed class ClassCommandMessageTests
         StringAssert.Contains(LastOutput, "No project is selected");
         StringAssert.Contains(LastOutput, "create console project");
     }
+
+    [TestMethod]
+    // An existing interface, record or struct was reported as "Class 'Node' already exists".
+    [DataRow("create interface INode", "create class INode", "Interface 'INode' already exists")]
+    [DataRow("create record Node", "create class Node", "Record 'Node' already exists")]
+    [DataRow("create record struct Node", "create class Node", "Record struct 'Node' already exists")]
+    [DataRow("create struct Node", "create record Node with properties Next int", "Struct 'Node' already exists")]
+    [DataRow("create class Node", "create record Node", "Class 'Node' already exists")]
+    public void An_existing_type_is_named_by_its_kind(string first, string again, string expected)
+    {
+        Assert.IsTrue(Run(first), LastOutput);
+
+        Assert.IsFalse(Run(again), LastOutput);
+
+        StringAssert.Contains(LastOutput, expected, LastOutput);
+    }
 }
