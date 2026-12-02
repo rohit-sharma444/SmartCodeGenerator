@@ -373,6 +373,29 @@ public sealed class MemberRenameReferencesTests
     }
 
     [TestMethod]
+    // Minor 8: D's save(int) is not in the family and keeps its name, so after a case-only rename
+    // D would hold Save and save, which every later edit has to refuse as ambiguous.
+    public void A_case_only_rename_beside_an_unlinked_overload_in_a_family_class_is_refused()
+    {
+        Write("Core/Core.csproj", string.Format(Csproj, ""));
+        Write("Core/I.cs", "namespace Lib; public interface I { void save(string s); }");
+        Write("App/App.csproj", string.Format(Csproj, Ref("Core")));
+        Write("App/C.cs", "using Lib; namespace App; public class C : I { public void save(string s) { } }");
+        Write("App/D.cs", "using Lib; namespace App; public class D : I { public void save(string s) { } public void save(int i) { } }");
+        var before = Directory.EnumerateFiles(_workspace, "*.cs", SearchOption.AllDirectories)
+            .ToDictionary(f => f, File.ReadAllBytes);
+
+        var r = ClassMethodEditService.Rename(_workspace, "C", "save", "Save");
+
+        Assert.IsFalse(r.Ok, r.Message);
+        Assert.Contains("'D' already has a method named 'save'", r.Message);
+        Assert.IsEmpty(r.Warnings);
+        Assert.IsEmpty(r.RenamedClasses);
+        foreach (var (file, bytes) in before)
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(file), file);
+    }
+
+    [TestMethod]
     public void Overriding_a_framework_method_is_refused()
     {
         Write("App/App.csproj", string.Format(Csproj, ""));

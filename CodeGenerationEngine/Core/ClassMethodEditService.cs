@@ -81,7 +81,8 @@ public static class ClassMethodEditService
 
             return MemberRename.Run(
                 workspaceRoot, parts, className, name, newName, MemberKind.Method, "Method", overloads,
-                (classParts, declared) => MethodClashIn(classParts, declared, name, newName),
+                (classParts, declared, renamed) => MethodClashIn(classParts, declared, renamed, newName),
+                m => m is MethodDeclarationSyntax method && method.Identifier.Text == name,
                 (warnings, family) =>
                 {
                     // Overloads of the name in a class the rename reaches that nothing ties to
@@ -92,15 +93,16 @@ public static class ClassMethodEditService
         });
 
     // Why newName cannot be used in this class (all its parts), or null. The methods being
-    // renamed are those called name.
-    private static string? MethodClashIn(IReadOnlyList<ClassPart> parts, string className, string name, string newName)
+    // renamed are those renamed says: in the named class every overload of the name, in another
+    // class of the family only its family members (an unlinked overload keeps the old name).
+    private static string? MethodClashIn(
+        IReadOnlyList<ClassPart> parts, string className, Func<MemberDeclarationSyntax, bool> renamed, string newName)
     {
         if (parts.Any(p => p.Node.Members.OfType<MethodDeclarationSyntax>()
                 .Any(m => m.Identifier.Text.Equals(newName, StringComparison.Ordinal))))
             return $"Method '{newName}' already exists in '{className}'.";
 
-        var own = parts.SelectMany(p => p.Node.Members.OfType<MethodDeclarationSyntax>())
-            .Where(m => m.Identifier.Text == name);
+        var own = parts.SelectMany(p => p.Node.Members.OfType<MethodDeclarationSyntax>()).Where(renamed);
         return MemberNames.Taken(parts, newName, own);
     }
 

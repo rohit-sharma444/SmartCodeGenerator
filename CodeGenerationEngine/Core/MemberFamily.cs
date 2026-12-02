@@ -1,11 +1,22 @@
 ﻿using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace CodeGenerationEngine.Core;
 
 internal enum MemberKind { Property, Method }
 
-/// <summary>One member of a family: the class that declares it, its file and a signature for messages.</summary>
-internal sealed record FamilyMember(string ClassName, string File, string Signature);
+/// <summary>
+/// One member of a family: the class that declares it, its file, a signature for messages, and
+/// why it belongs ("implements ITotal.Total"; empty for the named class's own member).
+/// </summary>
+internal sealed record FamilyMember(string ClassName, string File, string Signature)
+{
+    public string Reason { get; init; } = string.Empty;
+
+    /// <summary>The type that declares the member, from the compilation it is source in.</summary>
+    internal INamedTypeSymbol? Type { get; init; }
+}
 
 /// <summary>
 /// The documentation-comment ids of every member that must be renamed together, the members for
@@ -15,7 +26,23 @@ internal sealed record MemberFamilyResult(
     IReadOnlySet<string> SymbolIds,
     IReadOnlyList<FamilyMember> Members,
     IReadOnlyList<FamilyMember> UnlinkedOverloads,
-    string? Refusal);
+    string? Refusal)
+{
+    /// <summary>
+    /// The projects whose code can use a member of the family: each project that declares one and
+    /// every project that references it, transitively. Only these are searched for uses.
+    /// </summary>
+    public IReadOnlyList<ProjectCompilation> Scope { get; init; } = [];
+
+    /// <summary>The full path and span of every declaration of a family member.</summary>
+    public IReadOnlySet<(string File, TextSpan Span)> Declarations { get; init; } = new HashSet<(string, TextSpan)>();
+
+    /// <summary>The id of the named type, so its own clash check is not run twice.</summary>
+    internal string NamedTypeId { get; init; } = string.Empty;
+
+    /// <summary>Every type the search looked at: those of the projects that can see the family.</summary>
+    internal IReadOnlyList<INamedTypeSymbol> ScopeTypes { get; init; } = [];
+}
 
 /// <summary>
 /// Finds "member X of class C" as a set of symbols: the member, the interface members it
@@ -24,29 +51,143 @@ internal sealed record MemberFamilyResult(
 /// <remarks>
 /// A project that references another sees its types through a metadata reference, so one member is
 /// a different ISymbol object in each compilation. Every comparison here is by documentation
-/// comment id, and every source type of every compilation is searched.
+/// comment id. The named class is the declaration the edit commands found (its file and span),
+/// not the first type of that name: two projects can each have an Order, and a nested Aaa.Order is
+/// not the top-level one. Two unrelated projects can even declare the same full name, so the ids
+/// of their members collide; the search is therefore kept to the projects that can see the
+/// family.
 /// </remarks>
 internal static class MemberFamily
 {
     private static readonly SymbolDisplayFormat SignatureFormat = SymbolDisplayFormat.MinimallyQualifiedFormat;
 
-    public static MemberFamilyResult Find(WorkspaceCompilations ws, string className, string memberName, MemberKind kind)
+    /// <summary>
+    /// The family of the member called <paramref name="memberName"/> in the type declared by
+    /// <paramref name="named"/> (a declaration parsed from the type's file).
+    /// </summary>
+    public static MemberFamilyResult Find(WorkspaceCompilations ws, ClassPart named, string memberName, MemberKind kind)
     {
-        var types = SourceTypes(ws);
-        var type = Pick(types, t => t.Name, className);
-        if (type is null)
+        var className = named.Node.Identifier.Text;
+        var file = Path.GetFullPath(named.File);
+
+        var owner = OwnerOf(ws, file);
+        var tree = owner?.Trees.FirstOrDefault(t => SamePath(t.FilePath, file));
+        if (owner is null || tree is null)
             return Refused($"Class '{className}' was not found.");
 
+        var node = tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+            .Where(t => t.Identifier.Text == className)
+            .OrderBy(t => t.Span == named.Node.Span ? 0 : 1)
+            .ThenBy(t => t.Parent is TypeDeclarationSyntax ? 1 : 0)
+            .FirstOrDefault();
+        if (node is null || owner.Compilation.GetSemanticModel(tree).GetDeclaredSymbol(node) is not INamedTypeSymbol type)
+            return Refused($"Class '{className}' was not found.");
+
+        return Find(ws, owner, type, memberName, kind);
+    }
+
+    /// <summary>
+    /// As above, for the one source type called <paramref name="className"/> in the workspace;
+    /// refused when no type or more than one has the name. For tests and probes.
+    /// </summary>
+    public static MemberFamilyResult Find(WorkspaceCompilations ws, string className, string memberName, MemberKind kind)
+    {
+        var found = ws.Projects
+            .SelectMany(p => SourceTypes(p).Where(t => t.Name == className).Select(t => (Project: p, Type: t)))
+            .GroupBy(x => Id(x.Type))
+            .ToList();
+        if (found.Count != 1)
+            return Refused($"Class '{className}' was not found.");
+
+        var (owner, type) = found[0].OrderByDescending(x => x.Project.Folder.Length).First();
+        return Find(ws, owner, type, memberName, kind);
+    }
+
+    private static MemberFamilyResult Find(
+        WorkspaceCompilations ws, ProjectCompilation owner, INamedTypeSymbol type, string memberName, MemberKind kind)
+    {
         var named = Members(type, kind).ToList();
         var first = Pick(named, SimpleName, memberName);
         if (first is null)
             return Refused($"{type.Name} has no {(kind == MemberKind.Property ? "property" : "method")} '{memberName}'.");
 
         var name = SimpleName(first);
+        var namedIds = named.Where(m => SimpleName(m) == name).Select(Id).ToList();
 
-        // Every candidate in the workspace that could belong, with the symbols it is tied to.
-        var candidates = new List<(ISymbol Symbol, string Id, List<ISymbol> Links)>();
-        foreach (var t in types)
+        // The projects that can hold a family member: those the declaring projects reference (a
+        // base type, an interface) and those that reference them (an implementer, an override, a
+        // use). A member found in a further project widens the search, until nothing is added.
+        var declaring = new HashSet<ProjectCompilation> { owner };
+        List<(ProjectCompilation Project, INamedTypeSymbol Type)> types;
+        List<Candidate> candidates;
+        HashSet<string> ids;
+        while (true)
+        {
+            var scope = declaring.SelectMany(d => Up(ws, d).Concat(Down(ws, d))).ToHashSet();
+            types = [.. ws.Projects.Where(scope.Contains).SelectMany(p => SourceTypes(p).Select(t => (p, t)))];
+            (candidates, ids) = Close(types, name, kind, namedIds);
+
+            var more = candidates.Where(c => ids.Contains(c.Id)).Select(c => c.Project).Where(declaring.Add).ToList();
+            if (more.Count == 0)
+                break;
+        }
+
+        var family = candidates.Where(c => ids.Contains(c.Id)).ToList();
+        var namedTypeId = Id(type);
+
+        string? refusal = null;
+        foreach (var (_, _, _, links) in family)
+        {
+            foreach (var l in links.Where(l => !l.Locations.Any(x => x.IsInSource)))
+            {
+                var verb = l.ContainingType.TypeKind == TypeKind.Interface ? "implements" : "overrides";
+                refusal ??= $"'{name}' {verb} {l.ContainingType.Name}.{name} from the framework, so it cannot be renamed.";
+            }
+        }
+
+        var members = new List<FamilyMember>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var c in family.OrderBy(c => Id(c.Symbol.ContainingType) == namedTypeId ? 0 : 1))
+        {
+            if (seen.Add(c.Id))
+                members.Add(Describe(c.Symbol) with { Reason = ReasonFor(c, family, ids, namedTypeId) });
+        }
+
+        // Overloads that a reached class declares but no link ties to the family.
+        var unlinked = new List<FamilyMember>();
+        if (kind == MemberKind.Method)
+        {
+            var reached = family.Select(c => Id(c.Symbol.ContainingType)).ToHashSet(StringComparer.Ordinal);
+            foreach (var c in candidates.Where(c => !ids.Contains(c.Id)))
+                if (reached.Contains(Id(c.Symbol.ContainingType)) && seen.Add(c.Id))
+                    unlinked.Add(Describe(c.Symbol));
+        }
+
+        var declarations = new HashSet<(string, TextSpan)>();
+        foreach (var r in family.SelectMany(c => c.Symbol.DeclaringSyntaxReferences))
+            if (!string.IsNullOrEmpty(r.SyntaxTree.FilePath))
+                declarations.Add((Path.GetFullPath(r.SyntaxTree.FilePath), r.Span));
+
+        // Uses of a member can only be in the project that declares it or one that references it.
+        var collect = declaring.SelectMany(d => Down(ws, d)).ToHashSet();
+
+        return new MemberFamilyResult(ids, members, unlinked, refusal)
+        {
+            Scope = [.. ws.Projects.Where(collect.Contains)],
+            Declarations = declarations,
+            NamedTypeId = namedTypeId,
+            ScopeTypes = [.. types.Select(t => t.Type)],
+        };
+    }
+
+    private sealed record Candidate(ProjectCompilation Project, ISymbol Symbol, string Id, List<ISymbol> Links);
+
+    // Every candidate in the given types, and the ids of the family closed over their links.
+    private static (List<Candidate>, HashSet<string>) Close(
+        List<(ProjectCompilation Project, INamedTypeSymbol Type)> types, string name, MemberKind kind, List<string> namedIds)
+    {
+        var candidates = new List<Candidate>();
+        foreach (var (project, t) in types)
         {
             foreach (var m in Members(t, kind).Where(m => SimpleName(m) == name))
             {
@@ -65,14 +206,14 @@ internal static class MemberFamily
                         break;
                 }
 
-                candidates.Add((m, Id(m), links));
+                candidates.Add(new Candidate(project, m, Id(m), links));
             }
         }
 
         // Interface members and their implementations, found from the implementing type so that a
         // member inherited from a base class (class D : Base, I) is tied to the interface too.
         var byId = candidates.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First().Links);
-        foreach (var t in types)
+        foreach (var (_, t) in types)
         {
             foreach (var iface in t.AllInterfaces)
             {
@@ -86,66 +227,76 @@ internal static class MemberFamily
             }
         }
 
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var m in named.Where(m => SimpleName(m) == name))
-            ids.Add(Id(m));
+        var ids = new HashSet<string>(namedIds, StringComparer.Ordinal);
 
         // Close over the links in both directions until nothing is added.
         bool grew;
         do
         {
             grew = false;
-            foreach (var (_, id, links) in candidates)
+            foreach (var c in candidates)
             {
-                if (ids.Contains(id) || links.Any(l => ids.Contains(Id(l))))
+                if (ids.Contains(c.Id) || c.Links.Any(l => ids.Contains(Id(l))))
                 {
-                    grew |= ids.Add(id);
-                    foreach (var l in links)
+                    grew |= ids.Add(c.Id);
+                    foreach (var l in c.Links)
                         grew |= ids.Add(Id(l));
                 }
             }
         }
         while (grew);
 
-        string? refusal = null;
-        foreach (var (_, id, links) in candidates)
+        return (candidates, ids);
+    }
+
+    // "implements ITotal.Total", "interface member", "overrides Shape.Size", "overridden by Box.Size".
+    private static string ReasonFor(Candidate c, List<Candidate> family, HashSet<string> ids, string namedTypeId)
+    {
+        if (Id(c.Symbol.ContainingType) == namedTypeId)
+            return string.Empty;
+
+        if (c.Symbol.ContainingType.TypeKind == TypeKind.Interface)
+            return "interface member";
+
+        var overridden = c.Symbol switch
         {
-            if (!ids.Contains(id))
-                continue;
+            IPropertySymbol p => p.OverriddenProperty,
+            IMethodSymbol m => (ISymbol?)m.OverriddenMethod,
+            _ => null,
+        };
+        if (overridden is not null && ids.Contains(Id(overridden)))
+            return $"overrides {overridden.ContainingType.Name}.{SimpleName(overridden)}";
 
-            foreach (var l in links.Where(l => !l.Locations.Any(x => x.IsInSource)))
-            {
-                var verb = l.ContainingType.TypeKind == TypeKind.Interface ? "implements" : "overrides";
-                refusal ??= $"'{name}' {verb} {l.ContainingType.Name}.{name} from the framework, so it cannot be renamed.";
-            }
-        }
+        if (c.Links.FirstOrDefault(l => l.ContainingType.TypeKind == TypeKind.Interface && ids.Contains(Id(l))) is { } iface)
+            return $"implements {iface.ContainingType.Name}.{SimpleName(iface)}";
 
-        var members = new List<FamilyMember>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (symbol, id, _) in candidates
-            .Where(c => ids.Contains(c.Id))
-            .OrderBy(c => SymbolEqualityComparer.Default.Equals(c.Symbol.ContainingType, type) ? 0 : 1))
-        {
-            if (seen.Add(id))
-                members.Add(Describe(symbol));
-        }
+        if (family.FirstOrDefault(o => o.Links.Any(l => Id(l) == c.Id) && o.Symbol.IsOverride) is { } over)
+            return $"overridden by {over.Symbol.ContainingType.Name}.{SimpleName(over.Symbol)}";
 
-        // Overloads that a reached class declares but no link ties to the family.
-        var unlinked = new List<FamilyMember>();
-        if (kind == MemberKind.Method)
-        {
-            var reached = candidates.Where(c => ids.Contains(c.Id)).Select(c => c.Symbol.ContainingType).ToList();
-            foreach (var (symbol, id, _) in candidates.Where(c => !ids.Contains(c.Id)))
-                if (reached.Any(r => SymbolEqualityComparer.Default.Equals(r, symbol.ContainingType)) && seen.Add(id))
-                    unlinked.Add(Describe(symbol));
-        }
-
-        return new MemberFamilyResult(ids, members, unlinked, refusal);
+        return string.Empty;
     }
 
     private static MemberFamilyResult Refused(string message) => new(new HashSet<string>(), [], [], message);
 
-    private static List<INamedTypeSymbol> SourceTypes(WorkspaceCompilations ws)
+    // The project that owns a file: of the projects that read it (a nested project folder is read
+    // by both), the one in the deepest folder.
+    internal static ProjectCompilation? OwnerOf(WorkspaceCompilations ws, string file) =>
+        ws.Projects.Where(p => p.Trees.Any(t => SamePath(t.FilePath, file)))
+            .OrderByDescending(p => p.Folder.Length)
+            .FirstOrDefault();
+
+    // The project and the projects it references, transitively.
+    private static IEnumerable<ProjectCompilation> Up(WorkspaceCompilations ws, ProjectCompilation p) =>
+        ws.Projects.Where(q => q == p || (q.Csproj is not null && p.References.Contains(q.Csproj)));
+
+    // The project and the projects that reference it, transitively.
+    private static IEnumerable<ProjectCompilation> Down(WorkspaceCompilations ws, ProjectCompilation p) =>
+        ws.Projects.Where(q => q == p || (p.Csproj is not null && q.References.Contains(p.Csproj)));
+
+    private static bool SamePath(string? a, string b) =>
+        !string.IsNullOrEmpty(a) && string.Equals(Path.GetFullPath(a), b, StringComparison.OrdinalIgnoreCase);
+
+    private static List<INamedTypeSymbol> SourceTypes(ProjectCompilation project)
     {
         var result = new List<INamedTypeSymbol>();
 
@@ -164,9 +315,7 @@ internal static class MemberFamily
             }
         }
 
-        foreach (var project in ws.Projects)
-            Walk(project.Compilation.Assembly.GlobalNamespace);
-
+        Walk(project.Compilation.Assembly.GlobalNamespace);
         return result;
     }
 
@@ -195,9 +344,7 @@ internal static class MemberFamily
         return dot < 0 ? s.Name : s.Name[(dot + 1)..];
     }
 
-    private static string Id(ISymbol s) => s.OriginalDefinition.GetDocumentationCommentId() ?? s.OriginalDefinition.ToDisplayString();
-
-    private static bool SameId(ISymbol? a, ISymbol b) => a is not null && Id(a) == Id(b);
+    internal static string Id(ISymbol s) => s.OriginalDefinition.GetDocumentationCommentId() ?? s.OriginalDefinition.ToDisplayString();
 
     private static FamilyMember Describe(ISymbol symbol)
     {
@@ -205,6 +352,6 @@ internal static class MemberFamily
         var signature = symbol is IMethodSymbol m
             ? $"{SimpleName(m)}({string.Join(", ", m.Parameters.Select(p => p.Type.ToDisplayString(SignatureFormat)))})"
             : SimpleName(symbol);
-        return new FamilyMember(symbol.ContainingType.Name, file, signature);
+        return new FamilyMember(symbol.ContainingType.Name, file, signature) { Type = symbol.ContainingType };
     }
 }

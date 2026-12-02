@@ -53,22 +53,23 @@ public static class ClassPropertyRenameService
 
             return MemberRename.Run(
                 workspaceRoot, parts, className, name, newName, MemberKind.Property, "Property", string.Empty,
-                (classParts, declared) => ClashIn(classParts, declared, name, newName),
+                (classParts, declared, renamed) => ClashIn(classParts, declared, renamed, newName),
+                m => m == property,
                 (warnings, _) => AddDataWarning(warnings, workspaceRoot, name, newName));
         });
 
-    // Why newName cannot be used in this class (all its parts), or null. The property being
-    // renamed is the one called name, if the class has it.
-    private static string? ClashIn(IReadOnlyList<ClassPart> parts, string className, string name, string newName)
+    // Why newName cannot be used in this class (all its parts), or null. The properties being
+    // renamed are those renamed says.
+    private static string? ClashIn(
+        IReadOnlyList<ClassPart> parts, string className, Func<MemberDeclarationSyntax, bool> renamed, string newName)
     {
-        var own = parts.SelectMany(p => p.Node.Members.OfType<PropertyDeclarationSyntax>())
-            .FirstOrDefault(x => x.Identifier.Text == name);
+        var own = parts.SelectMany(p => p.Node.Members.OfType<PropertyDeclarationSyntax>()).Where(renamed).ToList();
 
         if (parts.Any(p => p.Node.Members.OfType<PropertyDeclarationSyntax>()
-                .Any(x => x != own && x.Identifier.Text.Equals(newName, StringComparison.Ordinal))))
+                .Any(x => !own.Contains(x) && x.Identifier.Text.Equals(newName, StringComparison.Ordinal))))
             return $"Property '{newName}' already exists in '{className}'.";
 
-        return MemberNames.Taken(parts, newName, own is null ? [] : [own]);
+        return MemberNames.Taken(parts, newName, own);
     }
 
     // Saved data is keyed by the property name; the app reads nothing under the new one.

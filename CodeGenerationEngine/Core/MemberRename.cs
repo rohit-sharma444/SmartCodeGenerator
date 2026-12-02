@@ -11,8 +11,12 @@ namespace CodeGenerationEngine.Core;
 /// </summary>
 internal static class MemberRename
 {
-    /// <summary>Why newName cannot be used in a class (all its parts), or null.</summary>
-    internal delegate string? ClashCheck(IReadOnlyList<ClassPart> parts, string className);
+    /// <summary>
+    /// Why newName cannot be used in a class (all its parts), or null. <paramref name="renamed"/>
+    /// tells the declarations that are being renamed from those that only share the old name.
+    /// </summary>
+    internal delegate string? ClashCheck(
+        IReadOnlyList<ClassPart> parts, string className, Func<MemberDeclarationSyntax, bool> renamed);
 
     internal static MemberRenameResult Refused(string message) => new(false, message, [], []);
 
@@ -38,6 +42,7 @@ internal static class MemberRename
     /// <param name="noun">"Property" or "Method", as the message starts.</param>
     /// <param name="overloadNote">Text for after the class name in the message, or empty.</param>
     /// <param name="clashIn">The kind's rule for a name that is taken in a class.</param>
+    /// <param name="namedRenamed">The named class's declarations that are being renamed.</param>
     /// <param name="kindWarnings">Warnings only this kind has, added after the shared ones.</param>
     internal static MemberRenameResult Run(
         string workspaceRoot,
@@ -49,39 +54,53 @@ internal static class MemberRename
         string noun,
         string overloadNote,
         ClashCheck clashIn,
+        Func<MemberDeclarationSyntax, bool> namedRenamed,
         Action<List<string>, MemberFamilyResult> kindWarnings)
     {
         // The named class's clash checks come first: they are cheap, and today's messages
         // must not wait for a compile of the workspace.
-        if (clashIn(parts, className) is { } clash)
+        if (clashIn(parts, className, namedRenamed) is { } clash)
             return Refused(clash);
 
         var ws = SymbolRename.CompileWorkspace(workspaceRoot);
-        var family = MemberFamily.Find(ws, className, name, kind);
+
+        // The type the edit commands found (its file and declaration), not the first type of the
+        // name in the workspace.
+        var family = MemberFamily.Find(ws, parts[0], name, kind);
         if (family.Refusal is { } refusal)
             return Refused(refusal);
 
         // The same checks for every other class of the family: a rename that fits the named
-        // class can still collide in an implementer. The type is found in the compilation from
-        // the file that declares the family member, and every part of it is read from the
+        // class can still collide in an implementer. Every part of the type is read from the
         // syntax the compiler holds, so a partial class is checked across all its files and
-        // two types of one name in different namespaces stay apart.
+        // two types of one name in different namespaces stay apart. Only the family's own
+        // declarations count as renamed: an unlinked overload keeps the old name.
         var namedFiles = parts.Select(p => Path.GetFullPath(p.File)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var seen = new HashSet<(string, string)>();
         foreach (var member in family.Members)
         {
             var file = Path.GetFullPath(member.File);
-            if ((member.ClassName == className && namedFiles.Contains(file)) || !seen.Add((member.ClassName, file)))
+            var typeId = member.Type is null ? member.ClassName : MemberFamily.Id(member.Type);
+            if ((typeId == family.NamedTypeId && namedFiles.Contains(file)) || !seen.Add((typeId, file)))
                 continue;
 
-            if (clashIn(PartsOf(ws, member), member.ClassName) is { } other)
+            var memberParts = PartsOf(member);
+            if (memberParts.Count == 0)
+                return Refused($"The declaration of {member.ClassName} could not be read, so '{name}' was not renamed.");
+
+            bool Renamed(MemberDeclarationSyntax m) =>
+                family.Declarations.Contains((Path.GetFullPath(m.SyntaxTree.FilePath), m.Span));
+
+            if (clashIn(memberParts, member.ClassName, Renamed) is { } other)
                 return Refused(other);
         }
 
         var classes = family.Members.Select(m => m.ClassName)
             .Prepend(className).Distinct(StringComparer.Ordinal).ToList();
 
-        var collected = SymbolRename.Collect(ws, family.SymbolIds, name, newName, workspaceRoot);
+        // Only the projects that can see the family: another project's type of the same full
+        // name is another type.
+        var collected = SymbolRename.Collect(ws with { Projects = family.Scope }, family.SymbolIds, name, newName, workspaceRoot);
 
         // Every file is read strictly before the first is written, so a refusal leaves the
         // workspace untouched.
@@ -111,26 +130,17 @@ internal static class MemberRename
     }
 
     // Every declaration of the type that holds the family member, whatever file it is in.
-    private static List<ClassPart> PartsOf(WorkspaceCompilations ws, FamilyMember member)
+    private static List<ClassPart> PartsOf(FamilyMember member)
     {
         var parts = new List<ClassPart>();
-        foreach (var project in ws.Projects)
-        {
-            foreach (var symbol in project.Compilation.GetSymbolsWithName(member.ClassName, SymbolFilter.Type)
-                .OfType<INamedTypeSymbol>())
-            {
-                var refs = symbol.DeclaringSyntaxReferences;
-                if (!refs.Any(r => string.Equals(Path.GetFullPath(r.SyntaxTree.FilePath), Path.GetFullPath(member.File),
-                        StringComparison.OrdinalIgnoreCase)))
-                    continue;
+        if (member.Type is null)
+            return parts;
 
-                foreach (var r in refs)
-                {
-                    if (r.GetSyntax() is TypeDeclarationSyntax node
-                        && !parts.Any(p => p.Node.SyntaxTree == node.SyntaxTree && p.Node.Span == node.Span))
-                        parts.Add(new ClassPart(r.SyntaxTree.FilePath, node.SyntaxTree.GetRoot(), node));
-                }
-            }
+        foreach (var r in member.Type.DeclaringSyntaxReferences)
+        {
+            if (r.GetSyntax() is TypeDeclarationSyntax node
+                && !parts.Any(p => p.Node.SyntaxTree == node.SyntaxTree && p.Node.Span == node.Span))
+                parts.Add(new ClassPart(r.SyntaxTree.FilePath, node.SyntaxTree.GetRoot(), node));
         }
 
         return parts;

@@ -7,7 +7,14 @@ using Microsoft.CodeAnalysis.Text;
 namespace CodeGenerationEngine.Core;
 
 /// <summary>One project of the workspace, compiled with the projects it references.</summary>
-internal sealed record ProjectCompilation(string Folder, CSharpCompilation Compilation, IReadOnlyList<SyntaxTree> Trees);
+internal sealed record ProjectCompilation(string Folder, CSharpCompilation Compilation, IReadOnlyList<SyntaxTree> Trees)
+{
+    /// <summary>The project's .csproj (full path), or null when the workspace has none.</summary>
+    public string? Csproj { get; init; }
+
+    /// <summary>The .csproj of every project this one references, directly or through another.</summary>
+    public IReadOnlySet<string> References { get; init; } = new HashSet<string>();
+}
 
 /// <summary>Every project compiled, referenced projects first, and the files those compilations read.</summary>
 internal sealed record WorkspaceCompilations(IReadOnlyList<ProjectCompilation> Projects, IReadOnlySet<string> CoveredFiles);
@@ -28,7 +35,8 @@ internal sealed record CollectedEdits(List<(string Path, string Text)> Edits, Li
 /// A project is compiled with metadata references to the projects it references, so a type that
 /// lives in another project (an interface in a core library) binds in the project that uses it.
 /// Without that, a use of a member through such a type has no symbol and would be left behind
-/// silently.
+/// silently. The references are followed transitively, as MSBuild does: a test project that
+/// references only App still sees App's own references.
 /// </remarks>
 internal static class SymbolRename
 {
@@ -53,6 +61,7 @@ internal static class SymbolRename
 
         var references = csprojs.ToDictionary(p => p, ReferencedProjects, StringComparer.OrdinalIgnoreCase);
         var compiled = new Dictionary<string, CSharpCompilation>(StringComparer.OrdinalIgnoreCase);
+        var closures = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         var visiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Depth first, so a project is compiled after the projects it references. A reference back
@@ -65,15 +74,26 @@ internal static class SymbolRename
             foreach (var dependency in references[csproj].Where(references.ContainsKey))
                 Visit(dependency);
 
-            var extra = references[csproj]
+            // Each compiled reference and, transitively, the projects it references.
+            var closure = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in references[csproj].Where(compiled.ContainsKey))
+            {
+                closure.Add(d);
+                closure.UnionWith(closures[d]);
+            }
+
+            closure.Remove(csproj);
+            var extra = closure
                 .Where(compiled.ContainsKey)
+                .OrderBy(d => d, StringComparer.OrdinalIgnoreCase)
                 .Select(d => (MetadataReference)compiled[d].ToMetadataReference())
                 .ToList();
             var folder = Path.GetDirectoryName(csproj)!;
             var compilation = ClassRenameService.Compile("RenameProbe" + compiled.Count, folder, folder, extra, out var trees);
             compiled[csproj] = compilation;
+            closures[csproj] = closure;
             AddCovered(covered, trees);
-            projects.Add(new ProjectCompilation(folder, compilation, trees));
+            projects.Add(new ProjectCompilation(folder, compilation, trees) { Csproj = csproj, References = closure });
         }
 
         foreach (var csproj in csprojs)
