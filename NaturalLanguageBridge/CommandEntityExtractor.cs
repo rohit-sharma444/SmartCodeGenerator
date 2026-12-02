@@ -195,12 +195,26 @@ public static class CommandEntityExtractor
             Keep, RegexOptions.IgnoreCase);
         shielded = Regex.Replace(shielded, @"\([^()]*\)", Keep);
 
+        // A property named A or An: "with properties A int" wrote string Int, as A was taken as
+        // the article and the type word became the name. An article is followed by a name, so a
+        // capital A or An whose entry is only a type after it is the name. Lower case stays the
+        // article: in "with a title and a date", date is a type word but also the name.
+        shielded = Regex.Replace(shielded,
+            @"(?<=(?:^|\s))(?:A|An)(?=\s+(?<type>[^\s,;]+?)\s*(?:[,;]|$|\s+(?:and|default|required|readonly|private|static)\b|\s*=))",
+            m => LooksLikeType(m.Groups["type"].Value) ? Keep(m) : m.Value);
+
         var cleaned = CommandParser.RemoveFillerWords(shielded);
         for (var pass = 0; pass < 3 && cleaned.Contains('\u0001'); pass++)
             cleaned = Regex.Replace(cleaned, "\u0001(\\d+)\u0001", m => kept[int.Parse(m.Groups[1].Value)]);
 
         return cleaned.TrimEnd('.', '!').TrimEnd();
     }
+
+    /// <summary>Whether a word after a capital A is a type: a type word, an array, a generic or a
+    /// nullable (<c>int</c>, <c>int[]</c>, <c>List&lt;int&gt;</c>, <c>Guid?</c>).</summary>
+    private static bool LooksLikeType(string word) =>
+        word.Contains('<') || word.EndsWith("[]", StringComparison.Ordinal) || word.EndsWith('?')
+        || IsTypeWord(word);
 
     /// <summary>The words that start a base class or interface clause in a create command.</summary>
     private const string BaseTypeClause = @"implements?|inherits?|extends|derived\s+from|base\s+class";

@@ -277,4 +277,22 @@ public sealed class MemberEditGapsTests
         Assert.AreEqual(indent(lines[todo + 1]) + 4, indent(lines[todo]), File.ReadAllText(file));
         AssertWorkspaceCompiles();
     }
+
+    [TestMethod]
+    // return default(Rec); warned CS8603 in a nullable-enabled project: a stub returned null quietly.
+    // A stub that returns a type with no obvious value now throws, as MemberStubs' stubs do.
+    public void A_method_returning_a_class_throws_until_filled_in_and_gives_no_null_warning()
+    {
+        var file = Write("Rec.cs", "namespace Shop { public record Rec { } }");
+
+        Assert.IsTrue(ClassMethodService.AddMethod(_workspace, "Rec", "Make", "Rec", [], isAbstract: false, isStatic: true, out var message), message);
+
+        var code = File.ReadAllText(file);
+        StringAssert.Contains(code, "throw new System.NotImplementedException();", code);
+        Assert.IsFalse(code.Contains("default(", StringComparison.Ordinal), code);
+        var sources = Directory.GetFiles(_workspace, "*.cs").Select(f => (f, File.ReadAllText(f))).ToList();
+        var result = Compiler.CompileSources(sources);
+        Assert.IsTrue(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+        Assert.IsFalse(result.Diagnostics.Any(d => d.Id == "CS8603"), string.Join(Environment.NewLine, result.Diagnostics));
+    }
 }

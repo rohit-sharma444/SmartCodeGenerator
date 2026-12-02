@@ -130,7 +130,9 @@ public static class ClassMethodService
             "string" => "            return string.Empty;\n",
             "bool" => "            return false;\n",
             "int" => "            return 0;\n",
-            _ => $"            return default({returnType});\n"
+            // return default(T); warned CS8603 for a class type and returned null quietly; a stub
+            // throws until it is filled in, as MemberStubs' stubs do.
+            _ => "            throw new System.NotImplementedException();\n"
         };
     }
 }

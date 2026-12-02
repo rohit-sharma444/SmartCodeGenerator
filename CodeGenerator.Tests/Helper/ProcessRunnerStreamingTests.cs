@@ -62,4 +62,47 @@ public class ProcessRunnerStreamingTests
 
         Assert.AreEqual("from the parent", lines.Single().Trim());
     }
+
+    // On a timeout it killed the child and returned at once, without draining the readers: the
+    // lines still in the pipe were lost when the process was disposed, or reached onLine after
+    // the call had returned, where a chat script's collector, closed by then, dropped them.
+    [TestMethod]
+    public void After_a_timeout_the_lines_already_written_are_handed_over_before_it_returns()
+    {
+        var lines = new List<string>();
+        var returned = false;
+        var late = 0;
+        var timeout = TimeSpan.FromSeconds(3);
+
+        // The consumer holds its first line until a second after the timeout, so the other lines
+        // are still in the pipe when the child is killed. Not a sleep per line: under the load of
+        // the full suite a timed consumer and the child's own writes raced.
+        using var release = new ManualResetEventSlim();
+        using var timer = new Timer(_ => release.Set(), null, timeout + TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
+
+        // 200 short lines fit in the pipe at once; then the child waits until it is killed.
+        var result = ProcessRunner.RunStreaming(
+            "cmd.exe", "/c (for /L %i in (1,1,200) do @echo line %i) & ping -n 60 127.0.0.1 > nul",
+            line =>
+            {
+                release.Wait();
+                lock (lines)
+                {
+                    if (Volatile.Read(ref returned)) late++;
+                    lines.Add(line);
+                }
+            },
+            timeout: timeout);
+        Volatile.Write(ref returned, true);
+        Thread.Sleep(500);
+
+        Assert.IsTrue(result.TimedOut);
+        lock (lines)
+        {
+            Assert.AreEqual(0, late, $"{late} lines arrived after it returned");
+            Assert.AreEqual("line 200", lines.LastOrDefault()?.Trim(), $"only {lines.Count} of 200 lines were handed over");
+            Assert.HasCount(200, lines);
+            StringAssert.Contains(result.StandardOutput, "line 200");
+        }
+    }
 }

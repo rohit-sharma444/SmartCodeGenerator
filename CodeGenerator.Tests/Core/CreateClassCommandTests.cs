@@ -288,4 +288,51 @@ public sealed class CreateClassCommandTests
         CollectionAssert.AreEqual(new[] { "Employee" }, declared);
         CollectionAssert.AreEquivalent(new[] { "Name", "Age" }, properties);
     }
+
+    [TestMethod]
+    // "create record Rec with properties A int" wrote string Int: the name A was read as the
+    // article "a", and the type word became the name.
+    [DataRow("create class Rec with properties A int")]
+    [DataRow("create record Rec with properties A int")]
+    [DataRow("create class Rec with properties Name string, A int")]
+    [DataRow("create class Rec with properties A int, B string")]
+    [DataRow("create class Rec with properties A int[]", "int[] A")]
+    [DataRow("create class Rec with properties A List<int>", "List<int> A")]
+    [DataRow("create class Rec with properties A decimal readonly", "decimal A")]
+    public void A_one_letter_property_name_is_kept(string line, string declared = "int A")
+    {
+        var (handled, output) = RunCapturing(line);
+
+        Assert.IsTrue(handled, output);
+        var code = File.ReadAllText(Path.Combine(GeneratedDir, "Rec.cs"));
+        StringAssert.Contains(code, declared + " {", code);
+    }
+
+    [TestMethod]
+    // The article is still filler when a name follows it, even a name that is also a type word:
+    // "a date" wrote a second property named A.
+    [DataRow("create class Rec with properties a Name string, an Age int", new[] { "Name", "Age" })]
+    [DataRow("create class Rec with a name, a date and a time", new[] { "Name", "Date", "Time" })]
+    [DataRow("create class Rec with a title and an event", new[] { "Title", "Event" })]
+    [DataRow("create class Rec with properties A bool, an Email", new[] { "A", "Email" })]
+    public void An_article_before_a_name_is_still_filler(string line, string[] expected)
+    {
+        var (handled, output) = RunCapturing(line);
+
+        Assert.IsTrue(handled, output);
+        AssertCompilesAndDeclares(Path.Combine(GeneratedDir, "Rec.cs"), out var properties);
+        CollectionAssert.AreEquivalent(expected, properties);
+    }
+
+    [TestMethod]
+    public void Add_property_keeps_a_one_letter_name()
+    {
+        Assert.IsTrue(Run("create class Rec with properties Name string"));
+
+        var (handled, output) = RunCapturing("add property A int to Rec");
+
+        Assert.IsTrue(handled, output);
+        AssertCompilesAndDeclares(Path.Combine(GeneratedDir, "Rec.cs"), out var properties);
+        CollectionAssert.AreEquivalent(new[] { "Name", "A" }, properties);
+    }
 }

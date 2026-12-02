@@ -91,8 +91,9 @@ public static class ProcessRunner
     /// </para>
     /// </remarks>
     /// <param name="onLine">
-    /// Called on a background thread, once per line, for both stdout and stderr. A caller
-    /// updating a UI must marshal to its own thread.
+    /// Called on a background thread, once per line, for both stdout and stderr, never
+    /// concurrently and never after this returns. A caller updating a UI must marshal to its own
+    /// thread.
     /// </param>
     /// <param name="standardInput">Written to the child's input whole, then closed; null leaves
     /// the input unredirected.</param>
@@ -141,11 +142,36 @@ public static class ProcessRunner
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
+        var stdoutEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stderrEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        // A null Data is the stream closing, not an empty line — forwarding it would hand the
-        // caller a blank line for every process that ever exits.
-        process.OutputDataReceived += (_, e) => Collect(e.Data, stdout, onLine);
-        process.ErrorDataReceived += (_, e) => Collect(e.Data, stderr, onLine);
+        // Each line is handed over under this gate, and once closed nothing more is: after a
+        // timeout the readers still had lines in the pipe, which reached onLine after this had
+        // returned, or were lost when the process was disposed.
+        var gate = new object();
+        var closed = false;
+        void Collect(string? line, StringBuilder sink, TaskCompletionSource ended)
+        {
+            // A null Data is the stream closing, not an empty line — forwarding it would hand the
+            // caller a blank line for every process that ever exits.
+            if (line is null)
+            {
+                ended.TrySetResult();
+                return;
+            }
+
+            lock (gate)
+            {
+                if (closed)
+                    return;
+                lock (sink)
+                    sink.AppendLine(line);
+                onLine(line);
+            }
+        }
+
+        process.OutputDataReceived += (_, e) => Collect(e.Data, stdout, stdoutEnded);
+        process.ErrorDataReceived += (_, e) => Collect(e.Data, stderr, stderrEnded);
 
         process.Start();
         process.BeginOutputReadLine();
@@ -165,6 +191,21 @@ public static class ProcessRunner
         {
             KillTree(process);
 
+            // Killing the tree closes the pipes, so the readers reach their end once they have
+            // handed over what was already written; a wedged grandchild holding a pipe open is
+            // why this wait is bounded.
+            var drained = Task.WaitAll([stdoutEnded.Task, stderrEnded.Task], DrainTimeout);
+            lock (gate)
+                closed = true;
+
+            if (!drained)
+            {
+                const string notRead = "Output written after the timeout was not read.";
+                lock (stderr)
+                    stderr.AppendLine(notRead);
+                onLine(notRead);
+            }
+
             return new ProcessResult(-1, Text(stdout), Text(stderr), TimedOut: true);
         }
 
@@ -174,20 +215,6 @@ public static class ProcessRunner
         process.WaitForExit();
 
         return new ProcessResult(process.ExitCode, Text(stdout), Text(stderr), TimedOut: false);
-    }
-
-    /// <summary>Accumulates a line and forwards it. Null means the stream closed.</summary>
-    private static void Collect(string? line, StringBuilder sink, Action<string> onLine)
-    {
-        if (line is null)
-            return;
-
-        // Both handlers run on threadpool threads and a caller may read the builder from a
-        // third, so every touch of one is serialized on the builder itself.
-        lock (sink)
-            sink.AppendLine(line);
-
-        onLine(line);
     }
 
     /// <summary>The accumulated text, read under the same lock the handlers append under.</summary>

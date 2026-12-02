@@ -238,4 +238,15 @@ public sealed class ClassRenameServiceTests
         StringAssert.Contains(message, managerFile, message);
         AssertCompiles(employeeFile, managerFile);
     }
+
+    [TestMethod]
+    // A record struct was reported as a "Record", which delete and inherit already name correctly.
+    public void A_record_struct_is_named_a_record_struct()
+    {
+        Write("Money.cs", "namespace App { public record struct Money(decimal Amount); }");
+
+        Assert.IsTrue(ClassRenameService.RenameClass(_workspace, "Money", "Cash", out var message), message);
+
+        StringAssert.StartsWith(message, "Record struct 'Money' renamed to 'Cash'.", message);
+    }
 }
