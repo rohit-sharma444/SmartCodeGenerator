@@ -44,9 +44,10 @@ public static class EntityRuleProposals
         // The raw source column for each field, not the normalized field name: a source header
         // that was renamed off its class name (see DataModelBuilder.ResolveColumns) never appears
         // in the table verbatim, so looking cells up by field.Name would silently find nothing.
+        var columns = DataModelBuilder.ColumnsByField(table);
         var columnByField = entity.Fields.ToDictionary(
             f => f.Name,
-            f => DataModelBuilder.ColumnFor(table, f.Name) ?? f.Name);
+            f => columns.GetValueOrDefault(f.Name) ?? f.Name);
 
         AddCrossFieldProposals(proposals, table, dateFields, columnByField, dates: true);
         AddCrossFieldProposals(proposals, table, numericFields, columnByField, dates: false);
