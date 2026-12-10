@@ -97,6 +97,14 @@ public sealed class TabularTable
         return Rows[row][index];
     }
 
+    /// <remarks>The column is found once, not once per cell: <see cref="IndexOf"/> compares names,
+    /// and every row asking again made reading a wide file cost columns times more.</remarks>
     public IEnumerable<string?> ColumnValues(string column)
-        => Enumerable.Range(0, Rows.Count).Select(r => Value(r, column));
+    {
+        var index = IndexOf(column);
+
+        return index < 0
+            ? Enumerable.Repeat<string?>(null, Rows.Count)
+            : Rows.Select(row => index < row.Length ? row[index] : null);
+    }
 }
