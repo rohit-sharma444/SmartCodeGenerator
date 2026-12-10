@@ -227,6 +227,12 @@ internal class CodeGeneratorStarter
         // worker: a stale copy can be up to 200 MB, and the prompt need not wait for it.
         if (!ScriptBuildApp.IsStep)
             _ = Task.Run(() => UndoJournal.RemoveStale());
+
+        // Roslyn's one-time cost (about a second) is paid while the user types the first command,
+        // not by the first class it creates. Not in a piped run: its first line is already waiting.
+        if (!Console.IsInputRedirected && !ScriptBuildApp.IsStep)
+            _ = Task.Run(Compiler.WarmUp);
+
         var recorder = new SessionRecorder(journal);
 
         while (true)
