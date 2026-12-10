@@ -295,12 +295,6 @@ public static class CodeGenerationEngine
         };
     }
 
-    private static IEnumerable<string> KnownTypes()
-    {
-        return ["int", "string", "bool", "datetime", "guid", "double", "decimal", "float", "long", "byte", "short", "char", "object"];
-    }
-
-
     private static string ToPascalCase(string name)
     {
         if (string.IsNullOrWhiteSpace(name))

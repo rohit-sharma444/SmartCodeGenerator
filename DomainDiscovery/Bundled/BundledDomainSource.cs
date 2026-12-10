@@ -19,8 +19,6 @@ public sealed class BundledDomainSource : IDomainModelSource
 {
     public const string NoMatchLabel = "the built-in domains";
 
-    private const int NameWeight = 3;
-
     private readonly BundledDomainCatalog _catalog;
     private readonly Func<string, CandidateDomainModel> _seeds;
 
