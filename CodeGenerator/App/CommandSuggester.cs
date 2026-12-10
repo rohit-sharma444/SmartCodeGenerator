@@ -95,8 +95,10 @@ internal static class CommandSuggester
     {
         var shorter = Math.Min(compared.Length, prefix.Length);
 
-        // A one-character input has no room for any edit at all; two characters allow one.
-        return Math.Min(ceiling, Math.Max(0, shorter - 1));
+        // A one-character input has no room for any edit at all; two characters allow one. Beyond
+        // that, about one edit for every three letters: "build" answered "Did you mean: field?",
+        // three edits in five letters, which is another word and not a typo of this one.
+        return Math.Min(ceiling, Math.Min(Math.Max(0, shorter - 1), shorter / 3 + 1));
     }
 
     /// <summary>The literal words of a command name, up to the first placeholder

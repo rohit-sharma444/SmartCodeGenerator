@@ -90,6 +90,17 @@ public class CommandSuggesterTests
     }
 
     [TestMethod]
+    [DataRow("build project", "field")]
+    [DataRow("debug", "demo")]
+    public void Closest_DoesNotOfferAShortWordThatSharesTooFewLetters(string input, string unrelated)
+    {
+        // "build project" was answered "Did you mean: field?": three edits in five letters is a
+        // different word, not a typo.
+        CollectionAssert.DoesNotContain(
+            CommandSuggester.Closest(input).Select(s => s.ToLowerInvariant()).ToList(), unrelated);
+    }
+
+    [TestMethod]
     public void Closest_NeverSuggestsAWordItWouldHaveToRewriteEntirely()
     {
         // A suggestion whose edit distance is most of its own length is not a correction, it is a

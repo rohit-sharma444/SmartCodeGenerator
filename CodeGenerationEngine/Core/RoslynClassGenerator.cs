@@ -218,25 +218,4 @@ public static class RoslynClassGenerator
                 method.Name).AddModifiers(
                 Token(SyntaxKind.PublicKeyword)).WithBody(Block(statements));
     }
-
-    private static ConstructorDeclarationSyntax CreateParameterizedConstructor(ClassDefinition model)
-    {
-        var ctor = ConstructorDeclaration(model.Name)
-                .AddModifiers(Token(SyntaxKind.PublicKeyword));
-
-        foreach (var property in model.Properties)
-        {
-            ctor = ctor.AddParameterListParameters(
-                Parameter(Identifier(property.Name.ToLower()))
-                .WithType(ParseTypeName(property.Type)));
-        }
-
-        var assignments = model.Properties.Select(p =>
-                ExpressionStatement(AssignmentExpression(
-                SyntaxKind.SimpleAssignmentExpression,
-                IdentifierName(p.Name),
-                IdentifierName(p.Name.ToLower()))));
-
-        return ctor.WithBody(Block(assignments));
-    }
 }

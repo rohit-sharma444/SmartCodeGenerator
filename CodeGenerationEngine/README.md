@@ -105,7 +105,6 @@ Lower-level building blocks are also public, e.g.:
 | `Service/` | `CommandHandlingService` (the dispatch façade) and `GeneratedCodeService` (persistence). |
 | `Models/` | Command, semantic, project, and validation record/DTO types. |
 | `Factory/` | `DotNetProjectFactory` — scaffolds `.csproj` projects by type. |
-| `Rules/` | `IPropertyRule` and `DefaultTypeRules`: the type rules for properties. |
 | `Helper/` | File, path, process and console-output helpers. |
 
 ## Handled intents

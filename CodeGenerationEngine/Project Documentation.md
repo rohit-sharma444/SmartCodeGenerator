@@ -17,11 +17,11 @@ Command flow
 Folders
 
 Core/ - the services and generators.
-- Parsing helpers: CommandParser, CommandNormalizer, CommandDictionary, EntityExtractor, ClassExtractor, NamespaceExtractor, RuleParser, SentenceFramer (in Helper/).
-- Generators: CodeGenerator, RoslynClassGenerator, InterfaceGenerator, MethodBodyGenerator, CodeFormatter, DesignDocumentGenerator.
+- Parsing helpers: CommandParser, CommandNormalizer, CommandDictionary, EntityExtractor, ClassExtractor, NamespaceExtractor, RuleParser.
+- Generators: CodeGenerator, RoslynClassGenerator, MethodBodyGenerator, CodeFormatter, DesignDocumentGenerator.
 - Class services: ClassDeletionService, ClassRestoreService (with DeletedClassRegistry and DeletedClassListingService), ClassRenameService, ClassInheritanceService, ClassMemberEditor, ClassPropertyService, ClassPropertyRenameService, ClassPropertyTypeService, ClassMethodService, ClassMethodEditService, ClassMethodLister, MemberRemoval, MemberReferences, StaleValidators.
-- Project services: ProjectManager (the registry of projects and the current one), ProjectLocator, ProjectCompiler, CsProjUpdater, DependencyGraphBuilder, CircularDependencyDetector, AnalyzeClassCommand, AnalyzeProjectCommand.
-- Checks: ClassValidator, ClassNameValidator, PropertyValidator, MethodValidator, TypeValidator, NamespaceValidator, DuplicateClassDetector, DuplicatePropertyValidator, SolutionDuplicateValidator, GenericTypeValidator, SemanticValidator, Compiler (Compile for one source, CompileSources for a set).
+- Project services: ProjectManager (the registry of projects and the current one), ProjectLocator, ProjectCompiler, CsProjUpdater, AnalyzeClassCommand, AnalyzeProjectCommand.
+- Checks: ClassValidator, ClassNameValidator, PropertyValidator, MethodValidator, TypeValidator, DuplicateClassDetector, DuplicatePropertyValidator, Compiler (Compile for one source, CompileSources for a set).
 - Learning: LearningCoordinator, LearnedIntentStore, LearnedIntentMemory, PhraseCandidates. IntentRepository holds the default intent rules; the recognition path in the bridge does not read it.
 - Validation/ - the validation rule registry: IValidationRule, IValidationRuleParser, ValidationRuleCatalog, ValidationCategory (Data, Business, Workflow), 20 rule files in Validation/Rules/, ClassValidationWriter, ValidationRuleFile. ValidationRegistry and ValidationEngine are in Core/.
 - Relationships/ - RelationshipDetector, RelationshipConvention, RelationshipWriter, JoinClassWriter, AttributedPropertyWriter, ClassSnapshot, RelationshipKind, RelationshipProposal.
@@ -30,8 +30,7 @@ Core/ - the services and generators.
 Models/ - ParsedCommand, IntentType, ClassDefinition, PropertyDefinition, MethodDefinition, ProjectMetaData, PropertyRule, SessionContext, and the semantic and result types.
 Service/ - CommandHandlingService and GeneratedCodeService.
 Factory/ - DotNetProjectFactory.CreateProject scaffolds a project from a ProjectRequest.
-Rules/ - IPropertyRule and DefaultTypeRules.
-Helper/ - FileHelper, FileReader, PathHelper, ProcessRunner, Output, AnsiCodes, CloseNames, CommandHistoryFile and similar.
+Helper/ - PathHelper, ProcessRunner, Output, AnsiCodes, CloseNames, CommandHistoryFile and similar.
 
 Handled intents
 

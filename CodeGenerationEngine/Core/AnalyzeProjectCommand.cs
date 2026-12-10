@@ -76,20 +76,4 @@ public static class AnalyzeProjectCommand
 
         return CommandReport.Done(sb.ToString());
     }
-
-    private static int CountProperties(string code)
-    {
-        return Regex.Matches(
-            code,
-            @"\{\s*get;\s*set;\s*\}")
-            .Count;
-    }
-
-    private static int CountMethods(string code)
-    {
-        return Regex.Matches(
-            code,
-            @"(public|private|protected|internal)\s+.*?\(")
-            .Count;
-    }
 }
