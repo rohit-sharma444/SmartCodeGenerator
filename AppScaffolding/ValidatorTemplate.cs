@@ -990,7 +990,7 @@ public sealed partial class {{className}}Validator
             if (min.HasValue)
             {
                 checks.Add($"if (item.{name} < {Literal(min.Value, type)})");
-                checks.Add($"    errors.Add(new ValidationError(\"{name}\", \"{name} must be {min.Value} or more.\"));");
+                checks.Add($"    errors.Add(new ValidationError(\"{name}\", \"{name} must be {Shown(min.Value)} or more.\"));");
             }
 
             var max = Rule(property, MaxValueRule)?.MaxValue;
@@ -998,7 +998,7 @@ public sealed partial class {{className}}Validator
             if (max.HasValue)
             {
                 checks.Add($"if (item.{name} > {Literal(max.Value, type)})");
-                checks.Add($"    errors.Add(new ValidationError(\"{name}\", \"{name} must be {max.Value} or less.\"));");
+                checks.Add($"    errors.Add(new ValidationError(\"{name}\", \"{name} must be {Shown(max.Value)} or less.\"));");
             }
         }
 
@@ -1059,6 +1059,12 @@ public sealed partial class {{className}}Validator
     /// <c>255</c> against a decimal is fine, but <c>2.5</c> against one needs the <c>m</c>
     /// suffix or the generated file will not compile.
     /// </summary>
+    /// <summary><paramref name="value"/> as the generated message shows it: the same on every machine.</summary>
+    /// <remarks>Not the generating machine's culture: generated on a German machine, an English
+    /// message read "Price must be 0,01 or more."</remarks>
+    private static string Shown(decimal value)
+        => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private static string Literal(decimal value, string type)
         => type == "decimal"
             ? value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "m"
