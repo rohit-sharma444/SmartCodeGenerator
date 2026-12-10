@@ -11,9 +11,10 @@ namespace CodeGenerator.BuildFix;
 /// output marks the declaring half partial already (<c>ClassValidationWriter.EnsurePartial</c>),
 /// so this repairs folders made earlier.
 /// </summary>
-internal sealed class DuplicatePartialRule : IBuildFixRule
+internal sealed partial class DuplicatePartialRule : IBuildFixRule
 {
-    private static readonly Regex TypeName = new("type '(?<n>[^']+)'", RegexOptions.Compiled);
+    [GeneratedRegex("type '(?<n>[^']+)'")]
+    private static partial Regex TypeName { get; }
 
     public string Name => "make the class partial";
 

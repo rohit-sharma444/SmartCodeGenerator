@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace CodeGenerationEngine.Core;
 
 /// <summary>What a solution file declares, and where the workspace it implies starts.</summary>
-public sealed record SolutionProjects(
+public sealed partial record SolutionProjects(
     string Root, IReadOnlyList<string> ProjectFiles, string? SolutionPath);
 
 /// <summary>
@@ -20,12 +20,11 @@ public sealed record SolutionProjects(
 /// and every command afterwards would be correct about the wrong tree.
 /// </para>
 /// </remarks>
-public static class SolutionFile
+public static partial class SolutionFile
 {
     /// <summary>The `Project(...) = "Name", "Path", "{Guid}"` line of a classic .sln.</summary>
-    private static readonly Regex ClassicProject = new(
-        """^Project\("\{[^}]*\}"\)\s*=\s*"[^"]*",\s*"([^"]*)",""",
-        RegexOptions.Multiline | RegexOptions.Compiled);
+    [GeneratedRegex("""^Project\("\{[^}]*\}"\)\s*=\s*"[^"]*",\s*"([^"]*)",""", RegexOptions.Multiline)]
+    private static partial Regex ClassicProject { get; }
 
     public static bool IsSolution(string? path)
     {

@@ -5,7 +5,7 @@ namespace CodeGenerator.BuildFix;
 
 /// <summary>One compiler error from <c>dotnet build</c>.</summary>
 /// <param name="File">Absolute path, or empty when the compiler gave no location.</param>
-internal sealed record BuildDiagnostic(string File, int Line, int Column, string Code, string Message);
+internal sealed partial record BuildDiagnostic(string File, int Line, int Column, string Code, string Message);
 
 /// <summary>Reads <c>dotnet build</c> output into <see cref="BuildDiagnostic"/>s.</summary>
 /// <remarks>
@@ -13,17 +13,15 @@ internal sealed record BuildDiagnostic(string File, int Line, int Column, string
 /// diagnostics are dropped: "2 errors" for one mistake sends the user hunting for a second.
 /// Warnings are ignored; only the lines MSBuild classes as errors are read.
 /// </remarks>
-internal static class BuildDiagnostics
+internal static partial class BuildDiagnostics
 {
     private const string Suffix = @"(?:\s*\[[^\]]*\.csproj\])?\s*$";
 
-    private static readonly Regex Located = new(
-        @"^(?<file>.+?)\((?<line>\d+),(?<col>\d+)\):\s*error\s+(?<code>[A-Za-z]+\d+):\s*(?<msg>.*?)" + Suffix,
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    [GeneratedRegex(@"^(?<file>.+?)\((?<line>\d+),(?<col>\d+)\):\s*error\s+(?<code>[A-Za-z]+\d+):\s*(?<msg>.*?)" + Suffix, RegexOptions.IgnoreCase)]
+    private static partial Regex Located { get; }
 
-    private static readonly Regex Unlocated = new(
-        @"^(?:.*?:\s*)?error\s+(?<code>[A-Za-z]+\d+):\s*(?<msg>.*?)" + Suffix,
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    [GeneratedRegex(@"^(?:.*?:\s*)?error\s+(?<code>[A-Za-z]+\d+):\s*(?<msg>.*?)" + Suffix, RegexOptions.IgnoreCase)]
+    private static partial Regex Unlocated { get; }
 
     public static IReadOnlyList<BuildDiagnostic> Parse(ProcessResult result, string projectPath)
     {

@@ -41,13 +41,12 @@ public sealed class ComparisonRule : IValidationRule
     }
 }
 
-public sealed class ComparisonRuleParser : IValidationRuleParser
+public sealed partial class ComparisonRuleParser : IValidationRuleParser
 {
     // <right> refuses an all-digit operand: it names a property, and "at least 18" is a bound on a
     // number, which MinValueRuleParser owns on the data side.
-    private static readonly Regex Pattern = new(
-        @"^(?<left>\w+)\s+must\s+(?:be\s+)?(?<op>after|before|greater\s+than\s+or\s+equal\s+to|less\s+than\s+or\s+equal\s+to|greater\s+than|less\s+than|at\s+least|at\s+most|not\s+exceed)\s+(?<right>(?!\d+$)\w+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<left>\w+)\s+must\s+(?:be\s+)?(?<op>after|before|greater\s+than\s+or\s+equal\s+to|less\s+than\s+or\s+equal\s+to|greater\s+than|less\s+than|at\s+least|at\s+most|not\s+exceed)\s+(?<right>(?!\d+$)\w+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 20;
     public ValidationCategory Category => ValidationCategory.Business;

@@ -31,7 +31,7 @@ namespace DomainDiscovery.Enrichment;
 /// than the one it replaces would be a regression, not a feature.
 /// </para>
 /// </remarks>
-public static class PropertyMiner
+public static partial class PropertyMiner
 {
     /// <summary>
     /// The most properties one article may contribute. A class with thirty mined fields is not a
@@ -51,9 +51,8 @@ public static class PropertyMiner
     private const string ContainmentVerb =
         @"contains?|includes?|comprises?|consists? of|records?|shows?|lists?|carries";
 
-    private static readonly Regex ContainmentLeadIn = new(
-        $@"\b(?:{ContainmentVerb}|specif(?:y|ies)|states?)\b[^.]*:\s*$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex($@"\b(?:{ContainmentVerb}|specif(?:y|ies)|states?)\b[^.]*:\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex ContainmentLeadIn { get; }
 
     /// <summary>The same verbs, mid-sentence, followed by the enumeration itself.</summary>
     /// <remarks>
@@ -69,13 +68,12 @@ public static class PropertyMiner
     /// correctly too.
     /// </para>
     /// </remarks>
-    private static readonly Regex ProseEnumeration = new(
-        $@"\b(?:{ContainmentVerb})\b(?!\s+(?:{ContainmentVerb})\b)\s+(?<items>[^.]+)\.",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex($@"\b(?:{ContainmentVerb})\b(?!\s+(?:{ContainmentVerb})\b)\s+(?<items>[^.]+)\.", RegexOptions.IgnoreCase)]
+    private static partial Regex ProseEnumeration { get; }
 
     /// <summary>Leading articles and determiners: "the date of sale" is the DateOfSale property.</summary>
-    private static readonly Regex LeadingDeterminer = new(
-        @"^\s*(?:a|an|the|its|their|each|every|any)\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^\s*(?:a|an|the|its|their|each|every|any)\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex LeadingDeterminer { get; }
 
     /// <summary>
     /// Anything parenthetical, or after a dash, is a gloss rather than part of the name.
@@ -86,8 +84,8 @@ public static class PropertyMiner
     /// article's lead says "agreed-upon prices", and cutting at that hyphen left the class with a
     /// field called "Agreed".
     /// </remarks>
-    private static readonly Regex Gloss = new(
-        @"(?:\s*[(–—:,;]|\s+-\s+).*$", RegexOptions.Compiled);
+    [GeneratedRegex(@"(?:\s*[(–—:,;]|\s+-\s+).*$")]
+    private static partial Regex Gloss { get; }
 
     /// <summary>
     /// Words that cannot open a property name, because a property is a NOUN PHRASE and these open

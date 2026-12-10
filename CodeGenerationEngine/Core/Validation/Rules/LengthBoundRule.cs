@@ -54,11 +54,10 @@ public sealed class LengthBoundRule : IValidationRule
     }
 }
 
-public sealed class MinLengthRuleParser : IValidationRuleParser
+public sealed partial class MinLengthRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+(?:must\s+be\s+|is\s+)?(?:at\s+least|no\s+shorter\s+than)\s+(?<n>\d+)\s+characters?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+(?:must\s+be\s+|is\s+)?(?:at\s+least|no\s+shorter\s+than)\s+(?<n>\d+)\s+characters?$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 18;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -77,11 +76,10 @@ public sealed class MinLengthRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class MaxLengthRuleParser : IValidationRuleParser
+public sealed partial class MaxLengthRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+(?:(?:must\s+be\s+|is\s+)?(?:at\s+most|no\s+longer\s+than)|must\s+not\s+exceed)\s+(?<n>\d+)\s+characters?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+(?:(?:must\s+be\s+|is\s+)?(?:at\s+most|no\s+longer\s+than)|must\s+not\s+exceed)\s+(?<n>\d+)\s+characters?$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 18;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -101,11 +99,10 @@ public sealed class MaxLengthRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class ExactLengthRuleParser : IValidationRuleParser
+public sealed partial class ExactLengthRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+exactly\s+(?<n>\d+)\s+characters?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+exactly\s+(?<n>\d+)\s+characters?$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 18;
     public ValidationCategory Category => ValidationCategory.Data;

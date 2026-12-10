@@ -35,11 +35,10 @@ public sealed class RequiredWhenRule : IValidationRule
     }
 }
 
-public sealed class RequiredWhenRuleParser : IValidationRuleParser
+public sealed partial class RequiredWhenRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<target>\w+)\s+is\s+required\s+when\s+(?<cond>\w+)\s+is\s+(?<val>.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<target>\w+)\s+is\s+required\s+when\s+(?<cond>\w+)\s+is\s+(?<val>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 10;
     public ValidationCategory Category => ValidationCategory.Business;

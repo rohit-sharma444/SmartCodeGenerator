@@ -39,12 +39,11 @@ public sealed class InclusiveBoundRule : IValidationRule
     }
 }
 
-public sealed class MinValueRuleParser : IValidationRuleParser
+public sealed partial class MinValueRuleParser : IValidationRuleParser
 {
     // Anchored on the number, so "at most 50 characters" falls through to the length parsers.
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?:at\s+least|no\s+less\s+than|greater\s+than\s+or\s+equal\s+to)\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?:at\s+least|no\s+less\s+than|greater\s+than\s+or\s+equal\s+to)\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 35;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -66,11 +65,10 @@ public sealed class MinValueRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class MaxValueRuleParser : IValidationRuleParser
+public sealed partial class MaxValueRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+(?:be\s+(?:at\s+most|no\s+more\s+than|less\s+than\s+or\s+equal\s+to)|not\s+exceed)\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+(?:be\s+(?:at\s+most|no\s+more\s+than|less\s+than\s+or\s+equal\s+to)|not\s+exceed)\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 35;
     public ValidationCategory Category => ValidationCategory.Data;

@@ -8,7 +8,7 @@ namespace CodeGenerator.BuildFix;
 /// Every line is plain ASCII, at most <see cref="Width"/> characters, and names files relative to the
 /// project: the headline never claims more than <see cref="FixOutcome.Green"/> proves.
 /// </summary>
-internal static class BuildFixReport
+internal static partial class BuildFixReport
 {
     internal const int MaxShown = 10;
 
@@ -174,14 +174,14 @@ internal static class BuildFixReport
     private const string Seg = @"[^\\/\s'""<>|*?:]+";
     private const string DirSeg = Seg + @"(?: " + Seg + @")*";
 
-    private static readonly Regex DrivePath = new(
-        @"(?<!\w)[A-Za-z]:[\\/](?![\\/])(?:" + DirSeg + @"[\\/])*(?:" + Seg + ")?", RegexOptions.Compiled);
+    [GeneratedRegex(@"(?<!\w)[A-Za-z]:[\\/](?![\\/])(?:" + DirSeg + @"[\\/])*(?:" + Seg + ")?")]
+    private static partial Regex DrivePath { get; }
 
-    private static readonly Regex UncPath = new(
-        @"\\\\" + DirSeg + @"(?:\\(?:" + DirSeg + @"\\)*" + Seg + ")?", RegexOptions.Compiled);
+    [GeneratedRegex(@"\\\\" + DirSeg + @"(?:\\(?:" + DirSeg + @"\\)*" + Seg + ")?")]
+    private static partial Regex UncPath { get; }
 
-    private static readonly Regex RootedPath = new(
-        @"(?<![\w.:/\\])/(?:" + Seg + @"/)+(?:" + Seg + ")?", RegexOptions.Compiled);
+    [GeneratedRegex(@"(?<![\w.:/\\])/(?:" + Seg + @"/)+(?:" + Seg + ")?")]
+    private static partial Regex RootedPath { get; }
 
     /// <summary>
     /// Plain text only: no project folder, no other absolute path (reduced to its file name), and no

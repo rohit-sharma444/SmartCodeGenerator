@@ -16,24 +16,30 @@ namespace DomainDiscovery.Wikipedia.Dump;
 /// concept's properties precisely there ("An invoice typically contains: * invoice number * ...").
 /// </para>
 /// </remarks>
-public static class WikitextStripper
+public static partial class WikitextStripper
 {
     /// <summary>Link namespaces that are not article references and must not reach either output.</summary>
     private static readonly string[] NonArticlePrefixes =
         ["File:", "Image:", "Category:", "Media:", "Template:", "Help:", "Wikipedia:", "Portal:"];
 
-    private static readonly Regex Comments = new(@"<!--.*?-->", RegexOptions.Singleline | RegexOptions.Compiled);
-    private static readonly Regex RefTags = new(@"<ref[^>]*?/>|<ref[^>]*?>.*?</ref>",
-        RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex OtherTags = new(@"<[^>]+>", RegexOptions.Compiled);
-    private static readonly Regex Emphasis = new(@"'{2,5}", RegexOptions.Compiled);
-    private static readonly Regex Heading = new(@"^\s*={2,6}\s*(.*?)\s*={2,6}\s*$",
-        RegexOptions.Multiline | RegexOptions.Compiled);
-    private static readonly Regex ListItem = new(@"^[*#]+\s*", RegexOptions.Compiled);
-    private static readonly Regex IndentMarker = new(@"^[:;]+\s*", RegexOptions.Compiled);
-    private static readonly Regex ExternalLink =
-        new(@"\[(?:https?|ftp)://[^\s\]]+(?:\s+([^\]]*))?\]", RegexOptions.Compiled);
-    private static readonly Regex SentenceEnd = new(@"(?<=[.!?])\s", RegexOptions.Compiled);
+    [GeneratedRegex(@"<!--.*?-->", RegexOptions.Singleline)]
+    private static partial Regex Comments { get; }
+    [GeneratedRegex(@"<ref[^>]*?/>|<ref[^>]*?>.*?</ref>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    private static partial Regex RefTags { get; }
+    [GeneratedRegex(@"<[^>]+>")]
+    private static partial Regex OtherTags { get; }
+    [GeneratedRegex(@"'{2,5}")]
+    private static partial Regex Emphasis { get; }
+    [GeneratedRegex(@"^\s*={2,6}\s*(.*?)\s*={2,6}\s*$", RegexOptions.Multiline)]
+    private static partial Regex Heading { get; }
+    [GeneratedRegex(@"^[*#]+\s*")]
+    private static partial Regex ListItem { get; }
+    [GeneratedRegex(@"^[:;]+\s*")]
+    private static partial Regex IndentMarker { get; }
+    [GeneratedRegex(@"\[(?:https?|ftp)://[^\s\]]+(?:\s+([^\]]*))?\]")]
+    private static partial Regex ExternalLink { get; }
+    [GeneratedRegex(@"(?<=[.!?])\s")]
+    private static partial Regex SentenceEnd { get; }
 
     /// <summary>
     /// Prose and links for <paramref name="wikitext"/>. Never throws: unbalanced markup degrades

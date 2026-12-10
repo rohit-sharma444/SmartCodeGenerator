@@ -20,11 +20,10 @@ public sealed class AllowedValuesRule : IValidationRule
     }
 }
 
-public sealed class AllowedValuesRuleParser : IValidationRuleParser
+public sealed partial class AllowedValuesRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?<values>.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?<values>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 100; // catch-all: runs last
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples =>

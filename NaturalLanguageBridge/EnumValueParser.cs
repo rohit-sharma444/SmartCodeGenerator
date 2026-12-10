@@ -8,13 +8,13 @@ namespace NaturalLanguageBridge;
 /// names are split on commas and <c>and</c>, each an identifier that is no keyword, none repeated
 /// (a value is the same name whatever its case, so <c>Active, active</c> is refused).
 /// </summary>
-public static class EnumValueParser
+public static partial class EnumValueParser
 {
-    private static readonly Regex Separator =
-        new(@"\s*,\s*(?:and\s+)?|\s+and\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\s*,\s*(?:and\s+)?|\s+and\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex Separator { get; }
 
-    private static readonly Regex Identifier =
-        new(@"^[A-Za-z_]\w*$", RegexOptions.Compiled);
+    [GeneratedRegex(@"^[A-Za-z_]\w*$")]
+    private static partial Regex Identifier { get; }
 
     /// <summary>
     /// True with the values (an empty list for empty text), or false with the reason the list

@@ -21,37 +21,35 @@ public static partial class CommandFront
     // Plan 1 found these two guards un-absorbable by LiteralCommandTable:
     // "classes in <project>" (NLE drops the trailing "in"), and the bare
     // \bvalidator\b substring. Both read the raw sentence here, ahead of the mapper.
-    private static readonly Regex ClassesInProject =
-        new(@"^(?:list|show|display)\s+classes\s+in\s+(?<project>.+)$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:list|show|display)\s+classes\s+in\s+(?<project>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ClassesInProject { get; }
 
-    private static readonly Regex Validator =
-        new(@"\bvalidator\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\bvalidator\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Validator { get; }
 
     // "add validation <args>" and "show/list/view validation <args>" — the
     // argument-bearing forms LiteralCommandTable's exact match can't cover, and
     // the mapper has no AddValidation/ShowValidation entries for. Without these,
     // e.g. "add validation Email should not be blank on Email in Customer" fell
     // through to Unknown.
-    private static readonly Regex AddValidationRe =
-        new(@"\badd\s+validation\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\badd\s+validation\b", RegexOptions.IgnoreCase)]
+    private static partial Regex AddValidationRe { get; }
 
-    private static readonly Regex ShowValidationRe =
-        new(@"\b(?:show|list|view)\s+validation\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\b(?:show|list|view)\s+validation\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ShowValidationRe { get; }
 
-    private static readonly Regex AddBusinessValidationRe =
-        new(@"\badd\s+business\s+validation\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\badd\s+business\s+validation\b", RegexOptions.IgnoreCase)]
+    private static partial Regex AddBusinessValidationRe { get; }
 
-    private static readonly Regex ShowBusinessValidationRe =
-        new(@"\b(?:show|list|view)\s+business\s+validation\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\b(?:show|list|view)\s+business\s+validation\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ShowBusinessValidationRe { get; }
 
     // "use project <name>" and its synonyms. The old ProjectManager.UseProject
     // sliced the sentence itself; the bridge now captures the name so the handler
     // reads a field. Kept ahead of the mapper because the mapper's UseProject rule
     // only covers the bare "use project" form (no name).
-    private static readonly Regex UseProjectRe =
-        new(@"^(?:use|select|switch|open|activate)\s+project\s+(?<project>.+)$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:use|select|switch|open|activate)\s+project\s+(?<project>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex UseProjectRe { get; }
 
     // `Order inherits AuditableBase` on an EXISTING class. Anchored whole-sentence and
     // it cannot begin with create/generate, so `create a Customer class that inherits X`
@@ -60,19 +58,18 @@ public static partial class CommandFront
     // entity/model/object -> class, which would rewrite a base type named `Entity`.
     // The type's kind may lead or follow its name: `struct Point implements IShape`,
     // `record struct P implements IA`, `interface IA extends IB`, `Order class inherits Base`.
-    private static readonly Regex ClassInheritRe =
-        new(@"^(?:(?:class|struct|interface|record(?:\s+(?:class|struct))?)\s+)?(?<class>\w+)(?:\s+(?:class|struct|interface|record))?"
-            + @"\s+(?<verb>implements?|inherits?|extends|derives\s+from)\s+(?<types>.+)$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:(?:class|struct|interface|record(?:\s+(?:class|struct))?)\s+)?(?<class>\w+)(?:\s+(?:class|struct|interface|record))?"
+            + @"\s+(?<verb>implements?|inherits?|extends|derives\s+from)\s+(?<types>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ClassInheritRe { get; }
 
     // A name, qualified or not, with type arguments or not: IAuditable, System.IDisposable,
     // System.IComparable<Order>.
-    private static readonly Regex TypeNameRe =
-        new(@"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:<.+>)?$", RegexOptions.Compiled);
+    [GeneratedRegex(@"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:<.+>)?$")]
+    private static partial Regex TypeNameRe { get; }
 
     // ", and" before the last name: "IA, IB, and IC" is "IA, IB and IC".
-    private static readonly Regex OxfordAndRe =
-        new(@",\s*and\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@",\s*and\s+", RegexOptions.IgnoreCase)]
+    private static partial Regex OxfordAndRe { get; }
 
     /// <summary>
     /// The type names in <paramref name="types"/>, split on a comma or the word "and" outside
@@ -128,8 +125,7 @@ public static partial class CommandFront
     // model/entity -> class, which would rename a class the user typed in lower case.
     // "class library" is a project, and a connective is not a name ("create class called X"
     // and "create class with ..." are left to the mapper as before).
-    private static readonly Regex CreateClassRe =
-        new(@"^(?:create|add|generate)\s+(?:(?:a|an|new)\s+)?class\s+"
+    [GeneratedRegex(@"^(?:create|add|generate)\s+(?:(?:a|an|new)\s+)?class\s+"
             + @"(?!(?:library|with|called|named|that|which|for|to|in|of|from)\b)(?<class>[A-Za-z_]\w*)"
             + @"(?:(?:(?<colon>\s*:\s*)|\s+(?<clause>inherits|inherit|extends|derives\s+from|derived\s+from|implements|implement)\s+)"
             + @"(?<types>[A-Za-z_][\w.<>]*(?:(?:\s*,\s*|\s+and\s+)[A-Za-z_][\w.<>]*)*))?"
@@ -137,25 +133,23 @@ public static partial class CommandFront
             // `create class Sled : Shape and add method Slide`: without this tail the line fell to the
             // mapper, which wrote the class with the method and no base.
             // `... and add property Size int` too: it fell to the mapper, which read no property.
-            + MemberTail + "$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + MemberTail + "$", RegexOptions.IgnoreCase)]
+    private static partial Regex CreateClassRe { get; }
 
     // `create [abstract|sealed|static] class|record|struct|record class|record struct <rest>`: the kind words are read here and
     // the rest is parsed as `create class <rest>`, so every create-class phrasing works for them.
-    private static readonly Regex TypeKindRe =
-        new(@"^(?<verb>create|add|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|sealed|static)\s+)*)"
-            + @"(?<kind>record\s+(?:class|struct)|class|record|struct)\s+(?<rest>.+)$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<verb>create|add|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|sealed|static)\s+)*)"
+            + @"(?<kind>record\s+(?:class|struct)|class|record|struct)\s+(?<rest>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex TypeKindRe { get; }
 
     // `create enum <name> [with values|with members|having values|having members|with|having <a, b and c>]`,
     // ahead of the mapper, which has no enum. The list word alone (`with values`) is an empty list,
     // not a value called values. An `inherits|implements|extends` tail is kept so the handler can refuse it.
-    private static readonly Regex CreateEnumRe =
-        new(@"^(?:create|add|generate)\s+(?:(?:a|an|new)\s+)?enum\s+(?<name>[A-Za-z_]\w*)"
+    [GeneratedRegex(@"^(?:create|add|generate)\s+(?:(?:a|an|new)\s+)?enum\s+(?<name>[A-Za-z_]\w*)"
             + @"(?:\s+(?<bad>inherits|implements|extends)\b.*"
             + @"|\s+(?:with|having)\s+(?:values|members)"
-            + @"|\s+(?:(?:with|having)\s+(?:values|members)|with|having)\s+(?<values>.+?))?\s*[.!]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + @"|\s+(?:(?:with|having)\s+(?:values|members)|with|having)\s+(?<values>.+?))?\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex CreateEnumRe { get; }
 
     // `add|create [a|an|new] [default|parameterless|empty] constructor [(with|taking) [the] [properties] <List>]
     // (to|for|in) [the] [class] <Class> [class] [(with|taking) [the] [properties] <List>]`, ahead of the mapper,
@@ -165,20 +159,18 @@ public static partial class CommandFront
         @"\s+(?:with|taking)\s+(?:the\s+)?(?:(?:properties|property|parameters)\s+)?"
         + @"(?<props>\w+(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)\w+)*)";
 
-    private static readonly Regex AddConstructorRe =
-        new(@"^(?:add|create)\s+(?:(?:a|an|new)\s+)*(?:(?<empty>default|parameterless|empty)\s+)?constructor"
+    [GeneratedRegex(@"^(?:add|create)\s+(?:(?:a|an|new)\s+)*(?:(?<empty>default|parameterless|empty)\s+)?constructor"
             + $@"(?:{ConstructorList})?"
             + @"\s+(?:to|for|in)\s+(?:the\s+)?(?:(?:class|record|struct)\s+(?=\w))?(?<class>\w+)(?:\s+(?:class|record|struct))?"
-            + $@"(?:{ConstructorList})?\s*[.!]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + $@"(?:{ConstructorList})?\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex AddConstructorRe { get; }
 
     // `add [a|an|the] value <V> to [the] [enum] <Enum>` / `remove|delete [a|an|the] value <V> from ...`,
     // ahead of the mapper, which has no enum value. The value and the enum are kept as typed.
-    private static readonly Regex EnumValueRe =
-        new(@"^(?:(?<add>add)\s+(?:(?:a|an|the)\s+)?value\s+(?<value>\w+)\s+to"
+    [GeneratedRegex(@"^(?:(?<add>add)\s+(?:(?:a|an|the)\s+)?value\s+(?<value>\w+)\s+to"
             + @"|(?:remove|delete)\s+(?:(?:a|an|the)\s+)?value\s+(?<value>\w+)\s+from)"
-            + @"\s+(?:the\s+)?(?:enum\s+(?=\w))?(?<enum>\w+)(?:\s+enum)?\s*[.!]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + @"\s+(?:the\s+)?(?:enum\s+(?=\w))?(?<enum>\w+)(?:\s+enum)?\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex EnumValueRe { get; }
 
     private static void ApplyKind(ParsedCommand cmd, Match match)
     {
@@ -227,73 +219,64 @@ public static partial class CommandFront
     // [<name>]`, ahead of the mapper, which did not recognise a lower-case name ("create console
     // project shop" was "Command not recognized"). The name, type, folder and framework are read by
     // ExtractProjectInfo from the sentence as typed.
-    private static readonly Regex CreateProjectRe =
-        new(@"^(?:create|new|make|generate)\s+(?:(?:a|an|new)\s+)?"
+    [GeneratedRegex(@"^(?:create|new|make|generate)\s+(?:(?:a|an|new)\s+)?"
             + @"(?:(?:console|webapi|web\s+api|api|blazor|blazorserver|blazorwasm|wasm|wpf|winforms|mvc|worker)\s+)?"
-            + @"(?:project|class\s+library|classlib|worker\s+service)(?:\s+.*)?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + @"(?:project|class\s+library|classlib|worker\s+service)(?:\s+.*)?$", RegexOptions.IgnoreCase)]
+    private static partial Regex CreateProjectRe { get; }
 
     // `create interface <name>`, ahead of the mapper, for the create class reason: a lower-case
     // name is tagged as part of the target, so "create interface shape" was not recognised.
-    private static readonly Regex CreateInterfaceRe =
-        new(@"^(?:create|generate|build)\s+(?:(?:a|an|new)\s+)?interface\s+"
+    [GeneratedRegex(@"^(?:create|generate|build)\s+(?:(?:a|an|new)\s+)?interface\s+"
             + @"(?!(?:with|called|named|that|which|for|to|in|of|from)\b)(?<name>[A-Za-z_]\w*)"
-            + @"(?:\s+with\s+.+)?" + MemberTail + "$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + @"(?:\s+with\s+.+)?" + MemberTail + "$", RegexOptions.IgnoreCase)]
+    private static partial Regex CreateInterfaceRe { get; }
 
     // `list|show properties|methods [of|in|for] [class] <Class>`. The mapper took the third word as
     // the class - "list methods of Employee" looked for a class called of - and found none at all
     // in the documented "show methods Customer"; a lower-case name was not recognised.
-    private static readonly Regex MemberListRe =
-        new(@"^(?<verb>list|show|display|view)\s+(?<what>properties|methods)\s+(?:(?:of|in|for|on)\s+)?(?:(?:the\s+)?class\s+)?"
-            + @"(?<class>[A-Za-z_]\w*)\s*[.!?]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<verb>list|show|display|view)\s+(?<what>properties|methods)\s+(?:(?:of|in|for|on)\s+)?(?:(?:the\s+)?class\s+)?"
+            + @"(?<class>[A-Za-z_]\w*)\s*[.!?]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex MemberListRe { get; }
 
     // `show|analyze|delete|restore class <Class>`, ahead of the mapper, which did not recognise a
     // lower-case name ("show class customer" was "Command not recognized"). The verbs are the
     // mapper's own for these intents.
-    private static readonly Regex ClassVerbRe =
-        new(@"^(?<verb>show|view|display|open|analy[sz]e|delete|remove|restore|recover)\s+(?:the\s+)?class\s+"
-            + @"(?<class>[A-Za-z_]\w*)\s*[.!?]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<verb>show|view|display|open|analy[sz]e|delete|remove|restore|recover)\s+(?:the\s+)?class\s+"
+            + @"(?<class>[A-Za-z_]\w*)\s*[.!?]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex ClassVerbRe { get; }
 
     // `rename class <old> to|as <new>`, for the same reason; "as" was "A new class name is required".
-    private static readonly Regex RenameClassRe =
-        new(@"^rename\s+(?:the\s+)?class\s+(?<old>[A-Za-z_]\w*)\s+(?:to|as|into)\s+(?<new>[A-Za-z_]\w*)\s*[.!]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^rename\s+(?:the\s+)?class\s+(?<old>[A-Za-z_]\w*)\s+(?:to|as|into)\s+(?<new>[A-Za-z_]\w*)\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex RenameClassRe { get; }
 
     // `add [abstract|static] method <name> [returns <type>] to <Class>`, for the same reason: "add method save to
     // Circle" was not recognised.
     // Parameters in the C# form, `Ship(string address)`, or the English form,
     // `Ship with parameters address string`, before ` to <Class>`.
-    private static readonly Regex AddMethodRe =
-        new(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|static)\s+)*)method\s+(?<method>[A-Za-z_]\w*)"
+    [GeneratedRegex(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?<mods>(?:(?:abstract|static)\s+)*)method\s+(?<method>[A-Za-z_]\w*)"
             + @"(?:\s*\((?<cparams>[^)]*)\))?"
             + $@"(?:\s+returns?\s+(?<returns>{MethodParameterParser.TypePattern}))?"
             // "returns" can follow the English list too: "Ship with parameters address string
             // returns bool to Order" read "string returns bool" as the type of address.
             + $@"(?:\s+{MethodParameterParser.EnglishLead}\s+(?<eparams>.+?)"
             + $@"(?:\s+returns?\s+(?<returns>{MethodParameterParser.TypePattern}))?)?"
-            + @"\s+(?:to|for|in|on)\s+(?:class\s+(?=\S))?(?<class>[A-Za-z_]\w*)\s*[.!]?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + @"\s+(?:to|for|in|on)\s+(?:class\s+(?=\S))?(?<class>[A-Za-z_]\w*)\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex AddMethodRe { get; }
 
     // The start of `add property ...`; the rest is CommandEntityExtractor.AddPropertyRe, which
     // reads the fields.
-    private static readonly Regex AddPropertyStartRe =
-        new(@"^(?:add|create)\s+(?:(?:a|an|new)\s+)?(?:(?:readonly|private|static|required)\s+)*(?:property|field)\s",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:add|create)\s+(?:(?:a|an|new)\s+)?(?:(?:readonly|private|static|required)\s+)*(?:property|field)\s", RegexOptions.IgnoreCase)]
+    private static partial Regex AddPropertyStartRe { get; }
 
     // A word of `add property` that only AddPropertyRe reads (a default or a modifier). When the
     // line has one and AddPropertyRe does not match it, the line is refused with the form to type:
     // the mapper read such a line as a property with no name, on the current class.
-    private static readonly Regex AddPropertyWordRe =
-        new(@"(?:^|\s)(?:default|readonly|private|static|required|=)(?=\s|$)",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"(?:^|\s)(?:default|readonly|private|static|required|=)(?=\s|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex AddPropertyWordRe { get; }
 
     // The class at the end of an `add property` line that AddPropertyRe could not read.
-    private static readonly Regex AddPropertyClassRe =
-        new(@"\s(?:to|in|on|into)\s+(?:class\s+)?(?<class>[A-Za-z_]\w*)\s*[.!]?\s*$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\s(?:to|in|on|into)\s+(?:class\s+)?(?<class>[A-Za-z_]\w*)\s*[.!]?\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex AddPropertyClassRe { get; }
 
     /// <summary>The refusal of an <c>add property</c> line that names a default or a modifier in a
     /// place it is not read.</summary>
@@ -304,27 +287,23 @@ public static partial class CommandFront
     // `rename property <old> to <new> in <Class>`. The mapper's Table is keyed on
     // (verb, whole remainder), so it cannot match an argument-bearing form; and
     // Normalize maps field -> property, so the fields come from these groups.
-    private static readonly Regex RenamePropertyRe =
-        new(@"^rename\s+(?:property|field)\s+(?<old>\w+)\s+to\s+(?<new>\w+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^rename\s+(?:property|field)\s+(?<old>\w+)\s+to\s+(?<new>\w+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$", RegexOptions.IgnoreCase)]
+    private static partial Regex RenamePropertyRe { get; }
 
     // `remove method <name> from <Class>` / `delete method <name> in <Class>`. Ahead of the
     // mapper, whose (delete|remove) + property rule would otherwise not see a method at all.
-    private static readonly Regex DeleteMethodRe =
-        new(@"^(?:remove|delete)\s+method\s+(?<method>\w+)(?:\s+(?:from|in|on|of)\s+(?<class>\w+))?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:remove|delete)\s+method\s+(?<method>\w+)(?:\s+(?:from|in|on|of)\s+(?<class>\w+))?$", RegexOptions.IgnoreCase)]
+    private static partial Regex DeleteMethodRe { get; }
 
     // `remove property <name> from <Class>`. Ahead of the mapper, which recognised it only with a
     // capitalised name: "remove property price from item" was not recognised at all.
-    private static readonly Regex DeletePropertyRe =
-        new(@"^(?:remove|delete|drop)\s+(?:the\s+)?(?:property\s+(?<property>\w+)|(?<property>\w+)\s+property)"
-            + @"\s+(?:from|in|on|of)\s+(?:the\s+)?(?<class>\w+)(?:\s+class)?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:remove|delete|drop)\s+(?:the\s+)?(?:property\s+(?<property>\w+)|(?<property>\w+)\s+property)"
+            + @"\s+(?:from|in|on|of)\s+(?:the\s+)?(?<class>\w+)(?:\s+class)?$", RegexOptions.IgnoreCase)]
+    private static partial Regex DeletePropertyRe { get; }
 
     // `rename method <old> to <new> in <Class>`, shaped like RenamePropertyRe.
-    private static readonly Regex RenameMethodRe =
-        new(@"^rename\s+method\s+(?<old>\w+)\s+to\s+(?<new>\w+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^rename\s+method\s+(?<old>\w+)\s+to\s+(?<new>\w+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$", RegexOptions.IgnoreCase)]
+    private static partial Regex RenameMethodRe { get; }
 
     // `change (the) type of (property|field) <name> to <type> in <Class>` and
     // `retype (property|field) <name> to <type> in <Class>`. The type is any run of
@@ -333,21 +312,19 @@ public static partial class CommandFront
     // angle brackets (one level of nesting) spaces are allowed too, because that is how
     // `Dictionary<string, int>` is written.
     // `retype <class> <field> <type>` without "property" is the build-app review loop's own.
-    private static readonly Regex ChangePropertyTypeRe =
-        new(@"^(?:change\s+(?:the\s+)?type\s+of|retype)\s+(?:(?:property|field)\s+)?(?<property>\w+)\s+to\s+(?<type>(?:[^\s<]|<[^<>]*(?:<[^<>]*>[^<>]*)*>|<)+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:change\s+(?:the\s+)?type\s+of|retype)\s+(?:(?:property|field)\s+)?(?<property>\w+)\s+to\s+(?<type>(?:[^\s<]|<[^<>]*(?:<[^<>]*>[^<>]*)*>|<)+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$", RegexOptions.IgnoreCase)]
+    private static partial Regex ChangePropertyTypeRe { get; }
 
     // `remove (business) validation` naming a field — `from Employee.Name` or, as add
     // validation says it, `on Name in Employee` — or a number `show validation` printed:
     // `2 from Employee`. A bare `from Employee` is matched too, so the handler can say
     // which of those to type instead of the mapper guessing at it.
-    private static readonly Regex RemoveValidationRe =
-        new(@"^(?:remove|delete)\s+(?<business>business\s+)?validation(?:\s+rules?)?\s+"
+    [GeneratedRegex(@"^(?:remove|delete)\s+(?<business>business\s+)?validation(?:\s+rules?)?\s+"
             + @"(?:(?<number>\d+)\s+(?:from|in|on|of)\s+(?<class>\w+)"
             + @"|from\s+(?<class>\w+)\.(?<property>\w+)"
             + @"|(?:on|from)\s+(?<property>\w+)\s+(?:in|on|of)\s+(?<class>\w+)"
-            + @"|(?:from|in|on|of)\s+(?<class>\w+))$",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            + @"|(?:from|in|on|of)\s+(?<class>\w+))$", RegexOptions.IgnoreCase)]
+    private static partial Regex RemoveValidationRe { get; }
 
     public static ParsedCommand Parse(string input, string workspace)
     {
@@ -415,36 +392,32 @@ public static partial class CommandFront
 
     // generate too, as the create-class parser takes it: "generate class Dice and add method Roll"
     // was refused as two commands.
-    private static readonly Regex CreatesAType = new(
-        @"\b(?:create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|sealed|static)\s+)*(?:class|record|struct|enum|interface)\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\b(?:create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|sealed|static)\s+)*(?:class|record|struct|enum|interface)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex CreatesAType { get; }
 
-    private static readonly Regex MemberAddition = new(
-        @"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|readonly|private|static|required)\s+)*"
-        + @"(?:property|field|method|function)\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|readonly|private|static|required)\s+)*"
+        + @"(?:property|field|method|function)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex MemberAddition { get; }
 
     // "remove property Name from Item and add property Title string to Item": one line runs one
     // command, so a line that holds more is refused whole, with each command listed.
     // Where a further command starts inside a line: "and", "then", a comma or a semicolon before a
     // command verb and what it acts on, or before a member addition with modifiers ("and add required
     // property"). The verbs and kinds of a member addition are the create-class parser's (MemberTail).
-    private static readonly Regex NextCommandRe = new(
-        @"(?:\s+(?:and|then)|\s*[,;])\s+(?:then\s+)?(?=(?:(?:add|create|generate|remove|delete|drop|rename|change|retype)\s+"
+    [GeneratedRegex(@"(?:\s+(?:and|then)|\s*[,;])\s+(?:then\s+)?(?=(?:(?:add|create|generate|remove|delete|drop|rename|change|retype)\s+"
         + @"(?:(?:a|an|the|new)\s+)?(?:property|field|method|function|class|interface|project|validation|value|constructor)\b"
         + @"|(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|readonly|private|static|required)\s+)+"
-        + @"(?:property|field|method|function)\b))",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        + @"(?:property|field|method|function)\b))", RegexOptions.IgnoreCase)]
+    private static partial Regex NextCommandRe { get; }
 
     // The class a member addition names at its end: "... to|for|in|on|into [the] [class] Customer [class]".
-    private static readonly Regex MemberTarget = new(
-        @"\s(?:to|for|in|on|into)\s+(?:(?:the|this)\s+)?(?:(?:class|record|struct|interface)\s+)?(?<name>[A-Za-z_]\w*)"
-        + @"(?:\s+(?:class|record|struct|interface))?\s*[.!]?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\s(?:to|for|in|on|into)\s+(?:(?:the|this)\s+)?(?:(?:class|record|struct|interface)\s+)?(?<name>[A-Za-z_]\w*)"
+        + @"(?:\s+(?:class|record|struct|interface))?\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex MemberTarget { get; }
 
     // The name of the type a create command makes, right after its kind word.
-    private static readonly Regex CreatedName = new(
-        @"\G\s+(?:(?:called|named)\s+)?(?<name>[A-Za-z_]\w*)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\G\s+(?:(?:called|named)\s+)?(?<name>[A-Za-z_]\w*)", RegexOptions.IgnoreCase)]
+    private static partial Regex CreatedName { get; }
 
     /// <summary>
     /// The commands in <paramref name="text"/>, when it holds more than one; a build app description

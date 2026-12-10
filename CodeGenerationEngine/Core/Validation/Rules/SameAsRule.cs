@@ -41,11 +41,10 @@ public sealed class SameAsRule : IValidationRule
     }
 }
 
-public sealed class SameAsRuleParser : IValidationRuleParser
+public sealed partial class SameAsRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<a>\w+)\s+must\s+(?<neg>not\s+)?(?:be\s+(?:the\s+)?same\s+as|equal|be\s+(?<diff>different\s+from))\s+(?<b>\w+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<a>\w+)\s+must\s+(?<neg>not\s+)?(?:be\s+(?:the\s+)?same\s+as|equal|be\s+(?<diff>different\s+from))\s+(?<b>\w+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 16;
     public ValidationCategory Category => ValidationCategory.Business;

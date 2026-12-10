@@ -15,9 +15,10 @@ namespace CodeGenerationEngine.Core;
 /// files (as <see cref="TypeResolution"/> binds a type), with the project's nullable setting and
 /// implicit usings, and any error on it is the refusal.
 /// </remarks>
-public static class DefaultValues
+public static partial class DefaultValues
 {
-    private static readonly Regex PlainNumber = new(@"^[+-]?\d+(\.\d+)?$", RegexOptions.Compiled);
+    [GeneratedRegex(@"^[+-]?\d+(\.\d+)?$")]
+    private static partial Regex PlainNumber { get; }
 
     /// <summary>
     /// True when <paramref name="rawValue"/> is a value of <paramref name="type"/>, with the C#
@@ -55,7 +56,8 @@ public static class DefaultValues
         return false;
     }
 
-    private static readonly Regex Identifier = new(@"^[A-Za-z_]\w*$", RegexOptions.Compiled);
+    [GeneratedRegex(@"^[A-Za-z_]\w*$")]
+    private static partial Regex Identifier { get; }
 
     /// <summary>The refusal of a default on a struct property (the text create class and add property share).</summary>
     public static string StructRefusal(string structName)

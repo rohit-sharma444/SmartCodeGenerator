@@ -48,7 +48,7 @@ public sealed record DumpStaleness(int? StoreDate, IReadOnlyList<int> PendingDay
 /// that it failed rather than reporting nothing to do: see <see cref="DumpStaleness.Answered"/>.
 /// </para>
 /// </remarks>
-public sealed class DumpFreshness
+public sealed partial class DumpFreshness
 {
     /// <summary>The index of daily "adds-changes" dumps, newest last.</summary>
     private const string IncrementIndexUrl = "https://dumps.wikimedia.org/other/incr/enwiki/";
@@ -66,7 +66,8 @@ public sealed class DumpFreshness
     /// </summary>
     private const string UserAgent = "SmartCodeGenerator-DomainDiscovery/1.0";
 
-    private static readonly Regex DatedDirectory = new(@">(\d{8})/<", RegexOptions.Compiled);
+    [GeneratedRegex(@">(\d{8})/<")]
+    private static partial Regex DatedDirectory { get; }
 
     private readonly HttpClient _http;
 

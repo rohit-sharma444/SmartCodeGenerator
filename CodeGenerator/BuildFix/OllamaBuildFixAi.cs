@@ -21,19 +21,19 @@ namespace CodeGenerator.BuildFix;
 /// from <see cref="DiscoveryConfig.TimeoutMinutes"/>, not a token cap.
 /// </para>
 /// </remarks>
-internal sealed class OllamaBuildFixAi : IBuildFixAi, IDisposable
+internal sealed partial class OllamaBuildFixAi : IBuildFixAi, IDisposable
 {
     private const string SystemPrompt =
         "You fix C# compiler errors. You are given a compiler error and the lines of a file around it. "
         + "Reply with the corrected version of EXACTLY those lines, in one ```csharp fenced block, and nothing else. "
         + "Change as little as possible. Do not add explanations.";
 
-    private static readonly Regex Fenced = new(
-        @"```[A-Za-z#]*\r?\n(?<code>.*?)\r?\n?```", RegexOptions.Singleline | RegexOptions.Compiled);
+    [GeneratedRegex(@"```[A-Za-z#]*\r?\n(?<code>.*?)\r?\n?```", RegexOptions.Singleline)]
+    private static partial Regex Fenced { get; }
 
     /// <summary>A header line such as <c>// File: ..\Other.cs</c>: the model naming a file of its own.</summary>
-    private static readonly Regex FileHeader = new(
-        @"^\s*(//|#|/\*)\s*(file|filename|path)\s*[:=]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^\s*(//|#|/\*)\s*(file|filename|path)\s*[:=]", RegexOptions.IgnoreCase)]
+    private static partial Regex FileHeader { get; }
 
     private readonly DiscoveryConfig _config;
     private readonly HttpClient _http;

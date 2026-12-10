@@ -21,14 +21,13 @@ public sealed class RequiredRule : IValidationRule
     }
 }
 
-public sealed class RequiredRuleParser : IValidationRuleParser
+public sealed partial class RequiredRuleParser : IValidationRuleParser
 {
     // "<prop> is required" plus the blank/empty/null phrasings the command catalog
     // documented before the rule registry replaced the original if-chain.
-    private static readonly Regex Pattern =
-        new(@"^(?<prop>\w+)\s+(?:is\s+required$"
-          + @"|(?:is|should|shall|must|can)\s*(?:not|n't)\s+be\s+(?:blank|empty|null)$)",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+(?:is\s+required$"
+          + @"|(?:is|should|shall|must|can)\s*(?:not|n't)\s+be\s+(?:blank|empty|null)$)", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 10;
     public ValidationCategory Category => ValidationCategory.Data;

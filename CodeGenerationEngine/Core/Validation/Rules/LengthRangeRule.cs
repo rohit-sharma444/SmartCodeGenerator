@@ -17,11 +17,10 @@ public sealed class LengthRangeRule : IValidationRule
     }
 }
 
-public sealed class LengthRangeRuleParser : IValidationRuleParser
+public sealed partial class LengthRangeRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+length\s+must\s+be\s+between\s+(?<min>\d+)\s+and\s+(?<max>\d+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+length\s+must\s+be\s+between\s+(?<min>\d+)\s+and\s+(?<max>\d+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 20;
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples => ["Name length must be between 2 and 50"];

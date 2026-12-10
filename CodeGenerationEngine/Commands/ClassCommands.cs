@@ -7,7 +7,7 @@ using static CodeGenerationEngine.Commands.HandlerHelpers;
 namespace CodeGenerationEngine.Commands;
 
 /// <summary>Class commands.</summary>
-public static class ClassCommands
+public static partial class ClassCommands
 {
     public static IReadOnlyList<CommandDefinition> All { get; } =
     [
@@ -465,9 +465,8 @@ public static class ClassCommands
         return null;
     }
 
-    private static readonly System.Text.RegularExpressions.Regex AbstractMethodAsked =
-        new(@"\band\s+(?:add|create)\s+(?:(?:a|an|new)\s+)?abstract\s+method\b",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    [System.Text.RegularExpressions.GeneratedRegex(@"\band\s+(?:add|create)\s+(?:(?:a|an|new)\s+)?abstract\s+method\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex AbstractMethodAsked { get; }
 
     /// <summary>
     /// A record can inherit only from a record. Names the base and its kind when the project

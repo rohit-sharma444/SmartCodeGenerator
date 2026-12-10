@@ -10,15 +10,14 @@ namespace CodeGenerator.BuildFix;
 /// when the hook body is EMPTY, which is an untouched stub: nothing of the user's is lost. Only the
 /// declaration text is replaced, so usings, comments and other members in the file stay as they are.
 /// </summary>
-internal sealed class StaleCustomHookRule : IBuildFixRule
+internal sealed partial class StaleCustomHookRule : IBuildFixRule
 {
     private const string CustomSuffix = "Validator.Custom.cs";
     private const string GeneratedSuffix = "Validator.Generated.cs";
 
     // Optional modifiers, the entity type, then any parameter list, then an empty body.
-    private static readonly Regex EmptyHook = new(
-        @"(?:\b(?:private|static)\s+)*\bpartial\s+void\s+ValidateCustom\s*\(\s*(?<type>[\w.]+)\s+\w+\s*,[^)]*\)\s*\{\s*\}",
-        RegexOptions.Compiled);
+    [GeneratedRegex(@"(?:\b(?:private|static)\s+)*\bpartial\s+void\s+ValidateCustom\s*\(\s*(?<type>[\w.]+)\s+\w+\s*,[^)]*\)\s*\{\s*\}")]
+    private static partial Regex EmptyHook { get; }
 
     public string Name => "update the empty validator stub";
 

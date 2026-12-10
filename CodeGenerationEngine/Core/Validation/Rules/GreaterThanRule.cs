@@ -18,11 +18,10 @@ public sealed class GreaterThanRule : IValidationRule
     }
 }
 
-public sealed class GreaterThanRuleParser : IValidationRuleParser
+public sealed partial class GreaterThanRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+greater\s+than\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+greater\s+than\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 40;
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples => ["Quantity must be greater than 0"];

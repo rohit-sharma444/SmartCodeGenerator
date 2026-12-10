@@ -18,11 +18,10 @@ public sealed class RegexRule : IValidationRule
     }
 }
 
-public sealed class EmailRuleParser : IValidationRuleParser
+public sealed partial class EmailRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+)?valid\s+email",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+)?valid\s+email", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 60;
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples => ["Email must be a valid email"];
@@ -38,11 +37,10 @@ public sealed class EmailRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class MatchRuleParser : IValidationRuleParser
+public sealed partial class MatchRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+match\s+(?<pattern>.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+match\s+(?<pattern>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 61;
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples => [@"Code must match ^[A-Z]{3}$"];

@@ -34,11 +34,10 @@ public sealed class ValidDateRule : IValidationRule
 /// <summary>The formats people ask for by name. Each is sugar over <see cref="RegexRule"/>,
 /// the way <c>EmailRuleParser</c> already is — which is why they describe themselves as the
 /// pattern they became.</summary>
-public sealed class NamedFormatRuleParser : IValidationRuleParser
+public sealed partial class NamedFormatRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+|an\s+)?(?:valid\s+)?(?<format>phone\s+number|phone|url|web\s+address|postcode|post\s+code|guid|uuid|ip\s+address|ip)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+|an\s+)?(?:valid\s+)?(?<format>phone\s+number|phone|url|web\s+address|postcode|post\s+code|guid|uuid|ip\s+address|ip)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     /// <summary>Deliberately loose where the real-world format is: a phone number pattern that
     /// rejects a legitimate number is a pattern that gets deleted.</summary>
@@ -89,11 +88,10 @@ public sealed class NamedFormatRuleParser : IValidationRuleParser
 /// alternative in the group consumes "date") and falls through to this parser rather than being
 /// claimed and then rejected.
 /// </remarks>
-public sealed class ValidDateRuleParser : IValidationRuleParser
+public sealed partial class ValidDateRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+a\s+(?:valid\s+)?date$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+a\s+(?:valid\s+)?date$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 66;
     public ValidationCategory Category => ValidationCategory.Data;

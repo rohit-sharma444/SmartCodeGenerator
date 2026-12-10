@@ -18,11 +18,10 @@ public sealed class LessThanRule : IValidationRule
     }
 }
 
-public sealed class LessThanRuleParser : IValidationRuleParser
+public sealed partial class LessThanRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+less\s+than\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+less\s+than\s+(?<value>[-+]?[0-9]*\.?[0-9]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 50;
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples => ["Discount must be less than 100"];

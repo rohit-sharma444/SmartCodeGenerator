@@ -10,7 +10,7 @@ namespace CodeGenerator.BuildFix;
 /// False only when the fix stopped in a way that left no build to trust (the last-resort catch):
 /// <see cref="LastBuild"/> is then the build the fix STARTED from, not the state of the files.
 /// </param>
-internal sealed record FixOutcome(
+internal sealed partial record FixOutcome(
     bool Green,
     int Rounds,
     IReadOnlyList<FixEdit> Edits,
@@ -32,7 +32,7 @@ internal sealed record FixOutcome(
 /// build has checked, and the notes say which of the two it was.
 /// </para>
 /// </summary>
-internal sealed class BuildFixLoop(
+internal sealed partial class BuildFixLoop(
     IReadOnlyList<IBuildFixRule> rules, IBuildFixAi? ai, TimeSpan? budget = null, Func<DateTime>? clock = null)
 {
     public static readonly TimeSpan DefaultBudget = TimeSpan.FromMinutes(10);
@@ -64,8 +64,8 @@ internal sealed class BuildFixLoop(
     internal const int MaxUnitLines = 150;
 
     // A model that names another file must not have its text pasted into this one.
-    private static readonly Regex FileHeader = new(
-        @"^\s*(//|/\*|#)?\s*(file|path|filename)\s*:", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^\s*(//|/\*|#)?\s*(file|path|filename)\s*:", RegexOptions.IgnoreCase)]
+    private static partial Regex FileHeader { get; }
 
     /// <summary>The session of the latest <see cref="Run"/>, or null before it starts.</summary>
     internal FixSession? LastSession { get; private set; }

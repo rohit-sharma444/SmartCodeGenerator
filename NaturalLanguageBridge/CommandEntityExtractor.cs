@@ -12,7 +12,7 @@ namespace NaturalLanguageBridge;
 /// output is too lossy for structured extraction (see the Plan 1 exit report),
 /// so it parses the normalized raw sentence, not NLE entities. Stateless.
 /// </summary>
-public static class CommandEntityExtractor
+public static partial class CommandEntityExtractor
 {
     public static ParsedCommand Extract(string rawSentence,
         IntentType intent, string workspace)
@@ -228,10 +228,9 @@ public static class CommandEntityExtractor
     /// <see cref="MemberListText"/> removes it before any member is read: left in, a method after
     /// "into" or "for" was lost and a property was reported with "to class" as ignored words.
     /// </remarks>
-    internal static readonly Regex OwnTypeTarget = new(
-        @"\s+(?:to|for|in|on|into)\s+(?:the|this)\s+(?:class|record|struct|interface)"
-        + @"(?=\s*(?:[,;.!]|$)|\s+(?:and|then)\s)",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\s+(?:to|for|in|on|into)\s+(?:the|this)\s+(?:class|record|struct|interface)"
+        + @"(?=\s*(?:[,;.!]|$)|\s+(?:and|then)\s)", RegexOptions.IgnoreCase)]
+    internal static partial Regex OwnTypeTarget { get; }
 
     /// <summary>The words that start a base class or interface clause in a create command.</summary>
     private const string BaseTypeClause = @"implements?|inherits?|extends|derived\s+from|base\s+class";
@@ -240,8 +239,8 @@ public static class CommandEntityExtractor
     /// A quoted default value: <c>"..."</c>, in which <c>\"</c> is a quote of the text, or
     /// <c>'...'</c> starting a word (an apostrophe inside a word, as in O'Brien, opens nothing).
     /// </summary>
-    internal static readonly Regex QuotedText = new(
-        "\"(?:[^\"\\\\]|\\\\.)*\"|(?<!\\S)'[^']*'(?!\\w)", RegexOptions.Compiled);
+    [GeneratedRegex("\"(?:[^\"\\\\]|\\\\.)*\"|(?<!\\S)'[^']*'(?!\\w)")]
+    internal static partial Regex QuotedText { get; }
 
     /// <summary>The text with each quoted value blanked out, at the same length: a word inside one
     /// is a value, not a clause.</summary>
@@ -546,8 +545,7 @@ public static class CommandEntityExtractor
     // that is how Dictionary<string, int> is written. ChangePropertyTypeRe reads it the same way.
     private const string TypedPropertyType = @"(?:[^\s<]|<[^<>]*(?:<[^<>]*>[^<>]*)*>)+";
 
-    internal static readonly Regex AddPropertyRe = new(
-        @"\b(?:add|create)\s+(?:(?:a|an|new)\s+)?(?<modifiers>(?:(?:readonly|private|static|required)\s+)*)(?:property|field)\s+"
+    [GeneratedRegex(@"\b(?:add|create)\s+(?:(?:a|an|new)\s+)?(?<modifiers>(?:(?:readonly|private|static|required)\s+)*)(?:property|field)\s+"
         + @"(?<name>""[^""]*""|'[^']*'|\S+)"
         + $@"(?:\s+(?<type>{TypedPropertyType}))?"
         // `Name string required`: a modifier after the type, as a create class list takes it.
@@ -556,8 +554,8 @@ public static class CommandEntityExtractor
         // (in which \" is a quote), read from the raw text so a filler word (A, the) given as the
         // value is kept.
         + @"(?:\s+(?:default\s+|=\s*)(?<default>""(?:[^""\\]|\\.)*""|'[^']*'|[^\s""']\S*))?"
-        + @"\s+(?:to|in|on|into)\s+(?:class\s+(?=\S))?(?<class>[A-Za-z_]\w*)\s*[.!]?\s*$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        + @"\s+(?:to|in|on|into)\s+(?:class\s+(?=\S))?(?<class>[A-Za-z_]\w*)\s*[.!]?\s*$", RegexOptions.IgnoreCase)]
+    internal static partial Regex AddPropertyRe { get; }
 
     /// <summary>
     /// add property and remove property, read from the sentence as typed.
