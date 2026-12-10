@@ -100,6 +100,13 @@ public sealed class PipelineLogger
         }
     }
 
+    /// <summary>One instance: options build their serialization metadata once, on first use.</summary>
+    private static readonly JsonSerializerOptions ExportJson = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
     /// <summary>
     /// Exports logs as JSON for analysis and debugging.
     /// </summary>
@@ -107,13 +114,7 @@ public sealed class PipelineLogger
     {
         lock (_lockObj)
         {
-            var options = new JsonSerializerOptions
-            {
-                WriteIndented = true,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-            };
-
-            return JsonSerializer.Serialize(_logs, options);
+            return JsonSerializer.Serialize(_logs, ExportJson);
         }
     }
 

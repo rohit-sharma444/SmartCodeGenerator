@@ -77,14 +77,16 @@ public sealed class AiConfig
         static AiConfig Off() => new() { Enabled = false };
     }
 
+    /// <summary>One instance: options build their serialization metadata once, on first use.</summary>
+    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
+
     public void Save(string? path = null)
     {
         path ??= DefaultPath;
 
         try
         {
-            File.WriteAllText(path,
-                JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(path, JsonSerializer.Serialize(this, IndentedJson));
         }
         catch (Exception)
         {
