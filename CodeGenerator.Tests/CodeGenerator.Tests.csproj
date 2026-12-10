@@ -6,6 +6,8 @@
   <ItemGroup>
     <PackageReference Include="MSTest" Version="4.0.2" />
     <PackageReference Include="bunit" Version="2.9.0" />
+    <!-- bunit 2.9.0 pulls Microsoft.Extensions.Validation 10.0.10 (GHSA-rqwp-67g9-2w53); pin the patched version. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
