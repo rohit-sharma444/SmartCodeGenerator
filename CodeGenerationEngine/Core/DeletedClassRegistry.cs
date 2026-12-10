@@ -92,8 +92,11 @@ public static class DeletedClassRegistry
         return items;
     }
 
+    /// <summary>One instance: options build their serialization metadata once, on first use.</summary>
+    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
+
     private static void Save(string workspaceRoot, List<DeletedClassInfo> items) =>
         File.WriteAllText(
             Path.Combine(workspaceRoot, RegistryFileName),
-            JsonSerializer.Serialize(items, new JsonSerializerOptions { WriteIndented = true }));
+            JsonSerializer.Serialize(items, IndentedJson));
 }

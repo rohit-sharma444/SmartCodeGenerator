@@ -8,9 +8,10 @@ namespace DomainDiscovery.Bundled;
 /// saying "invoice" or "invoices" still hits it. It never has to produce a real word: only equal
 /// stems for the forms people type.
 /// </summary>
-public static class WordStem
+public static partial class WordStem
 {
-    private static readonly Regex Letters = new("[A-Za-z]+", RegexOptions.Compiled);
+    [GeneratedRegex("[A-Za-z]+")]
+    private static partial Regex Letters { get; }
 
     public static IReadOnlyList<(string Word, string Stem)> Words(string text) =>
         Letters.Matches(text ?? string.Empty).Select(m => (m.Value, Of(m.Value))).ToList();

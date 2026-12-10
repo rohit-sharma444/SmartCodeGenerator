@@ -69,11 +69,10 @@ public sealed class NumberShapeRule : IValidationRule
     }
 }
 
-public sealed class SignRuleParser : IValidationRuleParser
+public sealed partial class SignRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+(?<neg>not\s+)?be\s+(?<shape>positive|negative|zero\s+or\s+greater|zero)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+(?<neg>not\s+)?be\s+(?<shape>positive|negative|zero\s+or\s+greater|zero)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 36;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -111,11 +110,10 @@ public sealed class SignRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class NumberFormRuleParser : IValidationRuleParser
+public sealed partial class NumberFormRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+whole\s+number|an\s+integer|numeric|a\s+number)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+whole\s+number|an\s+integer|numeric|a\s+number)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 37;
     public ValidationCategory Category => ValidationCategory.Data;

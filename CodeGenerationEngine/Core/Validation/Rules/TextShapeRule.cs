@@ -91,11 +91,10 @@ internal static class TextOperand
 /// disjoint on the verb phrase — "start with"/"end with" here, "contain" there — so no sentence
 /// can ever match both. The shared priority never has to break a tie.
 /// </remarks>
-public sealed class AffixRuleParser : IValidationRuleParser
+public sealed partial class AffixRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+(?<edge>start|end)\s+with\s+(?<text>.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+(?<edge>start|end)\s+with\s+(?<text>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 62;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -124,11 +123,10 @@ public sealed class AffixRuleParser : IValidationRuleParser
 /// disjoint on the verb phrase — "contain" here, "start with"/"end with" there — so no sentence
 /// can ever match both. The shared priority never has to break a tie.
 /// </remarks>
-public sealed class ContainsRuleParser : IValidationRuleParser
+public sealed partial class ContainsRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+(?<neg>not\s+)?contain\s+(?<text>.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+(?<neg>not\s+)?contain\s+(?<text>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 62;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -150,11 +148,10 @@ public sealed class ContainsRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class CaseRuleParser : IValidationRuleParser
+public sealed partial class CaseRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?<case>uppercase|lowercase|upper\s+case|lower\s+case)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?<case>uppercase|lowercase|upper\s+case|lower\s+case)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 63;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -175,11 +172,10 @@ public sealed class CaseRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class CharacterClassRuleParser : IValidationRuleParser
+public sealed partial class CharacterClassRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+(?<class>digits\s+only|numbers\s+only|letters\s+only|alphanumeric)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?<class>digits\s+only|numbers\s+only|letters\s+only|alphanumeric)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 64;
     public ValidationCategory Category => ValidationCategory.Data;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeGenerationEngine.Models;
 using DataIngestion.Schema;
 
@@ -60,7 +61,7 @@ public static class RuleProposals
         if (scan.NonBlankRowCount == 0)
             return proposals;
 
-        var rows = scan.NonBlankRowCount.ToString("N0");
+        var rows = scan.NonBlankRowCount.ToString("N0", CultureInfo.InvariantCulture);
 
         if (propertyType == "string"
             && !scan.ExceededDistinctCap

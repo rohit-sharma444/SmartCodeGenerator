@@ -16,6 +16,38 @@ public static class Compiler
     internal static IReadOnlyList<MetadataReference> FrameworkReferences => _frameworkReferences.Value;
 
     /// <summary>
+    /// Pays Roslyn's one-time cost - loading the framework references and compiling its own code
+    /// paths - on a class nobody sees, so the first <c>create class</c> does not.
+    /// </summary>
+    /// <remarks>
+    /// Measured: the first class a session creates took about 1.2 s longer than the next ones, and
+    /// nearly all of it was this. The interactive console starts it in the background while the
+    /// user types. Never throws: it is only a warm-up, and the real compile reports its own errors.
+    /// </remarks>
+    public static void WarmUp()
+    {
+        try
+        {
+            var parse = new CSharpParseOptions(LanguageVersion.Latest);
+            var code = CodeFormatter.Format(
+                "public class WarmUp { public string Name { get; set; } = string.Empty; public int Count() => Name.Length; }",
+                "WarmUp");
+            var tree = CSharpSyntaxTree.ParseText(code, parse);
+
+            var compilation = CSharpCompilation.Create(
+                "WarmUp", [tree], FrameworkReferences,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: NullableContextOptions.Enable));
+
+            _ = compilation.GetDiagnostics();
+        }
+        catch (Exception)
+        {
+            // A warm-up that fails costs nothing but the time it was meant to save.
+        }
+    }
+
+    /// <summary>
     /// Compiles source code into an in-memory assembly.
     /// </summary>
     public static CompilationResult Compile(string sourceCode,

@@ -87,6 +87,9 @@ public sealed class DiscoveryConfig
     public static string DefaultPath =>
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "discovery.json");
 
+    /// <summary>One instance: options build their serialization metadata once, on first use.</summary>
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
     public static DiscoveryConfig Load(string? path = null)
     {
         path ??= DefaultPath;
@@ -96,9 +99,7 @@ public sealed class DiscoveryConfig
             if (!File.Exists(path))
                 return new DiscoveryConfig();
 
-            return JsonSerializer.Deserialize<DiscoveryConfig>(
-                       File.ReadAllText(path),
-                       new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            return JsonSerializer.Deserialize<DiscoveryConfig>(File.ReadAllText(path), CaseInsensitiveJson)
                    ?? new DiscoveryConfig();
         }
         catch (Exception)

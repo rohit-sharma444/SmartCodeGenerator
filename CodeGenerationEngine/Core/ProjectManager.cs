@@ -76,16 +76,14 @@ public static class ProjectManager
         return true;
     }
 
+    /// <summary>One instance: options build their serialization metadata once, on first use.</summary>
+    private static readonly JsonSerializerOptions IndentedJson = new() { WriteIndented = true };
+
     public static void SaveProjects()
     {
         try
         {
-            var json = JsonSerializer.Serialize(
-                _projects,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
+            var json = JsonSerializer.Serialize(_projects, IndentedJson);
 
             File.WriteAllText(RegistryFile, json);
         }

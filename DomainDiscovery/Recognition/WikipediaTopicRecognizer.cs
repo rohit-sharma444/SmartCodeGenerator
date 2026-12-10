@@ -28,7 +28,7 @@ namespace DomainDiscovery.Recognition;
 /// probe, not an HTTP round trip.
 /// </para>
 /// </remarks>
-public sealed class WikipediaTopicRecognizer : ITopicRecognizer
+public sealed partial class WikipediaTopicRecognizer : ITopicRecognizer
 {
     /// <summary>Caps the number of HTTP round-trips for a long seed set.</summary>
     private const int MaxTermsSearched = 6;
@@ -71,9 +71,8 @@ public sealed class WikipediaTopicRecognizer : ITopicRecognizer
     /// off ordinary prose that merely says what a term "refers to" ("An invoice refers to a commercial
     /// document ... .").
     /// </summary>
-    private static readonly Regex DisambiguationLead = new(
-        @"\b(?:refers?\s+to|means?|stands?\s+for)\b[^.]*:\s*$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"\b(?:refers?\s+to|means?|stands?\s+for)\b[^.]*:\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex DisambiguationLead { get; }
 
     private readonly IWikipediaClient _client;
 

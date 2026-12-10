@@ -13,7 +13,7 @@ namespace NaturalLanguageBridge;
 /// <param name="Name">The guard, as tests and failure messages name it.</param>
 /// <param name="Produces">Every intent <paramref name="TryParse"/> can return.</param>
 /// <param name="TryParse">(text after keyword correction, the input as typed, workspace) to a command, or null.</param>
-public sealed record CommandGuard(
+public sealed partial record CommandGuard(
     string Name,
     IReadOnlyList<IntentType> Produces,
     Func<string, string?, string, ParsedCommand?> TryParse);
@@ -178,10 +178,9 @@ public static partial class CommandFront
 
     // `library` after a modified `class`, and the project name after it when one follows. A create class
     // word or tail (`with`, `inherits`, `:` ...) is no name: `create static class Library with ...` is a class.
-    private static readonly Regex ClassLibraryRestRe =
-        new(@"^(?<word>library)\b(?:\s+(?!(?:with|having|and|inherits?|extends|implements?|derives|derived|called|named|that|which|for|to|in|of|from)\b)"
-            + @"(?<name>[A-Za-z_][\w.]*))?",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<word>library)\b(?:\s+(?!(?:with|having|and|inherits?|extends|implements?|derives|derived|called|named|that|which|for|to|in|of|from)\b)"
+            + @"(?<name>[A-Za-z_][\w.]*))?", RegexOptions.IgnoreCase)]
+    private static partial Regex ClassLibraryRestRe { get; }
 
     private const string LibraryPlaceholder = "LibraryClassPlaceholder";
 

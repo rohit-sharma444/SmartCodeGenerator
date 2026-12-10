@@ -81,11 +81,10 @@ public sealed class RelativeDateRule : IValidationRule
     }
 }
 
-public sealed class RelativeDateRuleParser : IValidationRuleParser
+public sealed partial class RelativeDateRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+(?<neg>not\s+)?be\s+in\s+the\s+(?<when>past|future)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+(?<neg>not\s+)?be\s+in\s+the\s+(?<when>past|future)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 70;
     public ValidationCategory Category => ValidationCategory.Data;
@@ -119,15 +118,13 @@ public sealed class RelativeDateRuleParser : IValidationRuleParser
     }
 }
 
-public sealed class DateDistanceRuleParser : IValidationRuleParser
+public sealed partial class DateDistanceRuleParser : IValidationRuleParser
 {
-    private static readonly Regex YearsAgo = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+at\s+least\s+(?<n>\d+)\s+years?\s+ago$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+at\s+least\s+(?<n>\d+)\s+years?\s+ago$", RegexOptions.IgnoreCase)]
+    private static partial Regex YearsAgo { get; }
 
-    private static readonly Regex WithinDays = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+within\s+the\s+last\s+(?<n>\d+)\s+days?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+within\s+the\s+last\s+(?<n>\d+)\s+days?$", RegexOptions.IgnoreCase)]
+    private static partial Regex WithinDays { get; }
 
     public int Priority => 71;
     public ValidationCategory Category => ValidationCategory.Data;

@@ -158,6 +158,9 @@ public sealed class Workspace
     /// Lifted verbatim from the starter, including the fall-back to an empty list on a bad file:
     /// a malformed rules file must not stop the tool starting.
     /// </remarks>
+    /// <summary>One instance: options build their serialization metadata once, on first use.</summary>
+    private static readonly JsonSerializerOptions CaseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
+
     public void LoadRules()
     {
         var jsonPath = Path.Combine(Root, "rules.json");
@@ -169,9 +172,8 @@ public sealed class Workspace
         {
             if (File.Exists(jsonPath))
             {
-                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
                 var loaded = JsonSerializer.Deserialize<List<PropertyRule>>(
-                    File.ReadAllText(jsonPath), options);
+                    File.ReadAllText(jsonPath), CaseInsensitiveJson);
 
                 if (loaded != null)
                     Rules = loaded;

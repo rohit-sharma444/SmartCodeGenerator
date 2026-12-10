@@ -23,11 +23,10 @@ public sealed class NumericRangeRule : IValidationRule
     }
 }
 
-public sealed class NumericRangeRuleParser : IValidationRuleParser
+public sealed partial class NumericRangeRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        @"^(?<prop>\w+)\s+must\s+be\s+between\s+(?<min>[-+]?[0-9]*\.?[0-9]+)\s+and\s+(?<max>[-+]?[0-9]*\.?[0-9]+)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+between\s+(?<min>[-+]?[0-9]*\.?[0-9]+)\s+and\s+(?<max>[-+]?[0-9]*\.?[0-9]+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
     public int Priority => 30;
     public ValidationCategory Category => ValidationCategory.Data;
     public IReadOnlyList<string> Examples => ["Age must be between 18 and 65"];

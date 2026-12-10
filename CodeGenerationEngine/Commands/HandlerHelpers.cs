@@ -11,7 +11,7 @@ namespace CodeGenerationEngine.Commands;
 /// notes, the member edits' declared names and warnings, and a report's printing. Moved here
 /// unchanged from CommandHandlingService.
 /// </summary>
-internal static class HandlerHelpers
+internal static partial class HandlerHelpers
 {
     /// <summary>
     /// The outcome of a handler step that says only whether it worked: true is
@@ -134,9 +134,8 @@ internal static class HandlerHelpers
     };
 
     /// <summary>The words a validation rule is given in (<c>min length 3</c>, <c>unique</c>).</summary>
-    internal static readonly System.Text.RegularExpressions.Regex ValidationWords = new(
-        @"\b(?:min|max|minimum|maximum|minlength|maxlength|length|greater|less|between|range|allowed|unique|email|pattern|regex|custom|positive|negative|nonempty|not\s+empty|not\s+blank)\b|[<>@]",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(?:min|max|minimum|maximum|minlength|maxlength|length|greater|less|between|range|allowed|unique|email|pattern|regex|custom|positive|negative|nonempty|not\s+empty|not\s+blank)\b|[<>@]", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    internal static partial System.Text.RegularExpressions.Regex ValidationWords { get; }
 
     /// <summary>"Name string": a property as the list typed it.</summary>
     internal static string TypedProperty(ParsedCommand command, string property) =>

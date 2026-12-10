@@ -37,12 +37,11 @@ public sealed class EitherOrRule : IValidationRule
     }
 }
 
-public sealed class EitherOrRuleParser : IValidationRuleParser
+public sealed partial class EitherOrRuleParser : IValidationRuleParser
 {
-    private static readonly Regex Pattern = new(
-        // "is required" too: "Either Phone or Email is required" is how people say it.
-        @"^either\s+(?<a>\w+)\s+or\s+(?<b>\w+)\s+(?:must\s+be\s+(?:provided|present|supplied|set|given|entered)|(?:is|are)\s+required)$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    [GeneratedRegex(// "is required" too: "Either Phone or Email is required" is how people say it.
+        @"^either\s+(?<a>\w+)\s+or\s+(?<b>\w+)\s+(?:must\s+be\s+(?:provided|present|supplied|set|given|entered)|(?:is|are)\s+required)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Pattern { get; }
 
     public int Priority => 12;
     public ValidationCategory Category => ValidationCategory.Business;

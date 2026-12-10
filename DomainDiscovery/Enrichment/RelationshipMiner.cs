@@ -26,7 +26,7 @@ namespace DomainDiscovery.Enrichment;
 /// feature.
 /// </para>
 /// </remarks>
-public sealed class RelationshipMiner
+public sealed partial class RelationshipMiner
 {
     /// <summary>
     /// The minimum number of sentences a pair of classes must be named together in before a
@@ -52,7 +52,8 @@ public sealed class RelationshipMiner
     /// occasional mis-split sentence only shifts which sentence a mention lands in, not whether
     /// two names recur together often enough to matter.
     /// </summary>
-    private static readonly Regex SentenceBoundary = new(@"(?<=[.!?])\s+", RegexOptions.Compiled);
+    [GeneratedRegex(@"(?<=[.!?])\s+")]
+    private static partial Regex SentenceBoundary { get; }
 
     /// <summary>
     /// Mines <paramref name="articleText"/> for same-sentence co-occurrence between the classes
