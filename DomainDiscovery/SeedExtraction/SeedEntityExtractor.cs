@@ -1,3 +1,4 @@
+using System.Globalization;
 using DomainDiscovery.Model;
 using NaturalLanguageEngine.Models.Semantics;
 
@@ -125,7 +126,7 @@ public sealed class SeedEntityExtractor
             });
 
             model.Record(name, DecisionStage.SeedExtraction, DecisionOutcome.Kept,
-                DecisionReasons.YouNamedIt, $"confidence {(double)entity.Confidence:0.00}, from \"{entity.Text}\"");
+                DecisionReasons.YouNamedIt, $"confidence {((double)entity.Confidence).ToString("0.00", CultureInfo.InvariantCulture)}, from \"{entity.Text}\"");
         }
 
         return model;
@@ -345,6 +346,6 @@ public sealed class SeedEntityExtractor
 
         model.Record(record, DecisionStage.SeedExtraction, DecisionOutcome.Kept,
             DecisionReasons.YouSaidItAsAVerb,
-            $"confidence {(double)verb.Confidence:0.00}, from \"{verb.Text}\"");
+            $"confidence {((double)verb.Confidence).ToString("0.00", CultureInfo.InvariantCulture)}, from \"{verb.Text}\"");
     }
 }

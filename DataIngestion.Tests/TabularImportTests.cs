@@ -228,7 +228,7 @@ public class TabularImportTests
         var data = TabularImport.ToImportedData([table]);
 
         Assert.Contains(data.Notes, n => n.Contains("47,000,000") && n.Contains("TRADING.Orders")
-                                         && n.Contains($"{ImportedData.MaxSeedRows + 1:N0}"));
+                                         && n.Contains((ImportedData.MaxSeedRows + 1).ToString("N0", System.Globalization.CultureInfo.InvariantCulture)));
         Assert.Contains(data.Notes, n => n.Contains($"first {ImportedData.MaxSeedRows} of 47000000 rows"));
     }
 }

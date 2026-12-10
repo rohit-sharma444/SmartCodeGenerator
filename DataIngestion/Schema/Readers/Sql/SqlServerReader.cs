@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeGenerationEngine.Models;
 
 namespace DataIngestion.Schema.Readers.Sql;
@@ -369,7 +370,7 @@ public sealed class SqlServerReader(ISqlSchemaSource source, int maxRowsPerTable
             System.Globalization.DateTimeStyles.RoundtripKind, out var date) && date == DateTime.MinValue);
 
         if (count > 0)
-            table.Notes.Add($"In {table.Label}, {count:N0} row(s) of {column.Name} hold 0001-01-01, which the app "
+            table.Notes.Add($"In {table.Label}, {count.ToString("N0", CultureInfo.InvariantCulture)} row(s) of {column.Name} hold 0001-01-01, which the app "
                             + "reads as a date not filled in; those rows fail its required check until the date is changed.");
     }
 

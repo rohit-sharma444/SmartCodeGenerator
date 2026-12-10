@@ -41,7 +41,7 @@ public class ResumeRoundTripTests
             lines.Add(string.Join(",",
                 $"ORD-{1000 + i}", status,
                 $"2026-01-{1 + i % 20:00}", $"2026-02-{1 + i % 20:00}",
-                $"{net}.00", "0.20", $"{net * 1.2m:0.00}"));
+                $"{net}.00", "0.20", (net * 1.2m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         File.WriteAllLines(_csv, lines);

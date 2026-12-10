@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeIntelligence.Abstractions;
 
 namespace CodeGenerator.App;
@@ -23,7 +24,7 @@ internal static class AiConfirmPrompt
         var closest = resolution.Evidence.Count > 0 ? resolution.Evidence[0].Text : "(none)";
 
         return $"Not a known command. Closest match \"{closest}\" suggests: " +
-               $"{resolution.Intent} ({resolution.Confidence:P0} confidence). Run it?";
+               $"{resolution.Intent} ({(resolution.Confidence * 100).ToString("0", CultureInfo.InvariantCulture)}% confidence). Run it?";
     }
 
     /// <summary>What a menu answer means. <see cref="SelectionPrompt.Choose"/> returns

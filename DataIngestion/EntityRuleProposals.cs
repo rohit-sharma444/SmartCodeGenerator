@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeGenerationEngine.Core.Validation.Rules;
 using CodeGenerationEngine.Models;
 using DataIngestion.Schema;
@@ -80,7 +81,7 @@ public static class EntityRuleProposals
             if (!sawStrictlyLess)
                 continue;
 
-            var rows = table.Rows.Count.ToString("N0");
+            var rows = table.Rows.Count.ToString("N0", CultureInfo.InvariantCulture);
 
             proposals.Add(new EntityRuleProposal
             {
@@ -162,7 +163,7 @@ public static class EntityRuleProposals
                 Kind = EntityRuleProposalKind.Calculation,
                 Properties = [target.Name, left.Name, right.Name],
                 Rule = new ArithmeticRule(target.Name, left.Name, "plus", right.Name),
-                Evidence = $"{target.Name} always equals {left.Name} plus {right.Name}, in all {sumRows:N0} rows{table.PartialNote}"
+                Evidence = $"{target.Name} always equals {left.Name} plus {right.Name}, in all {sumRows.ToString("N0", CultureInfo.InvariantCulture)} rows{table.PartialNote}"
             });
 
         if (ZeroCounterExamples(
@@ -173,7 +174,7 @@ public static class EntityRuleProposals
                 Kind = EntityRuleProposalKind.Calculation,
                 Properties = [target.Name, left.Name, right.Name],
                 Rule = new ArithmeticRule(target.Name, left.Name, "times", right.Name),
-                Evidence = $"{target.Name} always equals {left.Name} times {right.Name}, in all {productRows:N0} rows{table.PartialNote}"
+                Evidence = $"{target.Name} always equals {left.Name} times {right.Name}, in all {productRows.ToString("N0", CultureInfo.InvariantCulture)} rows{table.PartialNote}"
             });
     }
 
@@ -191,7 +192,7 @@ public static class EntityRuleProposals
             Kind = EntityRuleProposalKind.Calculation,
             Properties = [target.Name, net.Name, rate.Name],
             Rule = new PercentageRule(target.Name, net.Name, rate.Name),
-            Evidence = $"{target.Name} always equals {net.Name} times (1 plus {rate.Name}), in all {rows:N0} rows{table.PartialNote}"
+            Evidence = $"{target.Name} always equals {net.Name} times (1 plus {rate.Name}), in all {rows.ToString("N0", CultureInfo.InvariantCulture)} rows{table.PartialNote}"
         });
     }
 

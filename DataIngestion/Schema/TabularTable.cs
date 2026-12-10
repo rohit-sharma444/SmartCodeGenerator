@@ -1,3 +1,4 @@
+using System.Globalization;
 namespace DataIngestion.Schema;
 
 /// <summary>
@@ -79,8 +80,8 @@ public sealed class TabularTable
         => !IsPartial
             ? string.Empty
             : SourceRowCount is { } total
-                ? $" (read {Rows.Count:N0} of the table's {total:N0} rows)"
-                : $" (read {Rows.Count:N0} rows, not the whole table)";
+                ? $" (read {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} of the table's {total.ToString("N0", CultureInfo.InvariantCulture)} rows)"
+                : $" (read {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} rows, not the whole table)";
 
     public int IndexOf(string column)
         => Columns.FindIndex(c => string.Equals(c.Name, column, StringComparison.OrdinalIgnoreCase));

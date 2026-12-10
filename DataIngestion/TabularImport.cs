@@ -91,7 +91,7 @@ public static class TabularImport
             foreach (var (column, count) in recased)
             {
                 notes.Add(
-                    $"In {table.Label}, {count:N0} {column.Name} value(s) were re-cased to the spelling its CHECK "
+                    $"In {table.Label}, {count.ToString("N0", CultureInfo.InvariantCulture)} {column.Name} value(s) were re-cased to the spelling its CHECK "
                     + $"constraint lists ({string.Join(", ", column.Facts!.AllowedValues!)}), which the database "
                     + "accepted ignoring case and the app compares exactly.");
             }
@@ -108,8 +108,8 @@ public static class TabularImport
             if (table.IsPartial)
             {
                 notes.Add(
-                    $"Read {table.Rows.Count:N0} of "
-                    + (table.SourceRowCount is { } total ? $"the {total:N0} rows" : "the rows")
+                    $"Read {table.Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} of "
+                    + (table.SourceRowCount is { } total ? $"the {total.ToString("N0", CultureInfo.InvariantCulture)} rows" : "the rows")
                     + $" in {table.Label}, not all of them; any rule offered for it was found in those rows only.");
             }
 
