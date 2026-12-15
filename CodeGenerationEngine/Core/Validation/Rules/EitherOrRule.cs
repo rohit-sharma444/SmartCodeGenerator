@@ -31,8 +31,8 @@ public sealed class EitherOrRule : IValidationRule
 
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"var __a = ((object)this.{_a})?.ToString();");
-        ctx.Line($"var __b = ((object)this.{_b})?.ToString();");
+        ctx.Line($"var __a = {EmittedText.Of(_a)};");
+        ctx.Line($"var __b = {EmittedText.Of(_b)};");
         ctx.Line($"if (string.IsNullOrWhiteSpace(__a) && string.IsNullOrWhiteSpace(__b)) errors.Add({message});");
     }
 }

@@ -13,7 +13,7 @@ public sealed class AllowedValuesRule : IValidationRule
     public void Emit(ValidationEmitContext ctx)
     {
         var joined = string.Join(", ", _values.Select(v => "@\"" + v.Replace("\"", "\"\"") + "\""));
-        ctx.Line($"var __s = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __s = {EmittedText.Of(_p)};");
         ctx.Line($"var __allowed = new[] {{ {joined} }};");
         ctx.Line("if (__s != null && !System.Array.Exists(__allowed, __a => string.Equals(__a, __s, System.StringComparison.OrdinalIgnoreCase)))");
         ctx.Line($"    errors.Add(\"{_p} contains an invalid value.\");");

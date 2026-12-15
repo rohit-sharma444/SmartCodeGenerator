@@ -49,7 +49,7 @@ public sealed class LengthBoundRule : IValidationRule
         var message = Microsoft.CodeAnalysis.CSharp.SymbolDisplay
             .FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"var __s = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __s = {EmittedText.Of(_p)};");
         ctx.Line($"if (__s != null && {violation}) errors.Add({message});");
     }
 }

@@ -25,7 +25,7 @@ public sealed class ValidDateRule : IValidationRule
     {
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"var __t = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __t = {EmittedText.Of(_p)};");
         ctx.Line("var __ok = string.IsNullOrWhiteSpace(__t) || System.DateTime.TryParse(__t, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);");
         ctx.Line($"if (!__ok) errors.Add({message});");
     }

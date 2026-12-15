@@ -34,7 +34,7 @@ public sealed class InclusiveBoundRule : IValidationRule
         var message = Microsoft.CodeAnalysis.CSharp.SymbolDisplay
             .FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"if (decimal.TryParse(((object)this.{_p})?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
+        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
         ctx.Line($"    if (__n {violation} {value}m) errors.Add({message});");
     }
 }

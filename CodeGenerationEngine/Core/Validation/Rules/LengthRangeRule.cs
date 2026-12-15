@@ -11,7 +11,7 @@ public sealed class LengthRangeRule : IValidationRule
     public string Describe() => $"{_p} length must be between {_min} and {_max}";
     public void Emit(ValidationEmitContext ctx)
     {
-        ctx.Line($"var __s = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __s = {EmittedText.Of(_p)};");
         ctx.Line($"if (__s != null && __s.Length < {_min}) errors.Add(\"{_p} minimum length is {_min}.\");");
         ctx.Line($"if (__s != null && __s.Length > {_max}) errors.Add(\"{_p} maximum length is {_max}.\");");
     }

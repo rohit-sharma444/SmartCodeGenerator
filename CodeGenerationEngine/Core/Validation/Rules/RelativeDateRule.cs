@@ -53,7 +53,7 @@ public sealed class RelativeDateRule : IValidationRule
         ctx.Line("System.DateTime __d;");
         ctx.Line("var __ok = __o is System.DateTime;");
         ctx.Line("if (__ok) __d = (System.DateTime)__o;");
-        ctx.Line("else __ok = System.DateTime.TryParse(__o?.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out __d);");
+        ctx.Line("else __ok = System.DateTime.TryParse((__o as System.IFormattable)?.ToString(null, System.Globalization.CultureInfo.InvariantCulture) ?? __o?.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out __d);");
 
         // Day-granular throughout, and each "X"/"NotX" pair is an exact complement of the
         // other — no value satisfies both, every value satisfies exactly one:
