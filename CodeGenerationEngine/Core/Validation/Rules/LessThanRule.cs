@@ -28,10 +28,9 @@ public sealed partial class LessThanRuleParser : IValidationRuleParser
     public bool TryParse(ValidationParseContext ctx, out IValidationRule? rule)
     {
         var m = Pattern.Match(ctx.Fragment);
-        if (m.Success)
+        if (m.Success && RuleNumber.TryDecimal(m.Groups["value"].Value, out var value))
         {
-            rule = new LessThanRule(m.Groups["prop"].Value,
-                decimal.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture));
+            rule = new LessThanRule(m.Groups["prop"].Value, value);
             return true;
         }
         rule = null; return false;

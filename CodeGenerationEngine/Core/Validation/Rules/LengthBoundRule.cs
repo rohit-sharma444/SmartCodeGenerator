@@ -68,10 +68,10 @@ public sealed partial class MinLengthRuleParser : IValidationRuleParser
     {
         var m = Pattern.Match(ctx.Fragment);
         rule = null;
-        if (!m.Success) return false;
+        if (!m.Success || !RuleNumber.TryInt(m.Groups["n"].Value, out var n)) return false;
 
         rule = new LengthBoundRule(
-            m.Groups["prop"].Value, int.Parse(m.Groups["n"].Value), LengthBound.Min);
+            m.Groups["prop"].Value, n, LengthBound.Min);
         return true;
     }
 }
@@ -91,10 +91,10 @@ public sealed partial class MaxLengthRuleParser : IValidationRuleParser
     {
         var m = Pattern.Match(ctx.Fragment);
         rule = null;
-        if (!m.Success) return false;
+        if (!m.Success || !RuleNumber.TryInt(m.Groups["n"].Value, out var n)) return false;
 
         rule = new LengthBoundRule(
-            m.Groups["prop"].Value, int.Parse(m.Groups["n"].Value), LengthBound.Max);
+            m.Groups["prop"].Value, n, LengthBound.Max);
         return true;
     }
 }
@@ -113,10 +113,10 @@ public sealed partial class ExactLengthRuleParser : IValidationRuleParser
     {
         var m = Pattern.Match(ctx.Fragment);
         rule = null;
-        if (!m.Success) return false;
+        if (!m.Success || !RuleNumber.TryInt(m.Groups["n"].Value, out var n)) return false;
 
         rule = new LengthBoundRule(
-            m.Groups["prop"].Value, int.Parse(m.Groups["n"].Value), LengthBound.Exact);
+            m.Groups["prop"].Value, n, LengthBound.Exact);
         return true;
     }
 }

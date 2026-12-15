@@ -369,7 +369,7 @@ public static class MethodBodyGenerator
         if (string.IsNullOrWhiteSpace(returnType))
             return [];
 
-        if (returnType.EndsWith("Async"))
+        if (returnType.EndsWith("Async", StringComparison.Ordinal))
         {
             return
             [
@@ -377,16 +377,16 @@ public static class MethodBodyGenerator
             ];
         }
 
-        if (returnType.StartsWith("List<"))
+        if (returnType.StartsWith("List<", StringComparison.Ordinal))
             return ["return [];"];
 
-        if (returnType.StartsWith("IEnumerable<"))
+        if (returnType.StartsWith("IEnumerable<", StringComparison.Ordinal))
             return ["return [];"];
 
-        if (returnType.StartsWith("ICollection<"))
+        if (returnType.StartsWith("ICollection<", StringComparison.Ordinal))
             return ["return [];"];
 
-        if (returnType.StartsWith("IReadOnlyCollection<"))
+        if (returnType.StartsWith("IReadOnlyCollection<", StringComparison.Ordinal))
             return ["return [];"];
 
         return returnType switch

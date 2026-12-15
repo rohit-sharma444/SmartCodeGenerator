@@ -27,10 +27,11 @@ public sealed partial class LengthRangeRuleParser : IValidationRuleParser
     public bool TryParse(ValidationParseContext ctx, out IValidationRule? rule)
     {
         var m = Pattern.Match(ctx.Fragment);
-        if (m.Success)
+        if (m.Success
+            && RuleNumber.TryInt(m.Groups["min"].Value, out var min)
+            && RuleNumber.TryInt(m.Groups["max"].Value, out var max))
         {
-            rule = new LengthRangeRule(m.Groups["prop"].Value,
-                int.Parse(m.Groups["min"].Value), int.Parse(m.Groups["max"].Value));
+            rule = new LengthRangeRule(m.Groups["prop"].Value, min, max);
             return true;
         }
         rule = null; return false;

@@ -203,7 +203,7 @@ public static class RoslynClassGenerator
         {
             var trimmed = line?.Trim() ?? string.Empty;
 
-            if (trimmed.StartsWith("//"))
+            if (trimmed.StartsWith("//", StringComparison.Ordinal))
             {
                 // Represent comment as leading trivia on an empty statement
                 statements.Add(EmptyStatement().WithLeadingTrivia(TriviaList(Comment(line ?? string.Empty))));

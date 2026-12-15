@@ -33,11 +33,11 @@ public sealed partial class NumericRangeRuleParser : IValidationRuleParser
     public bool TryParse(ValidationParseContext ctx, out IValidationRule? rule)
     {
         var m = Pattern.Match(ctx.Fragment);
-        if (m.Success)
+        if (m.Success
+            && RuleNumber.TryDecimal(m.Groups["min"].Value, out var min)
+            && RuleNumber.TryDecimal(m.Groups["max"].Value, out var max))
         {
-            rule = new NumericRangeRule(m.Groups["prop"].Value,
-                decimal.Parse(m.Groups["min"].Value, CultureInfo.InvariantCulture),
-                decimal.Parse(m.Groups["max"].Value, CultureInfo.InvariantCulture));
+            rule = new NumericRangeRule(m.Groups["prop"].Value, min, max);
             return true;
         }
         rule = null; return false;
