@@ -83,7 +83,47 @@ little gain. Any CA1305 site that the probes show to be a real defect is fixed b
 
 ## Probe results
 
-(Filled in when the `sv-SE` and `tr-TR` probe runs finish.)
+Full suite on unchanged `main` (b6ff1c3), CodeGenerator.Tests 5,276 tests; the other four test
+projects passed in both cultures.
+
+| Culture | Failures | Cause |
+|---|---|---|
+| `sv-SE` | 2 (`StaleValidatorAfterMemberEditTests.Remove_validation_regenerates_the_validator`) | defect 6 |
+| `tr-TR` | 1 (`BuildFixReportTests.Lines_TheProjectRoot_IsStrippedWithEitherSlash_AnyCase`) | defect 7 |
+
+### 6. Generated validators skip or misread numbers outside English (proved RED, generated apps)
+
+The numeric rules emitted `decimal.TryParse(((object)this.Price)?.ToString(), NumberStyles.Any,
+CultureInfo.InvariantCulture, ...)`. `ToString()` runs in the **end user's** culture:
+
+- `sv-SE`, `fi-FI`: `(-1m).ToString()` is `"−1"` (U+2212). It does not parse, so
+  "Price must be greater than 0" never fired for a negative price.
+- `de-DE`: `1.5m.ToString()` is `"1,5"`. `NumberStyles.Any` reads the comma as a thousands
+  separator, so the value is 15 and "Price must be less than 10" refused 1.5.
+
+This was in every generated `<Class>.Validation.cs`, on every non-English PC. The PR #209 de-DE
+probe missed it because its fixtures used whole numbers.
+
+**Change:** `EmittedText.Of(property)` is the one expression all rules now emit:
+`IFormattable` values are written with the invariant culture, strings and null keep `ToString()`.
+`ArithmeticRule` and `PercentageRule` already wrote numbers this way but read a number held in a
+string as null; they now read it. New test: `GeneratedValidatorCultureTests` compiles the
+validators and runs them in `en-GB`, `sv-SE`, `fi-FI`, `de-DE` (and a date rule in `fa-IR`).
+
+### 7. Case-insensitive regexes built at run time follow the culture (proved RED)
+
+`Regex.Replace(text, pattern, "", RegexOptions.IgnoreCase)` uses the current culture's casing.
+In `tr-TR`, `I` and `i` are different letters, so the build-fix report did not remove
+`C:\Users\admin` from a message that wrote `C:\USERS\ADMIN`, and in the same way
+`MIN LENGTH` did not match `min length` in `RuleParser`. 86 such calls existed (most in
+`CommandEntityExtractor`, `CommandParser`, `RuleParser`).
+
+**Change:** add `RegexOptions.CultureInvariant` to all 86. `[GeneratedRegex]` patterns are
+compiled with the invariant culture already; a test pins that. No analyzer covers this, so
+`CultureSafetyTests` parses the product source with Roslyn and refuses a run-time `IgnoreCase`
+option without `CultureInvariant` (attribute arguments are skipped).
+
+After the changes, both probes are run again on the branch head; see the PR.
 
 ## Out of scope
 
