@@ -12,7 +12,7 @@ public sealed class RegexRule : IValidationRule
     public void Emit(ValidationEmitContext ctx)
     {
         var escaped = _pattern.Replace("\"", "\"\""); // for a verbatim @"..." literal
-        ctx.Line($"var __s = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __s = {EmittedText.Of(_p)};");
         ctx.Line($"if (__s != null && !System.Text.RegularExpressions.Regex.IsMatch(__s, @\"{escaped}\"))");
         ctx.Line($"    errors.Add(\"{_p} format is invalid.\");");
     }

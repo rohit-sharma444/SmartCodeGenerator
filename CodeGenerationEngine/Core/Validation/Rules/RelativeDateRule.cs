@@ -53,7 +53,7 @@ public sealed class RelativeDateRule : IValidationRule
         ctx.Line("System.DateTime __d;");
         ctx.Line("var __ok = __o is System.DateTime;");
         ctx.Line("if (__ok) __d = (System.DateTime)__o;");
-        ctx.Line("else __ok = System.DateTime.TryParse(__o?.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out __d);");
+        ctx.Line("else __ok = System.DateTime.TryParse((__o as System.IFormattable)?.ToString(null, System.Globalization.CultureInfo.InvariantCulture) ?? __o?.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out __d);");
 
         // Day-granular throughout, and each "X"/"NotX" pair is an exact complement of the
         // other — no value satisfies both, every value satisfies exactly one:
@@ -126,6 +126,9 @@ public sealed partial class DateDistanceRuleParser : IValidationRuleParser
     [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+within\s+the\s+last\s+(?<n>\d+)\s+days?$", RegexOptions.IgnoreCase)]
     private static partial Regex WithinDays { get; }
 
+    internal const int MaxYears = 1000;
+    internal const int MaxDays = 365_000;
+
     public int Priority => 71;
     public ValidationCategory Category => ValidationCategory.Data;
 
@@ -136,19 +139,25 @@ public sealed partial class DateDistanceRuleParser : IValidationRuleParser
     {
         rule = null;
 
+        // The generated Validate() calls DateTime.Today.AddYears(-n) / AddDays(-n), which throw
+        // when the result falls before year 1, so a distance past these is not a rule.
         var years = YearsAgo.Match(ctx.Fragment);
         if (years.Success)
         {
-            rule = new RelativeDateRule(
-                years.Groups["prop"].Value, DateBound.YearsAgo, int.Parse(years.Groups["n"].Value));
+            if (!RuleNumber.TryInt(years.Groups["n"].Value, out var n) || n > MaxYears)
+                return false;
+
+            rule = new RelativeDateRule(years.Groups["prop"].Value, DateBound.YearsAgo, n);
             return true;
         }
 
         var days = WithinDays.Match(ctx.Fragment);
         if (days.Success)
         {
-            rule = new RelativeDateRule(
-                days.Groups["prop"].Value, DateBound.WithinDays, int.Parse(days.Groups["n"].Value));
+            if (!RuleNumber.TryInt(days.Groups["n"].Value, out var n) || n > MaxDays)
+                return false;
+
+            rule = new RelativeDateRule(days.Groups["prop"].Value, DateBound.WithinDays, n);
             return true;
         }
 

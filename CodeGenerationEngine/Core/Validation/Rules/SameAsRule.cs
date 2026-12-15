@@ -34,8 +34,8 @@ public sealed class SameAsRule : IValidationRule
 
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"var __a = ((object)this.{_a})?.ToString();");
-        ctx.Line($"var __b = ((object)this.{_b})?.ToString();");
+        ctx.Line($"var __a = {EmittedText.Of(_a)};");
+        ctx.Line($"var __b = {EmittedText.Of(_b)};");
         ctx.Line($"var __equal = string.Equals(__a, __b, System.StringComparison.Ordinal);");
         ctx.Line($"if ({(_same ? "!__equal" : "__equal")}) errors.Add({message});");
     }

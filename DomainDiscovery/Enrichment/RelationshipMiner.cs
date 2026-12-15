@@ -147,7 +147,7 @@ public sealed partial class RelationshipMiner
             var pattern = $@"\b{Regex.Escape(phrase)}s?\b";
             var spans = new List<(int Start, int End)>();
 
-            foreach (Match match in Regex.Matches(sentence, pattern, RegexOptions.IgnoreCase))
+            foreach (Match match in Regex.Matches(sentence, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
                 var span = (Start: match.Index, End: match.Index + match.Length);
                 if (!consumed.Any(c => span.Start < c.End && c.Start < span.End))

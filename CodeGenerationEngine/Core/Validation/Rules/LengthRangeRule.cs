@@ -11,7 +11,7 @@ public sealed class LengthRangeRule : IValidationRule
     public string Describe() => $"{_p} length must be between {_min} and {_max}";
     public void Emit(ValidationEmitContext ctx)
     {
-        ctx.Line($"var __s = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __s = {EmittedText.Of(_p)};");
         ctx.Line($"if (__s != null && __s.Length < {_min}) errors.Add(\"{_p} minimum length is {_min}.\");");
         ctx.Line($"if (__s != null && __s.Length > {_max}) errors.Add(\"{_p} maximum length is {_max}.\");");
     }
@@ -27,10 +27,11 @@ public sealed partial class LengthRangeRuleParser : IValidationRuleParser
     public bool TryParse(ValidationParseContext ctx, out IValidationRule? rule)
     {
         var m = Pattern.Match(ctx.Fragment);
-        if (m.Success)
+        if (m.Success
+            && RuleNumber.TryInt(m.Groups["min"].Value, out var min)
+            && RuleNumber.TryInt(m.Groups["max"].Value, out var max))
         {
-            rule = new LengthRangeRule(m.Groups["prop"].Value,
-                int.Parse(m.Groups["min"].Value), int.Parse(m.Groups["max"].Value));
+            rule = new LengthRangeRule(m.Groups["prop"].Value, min, max);
             return true;
         }
         rule = null; return false;

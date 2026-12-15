@@ -19,27 +19,27 @@ public sealed class Stemmer : IStemmer
             return word;
 
         // Plural / 3rd-person singular
-        if (word.EndsWith("ies") && word.Length > 4)
+        if (word.EndsWith("ies", StringComparison.Ordinal) && word.Length > 4)
             return word[..^3] + "y";
 
-        if (word.EndsWith("sses"))
+        if (word.EndsWith("sses", StringComparison.Ordinal))
             return word[..^2];
 
-        if (word.EndsWith("es") && word.Length > 4)
+        if (word.EndsWith("es", StringComparison.Ordinal) && word.Length > 4)
             return word[..^2];
 
-        if (word.EndsWith("s") && !word.EndsWith("ss"))
+        if (word.EndsWith("s", StringComparison.Ordinal) && !word.EndsWith("ss", StringComparison.Ordinal))
             return word[..^1];
 
         // Past tense / progressive
-        if (word.EndsWith("ing") && word.Length > 5)
+        if (word.EndsWith("ing", StringComparison.Ordinal) && word.Length > 5)
             return DropDoubledConsonant(word[..^3]);
 
-        if (word.EndsWith("ed") && word.Length > 4)
+        if (word.EndsWith("ed", StringComparison.Ordinal) && word.Length > 4)
             return DropDoubledConsonant(word[..^2]);
 
         // Adverbs
-        if (word.EndsWith("ly") && word.Length > 4)
+        if (word.EndsWith("ly", StringComparison.Ordinal) && word.Length > 4)
             return word[..^2];
 
         return word;

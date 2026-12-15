@@ -53,7 +53,7 @@ public sealed class ArithmeticRule : IValidationRule
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
         const string Parse = "System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture";
         static string Text(string property) =>
-            $"(((object)this.{property}) as System.IFormattable)?.ToString(null, System.Globalization.CultureInfo.InvariantCulture)";
+            EmittedText.Of(property);
 
         ctx.Line($"if (decimal.TryParse({Text(_target)}, {Parse}, out var __t)");
         ctx.Line($"    && decimal.TryParse({Text(_left)}, {Parse}, out var __l)");

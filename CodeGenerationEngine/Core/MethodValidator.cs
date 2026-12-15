@@ -85,7 +85,7 @@ public static class MethodValidator
 
         name = Regex.Replace(name, @"[^A-Za-z0-9_]", "");
 
-        return char.ToUpper(name[0]) + name[1..];
+        return char.ToUpperInvariant(name[0]) + name[1..];
     }
 
 }

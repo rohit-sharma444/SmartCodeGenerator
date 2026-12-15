@@ -13,7 +13,7 @@ public sealed class LessThanRule : IValidationRule
     public void Emit(ValidationEmitContext ctx)
     {
         var v = _v.ToString(CultureInfo.InvariantCulture);
-        ctx.Line($"if (decimal.TryParse(((object)this.{_p})?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
+        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
         ctx.Line($"    if (__n >= {v}m) errors.Add(\"{_p} must be less than {v}.\");");
     }
 }
@@ -28,10 +28,9 @@ public sealed partial class LessThanRuleParser : IValidationRuleParser
     public bool TryParse(ValidationParseContext ctx, out IValidationRule? rule)
     {
         var m = Pattern.Match(ctx.Fragment);
-        if (m.Success)
+        if (m.Success && RuleNumber.TryDecimal(m.Groups["value"].Value, out var value))
         {
-            rule = new LessThanRule(m.Groups["prop"].Value,
-                decimal.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture));
+            rule = new LessThanRule(m.Groups["prop"].Value, value);
             return true;
         }
         rule = null; return false;

@@ -25,7 +25,7 @@ public static class ClassNameValidator
         if (!Regex.IsMatch(className, @"^[A-Za-z_][A-Za-z0-9_]*$"))
             return ValidationResults.Fail("Invalid class name.");
 
-        if (ReservedKeywords.Contains(className.ToLower()))
+        if (ReservedKeywords.Contains(className.ToLowerInvariant()))
             return ValidationResults.Fail("Class name is a reserved C# keyword.");
 
         return ValidationResults.Success();

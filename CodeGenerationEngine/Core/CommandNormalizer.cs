@@ -29,7 +29,7 @@ public static class CommandNormalizer
         {
             sentence = Regex.Replace(sentence,
                 $@"\b{Regex.Escape(pair.Key)}\b",
-                pair.Value, RegexOptions.IgnoreCase);
+                pair.Value, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         return sentence;

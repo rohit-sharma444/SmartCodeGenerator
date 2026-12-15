@@ -189,13 +189,13 @@ public static partial class CommandEntityExtractor
         text = OwnTypeTarget.Replace(text, string.Empty);
 
         // The one-word value after default or =: "default A" lost the A as the article.
-        text = Regex.Replace(text, @"(?<=(?:^|\s)(?:default|=)\s+)[^\s""\u0001]\S*", Keep, RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, @"(?<=(?:^|\s)(?:default|=)\s+)[^\s""\u0001]\S*", Keep, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         // An English parameter list too, up to a property list or a base-type clause: in
         // "Ship with parameters count int, a string" the parameter a was taken as the article.
         var shielded = Regex.Replace(text,
             $@"\b{MethodParameterParser.EnglishLead}\s.*?(?=\s+(?:(?:and\s+)?(?:with\s+)?propert(?:y|ies)|{BaseTypeClause})\b|[.!]?$)",
-            Keep, RegexOptions.IgnoreCase);
+            Keep, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         shielded = Regex.Replace(shielded, @"\([^()]*\)", Keep);
 
         // A property named A or An: "with properties A int" wrote string Int, as A was taken as
@@ -277,7 +277,7 @@ public static partial class CommandEntityExtractor
             var match = Regex.Match(
                 sentence,
                 pattern,
-                RegexOptions.IgnoreCase);
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (match.Success)
             {
@@ -294,7 +294,7 @@ public static partial class CommandEntityExtractor
         var match = Regex.Match(
             sentence,
             @"implements?\s+(.+)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (!match.Success)
             return;
@@ -303,7 +303,7 @@ public static partial class CommandEntityExtractor
             Regex.Split(
                     match.Groups[1].Value,
                     @"\s*(?:,|and)\s*",
-                    RegexOptions.IgnoreCase)
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
                 .Select(x => x.Trim())
                 .Where(x => !string.IsNullOrWhiteSpace(x));
 
@@ -324,7 +324,7 @@ public static partial class CommandEntityExtractor
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(input, pattern, RegexOptions.IgnoreCase);
+            var match = Regex.Match(input, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (!match.Success)
                 continue;
 
@@ -349,7 +349,7 @@ public static partial class CommandEntityExtractor
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(input, pattern, RegexOptions.IgnoreCase);
+            var match = Regex.Match(input, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (!match.Success)
                 continue;
@@ -357,7 +357,7 @@ public static partial class CommandEntityExtractor
             var entity = ToPascalCase(match.Groups[1].Value);
 
             command.ServiceName =
-                entity.EndsWith("Service")
+                entity.EndsWith("Service", StringComparison.Ordinal)
                     ? entity
                     : entity + "Service";
 
@@ -377,7 +377,7 @@ public static partial class CommandEntityExtractor
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(input, pattern, RegexOptions.IgnoreCase);
+            var match = Regex.Match(input, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (!match.Success)
                 continue;
@@ -385,7 +385,7 @@ public static partial class CommandEntityExtractor
             var entity = ToPascalCase(match.Groups[1].Value);
 
             command.RepositoryName =
-                entity.EndsWith("Repository")
+                entity.EndsWith("Repository", StringComparison.Ordinal)
                     ? entity
                     : entity + "Repository";
 
@@ -395,7 +395,7 @@ public static partial class CommandEntityExtractor
 
     public static void ExtractControllerName(string input, ParsedCommand command)
     {
-        var match = Regex.Match(input, @"create controller\s+(\w+)", RegexOptions.IgnoreCase);
+        var match = Regex.Match(input, @"create controller\s+(\w+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (match.Success)
             command.ControllerName = match.Groups[1].Value;
@@ -433,12 +433,12 @@ public static partial class CommandEntityExtractor
     {
         var m = Regex.Match(sentence,
             $@"^\s*add\s+{verb}\s+(?:to|for|on)\s+(?<class>[A-Za-z_]\w*)\s*:\s*(?<rule>.+?)\s*$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (!m.Success)
             return false;
 
         var rule = m.Groups["rule"].Value.Trim();
-        if (rule.EndsWith('.') && !rule.EndsWith(".."))
+        if (rule.EndsWith('.') && !rule.EndsWith("..", StringComparison.Ordinal))
             rule = rule[..^1].TrimEnd();
 
         command.ClassName = ToPascalCase(m.Groups["class"].Value);
@@ -457,7 +457,7 @@ public static partial class CommandEntityExtractor
         // "add validation <rule> on <property> in <class>" (documented form).
         var onIn = Regex.Match(sentence,
             @"add\s+validation\s+(.+?)\s+on\s+([A-Za-z_]\w*)\s+in\s+([A-Za-z_]\w*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (onIn.Success)
         {
@@ -480,7 +480,7 @@ public static partial class CommandEntityExtractor
         // the final token even when the rule itself contains "in".
         var inClass = Regex.Match(sentence,
             @"add\s+validation\s+(.+?)\s+in\s+([A-Za-z_]\w*)\s*[.!]?\s*$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (inClass.Success)
         {
@@ -494,7 +494,7 @@ public static partial class CommandEntityExtractor
         // "add validation <rule> to <class>" (legacy form).
         var to = Regex.Match(sentence,
             @"add\s+validation\s+(.+?)\s+to\s+([A-Za-z_]\w*)\s*[.!]?\s*$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (to.Success)
         {
@@ -511,7 +511,7 @@ public static partial class CommandEntityExtractor
         // "add business validation <rule> in|for|on <class>"
         var withClass = Regex.Match(sentence,
             @"add\s+business\s+validation\s+(?<rule>.+?)\s+(?:in|for|on)\s+(?<class>[A-Za-z_]\w*)\s*[.!]?\s*$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (withClass.Success)
         {
             command.ValidationText = withClass.Groups["rule"].Value.Trim();
@@ -521,7 +521,7 @@ public static partial class CommandEntityExtractor
 
         // "add business validation <rule>" (class comes from session context)
         var noClass = Regex.Match(sentence,
-            @"add\s+business\s+validation\s+(?<rule>.+)$", RegexOptions.IgnoreCase);
+            @"add\s+business\s+validation\s+(?<rule>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         // A business rule names properties, never a literal, so a full stop typed at the end of
         // the sentence is not part of it.
         if (noClass.Success)
@@ -532,7 +532,7 @@ public static partial class CommandEntityExtractor
     {
         var m = Regex.Match(sentence,
             @"(?:show|list|view)\s+business\s+validation\s+(?:rules?\s+)?(?:for\s+)?(?<class>[A-Za-z_]\w*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (m.Success)
             command.ClassName = ToPascalCase(m.Groups["class"].Value);
     }
@@ -599,7 +599,7 @@ public static partial class CommandEntityExtractor
         var remove = Regex.Match(sentence,
             @"\b(?:remove|delete|drop)\s+(?:the\s+)?(?:(?:property|field)\s+(?<property>[A-Za-z_]\w*)|(?<property>[A-Za-z_]\w*)\s+(?:property|field))"
             + @"\s+(?:from|of|in|on)\s+(?:the\s+)?(?:class\s+)?(?<class>[A-Za-z_]\w*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (remove.Success)
         {
             command.PropertyName = ToPascalCase(remove.Groups["property"].Value);
@@ -637,7 +637,7 @@ public static partial class CommandEntityExtractor
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(sentence, pattern, RegexOptions.IgnoreCase);
+            var match = Regex.Match(sentence, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (!match.Success)
                 continue;
@@ -661,7 +661,7 @@ public static partial class CommandEntityExtractor
         var clause = Regex.Match(sentence,
             @"\s+and\s+(?:add|create|generate)\s+(?:(?:an?|new)\s+)?"
             + @"(?:(?:abstract|readonly|private|static|required)\s+)*(?:method|function|property|field)\b",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         return clause.Success ? sentence[..clause.Index] : sentence;
     }
 
@@ -673,7 +673,7 @@ public static partial class CommandEntityExtractor
         $@"{MemberSeparator}(?:add|create|generate)\s+(?:(?:an?|new)\s+)?"
         + @"(?<mods>(?:(?:readonly|private|static|required)\s+)*)(?:property|field)\s+"
         + $@"(?<entry>.+?)(?=\s+and\s+(?:add|create|generate)\b|{MemberSeparator}{MemberAddition}|$)",
-        RegexOptions.IgnoreCase);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>What comes before a further member addition in a create line: "and", "then", a comma
     /// or a semicolon. Only "and" was known, so in "and add property Note string, add method Roll"
@@ -732,11 +732,11 @@ public static partial class CommandEntityExtractor
 
         var own = Regex.Escape(ownName);
         var withPreposition = Regex.Match(entry,
-            $@"\s+(?:to|in|on|into)\s+(?:class\s+)?{own}(?:\s+class)?$", RegexOptions.IgnoreCase);
+            $@"\s+(?:to|in|on|into)\s+(?:class\s+)?{own}(?:\s+class)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (withPreposition.Success)
             return entry[..withPreposition.Index];
 
-        var bare = Regex.Match(entry, $@"\s+(?:class\s+)?{own}(?:\s+class)?$", RegexOptions.IgnoreCase);
+        var bare = Regex.Match(entry, $@"\s+(?:class\s+)?{own}(?:\s+class)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         var left = bare.Success ? entry[..bare.Index].Trim() : string.Empty;
         return bare.Success && left.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 2 ? left : entry;
     }
@@ -764,7 +764,7 @@ public static partial class CommandEntityExtractor
             // functions/operations too: the member list is read as typed, so the normaliser no
             // longer rewrites them to methods first.
             @"\b(?:methods?|functions?|operations?)\b\s+(?=\S)",
-            RegexOptions.IgnoreCase)
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
             .FirstOrDefault(m => m.Index < sectionStart || m.Index >= sectionStart + sectionLength);
 
         if (match is null)
@@ -776,7 +776,7 @@ public static partial class CommandEntityExtractor
         // the class. Left in, the last token was "Load implements IEntity" and Load was dropped.
         var clause = Regex.Match(methodsText,
             @"\s+(?:implements?|inherits?|extends|derived\s+from|base\s+class)\b",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (clause.Success)
             methodsText = methodsText[..clause.Index];
 
@@ -791,7 +791,7 @@ public static partial class CommandEntityExtractor
                 // class being created, or another one, which this command cannot change.
                 var target = Regex.Match(cleaned,
                     @"^(?<entry>.+?)\s+(?:to|for|in|on)\s+(?:the\s+)?(?:class\s+)?(?<name>\w+)$",
-                    RegexOptions.IgnoreCase);
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 if (target.Success
                     && TryParseMethod(target.Groups["entry"].Value, out method, out error) && method != null)
                 {
@@ -843,21 +843,21 @@ public static partial class CommandEntityExtractor
             token,
             $@"^(?:add|create|generate)\s+(?!(?:{MethodParameterParser.EnglishLead}|returns?)\b)",
             string.Empty,
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         // Leading "method"/"methods" keyword ("method GetName" -> "GetName").
         token = Regex.Replace(
             token,
             @"^methods?\s+",
             string.Empty,
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         // Trailing "method"/"methods" keyword ("EmployeeList method" -> "EmployeeList").
         token = Regex.Replace(
             token,
             @"\s+methods?$",
             string.Empty,
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         return token.Trim();
     }
@@ -891,9 +891,9 @@ public static partial class CommandEntityExtractor
         foreach (var entry in raw.Select(e => e.Trim()).Where(e => e.Length > 0))
         {
             var continuesParameters = entries.Count > 0
-                && Regex.IsMatch(entries[^1], $@"\s{MethodParameterParser.EnglishLead}\s", RegexOptions.IgnoreCase)
-                && Regex.IsMatch(entry, EnglishParameterEntry, RegexOptions.IgnoreCase)
-                && !Regex.IsMatch(entry, @"\s+methods?$", RegexOptions.IgnoreCase);
+                && Regex.IsMatch(entries[^1], $@"\s{MethodParameterParser.EnglishLead}\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+                && Regex.IsMatch(entry, EnglishParameterEntry, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+                && !Regex.IsMatch(entry, @"\s+methods?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (continuesParameters)
                 entries[^1] += ", " + entry;
@@ -942,7 +942,7 @@ public static partial class CommandEntityExtractor
         var fullMatch = Regex.Match(
             token,
             $@"^(?<name>\w+)\s*\((?<params>.*)\)\s*(?:returns?\s+(?<type>{ReturnTypePattern}))?$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (fullMatch.Success)
             return WithParameters(fullMatch, fullMatch.Groups["params"].Value,
@@ -953,7 +953,7 @@ public static partial class CommandEntityExtractor
             token,
             $@"^(?<name>\w+)(?:\s+returns?\s+(?<type>{ReturnTypePattern}))?\s+{MethodParameterParser.EnglishLead}\s+(?<params>.+?)"
                 + $@"(?:\s+returns?\s+(?<type>{ReturnTypePattern}))?$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (englishMatch.Success)
             return WithParameters(englishMatch, englishMatch.Groups["params"].Value,
@@ -963,7 +963,7 @@ public static partial class CommandEntityExtractor
         var returnMatch = Regex.Match(
             token,
             $@"^(?<name>\w+)\s+returns?\s+(?<type>{ReturnTypePattern})$",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (returnMatch.Success)
         {
@@ -1031,7 +1031,7 @@ public static partial class CommandEntityExtractor
             var match = Regex.Match(
                 sentence,
                 pattern,
-                RegexOptions.IgnoreCase);
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (match.Success)
             {
@@ -1083,7 +1083,7 @@ public static partial class CommandEntityExtractor
 
         foreach (var pattern in patterns)
         {
-            var match = Regex.Match(sentence, pattern, RegexOptions.IgnoreCase);
+            var match = Regex.Match(sentence, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             if (!match.Success)
                 continue;
@@ -1095,7 +1095,7 @@ public static partial class CommandEntityExtractor
 
         var createMatch = Regex.Match(sentence,
             @"\bcreate\s+([A-Za-z_]\w*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (!createMatch.Success)
             return;
@@ -1126,7 +1126,7 @@ public static partial class CommandEntityExtractor
         var nextWordMatch = Regex.Match(
             sentence,
             @"\bcreate\s+[A-Za-z_]\w*\s+([A-Za-z_]\w*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (nextWordMatch.Success)
         {
@@ -1145,7 +1145,7 @@ public static partial class CommandEntityExtractor
     {
         var match = Regex.Match(sentence,
             @"(?:with(?!\s+parameters?\b)|having|containing|contains)\s+(.+)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (!match.Success)
             return;
@@ -1153,7 +1153,7 @@ public static partial class CommandEntityExtractor
         var text = match.Groups[1].Value;
 
         text = Regex.Replace(text, @"\b(and|plus)\b", ",",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         foreach (var token in text.Split(','))
         {
@@ -1290,9 +1290,9 @@ public static partial class CommandEntityExtractor
     /// </remarks>
     private static readonly Regex NamedTypeEntry = new(
         $@"^(?:(?:propert(?:y|ies)|fields?|attributes?):?\s+)?(?:(?:readonly|private|static|required)\s+)*(?<name>[A-Za-z_]\w*)\s+(?<type>{NamedType})(?!\S)",
-        RegexOptions.IgnoreCase);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    private static readonly Regex BuiltInTypeWord = new($"^{BuiltInType}$", RegexOptions.IgnoreCase);
+    private static readonly Regex BuiltInTypeWord = new($"^{BuiltInType}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Whether <paramref name="word"/> is a built-in type word or a C# keyword, and so
     /// cannot be a property's name.</summary>
@@ -1316,7 +1316,7 @@ public static partial class CommandEntityExtractor
 
         return
         [
-            .. Regex.Split(shielded.ToString(), @"\s*(?:,|;|\band\b)\s*", RegexOptions.IgnoreCase)
+            .. Regex.Split(shielded.ToString(), @"\s*(?:,|;|\band\b)\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
                 .Select(t => t.Replace('\u0003', ','))
         ];
     }
@@ -1332,7 +1332,7 @@ public static partial class CommandEntityExtractor
     /// </remarks>
     private static readonly Regex TypedEntry = new(
         $@"(?<!\S)(?<name>[A-Za-z_]\w*)\s+(?<type>{BuiltInType}(?:\?|\[\])?|List<\s*{BuiltInType}\??\s*>)(?!\S)",
-        RegexOptions.IgnoreCase);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// The entries of a property list, each with the built-in typed properties in it - or, for an
@@ -1380,7 +1380,7 @@ public static partial class CommandEntityExtractor
     /// <summary>The label words a list may repeat before a name ("property Name string"), which
     /// say nothing more.</summary>
     private static readonly Regex ListLabel = new(
-        @"^(?:propert(?:y|ies)|fields?|attributes?)?:?$", RegexOptions.IgnoreCase);
+        @"^(?:propert(?:y|ies)|fields?|attributes?)?:?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Reads the words before a property's name in a create class list: <c>readonly</c>,
@@ -1479,7 +1479,7 @@ public static partial class CommandEntityExtractor
     {
         var match = Regex.Match(sentence,
                 // "with parameters" starts a method's parameter list, not the properties.
-                @"(?:properties|with properties|with(?!\s+parameters?\b)|having|contains)\s+(.+)", RegexOptions.IgnoreCase);
+                @"(?:properties|with properties|with(?!\s+parameters?\b)|having|contains)\s+(.+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (!match.Success)
             return (0, 0);
@@ -1491,7 +1491,7 @@ public static partial class CommandEntityExtractor
         // label, not its first entry. It was read as one ("property Name string" ignored, as a
         // non-primitive) - but only when a name and a type follow, so a property that is itself
         // called Property is kept.
-        var label = Regex.Match(section, @"^(?:propert(?:y|ies)|fields?|attributes?)\s+(?=\S+\s+\S)", RegexOptions.IgnoreCase);
+        var label = Regex.Match(section, @"^(?:propert(?:y|ies)|fields?|attributes?)\s+(?=\S+\s+\S)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (label.Success)
         {
             start += label.Length;
@@ -1503,7 +1503,7 @@ public static partial class CommandEntityExtractor
         // A clause word inside a quoted default ("extends the base") is part of the value.
         var stopMatch = Regex.Match(WithoutQuotedText(section),
             $@"\b(?:(?:and\s+)?(?:with\s+)?(?:having\s+)?(?:methods|functions)|(?:with|and)\s+(?:method|function)|and\s+(?:add|create|generate)\s+(?:(?:an?|new)\s+)?(?:abstract\s+)?(?:method|function)|{BaseTypeClause})\b",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         return (start, stopMatch.Success ? stopMatch.Index : section.Length);
     }
 
@@ -1608,26 +1608,26 @@ public static partial class CommandEntityExtractor
         }
 
         // min/max length: support "min length 3", "minlength 3", "min 3"
-        var minLen = Regex.Match(text, @"(?:min(?:imum)?\s*length|minlength|min)\s*(?:[:=]|\s)?\s*(\d+)", RegexOptions.IgnoreCase);
+        var minLen = Regex.Match(text, @"(?:min(?:imum)?\s*length|minlength|min)\s*(?:[:=]|\s)?\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (minLen.Success && int.TryParse(minLen.Groups[1].Value, out var mn))
             rule.MinLength = mn;
 
-        var maxLen = Regex.Match(text, @"(?:max(?:imum)?\s*length|maxlength|max)\s*(?:[:=]|\s)?\s*(\d+)", RegexOptions.IgnoreCase);
+        var maxLen = Regex.Match(text, @"(?:max(?:imum)?\s*length|maxlength|max)\s*(?:[:=]|\s)?\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (maxLen.Success && int.TryParse(maxLen.Groups[1].Value, out var mx))
             rule.MaxLength = mx;
 
         // numeric min (supports "greater than", ">", ">=", "min value")
-        var minVal = Regex.Match(text, @"(?:(?:greater\s+than)|>=|>|\bmin(?:imum)?\s*value\b|\bmin\b)\s*(?:[:=]|\s)?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase);
+        var minVal = Regex.Match(text, @"(?:(?:greater\s+than)|>=|>|\bmin(?:imum)?\s*value\b|\bmin\b)\s*(?:[:=]|\s)?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (minVal.Success && decimal.TryParse(minVal.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var minV))
             rule.MinValue = minV;
 
         // numeric max (supports "less than", "<=", "<", "max value")
-        var maxVal = Regex.Match(text, @"(?:(?:less\s+than)|<=|<|\bmax(?:imum)?\s*value\b|\bmax\b)\s*(?:[:=]|\s)?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase);
+        var maxVal = Regex.Match(text, @"(?:(?:less\s+than)|<=|<|\bmax(?:imum)?\s*value\b|\bmax\b)\s*(?:[:=]|\s)?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (maxVal.Success && decimal.TryParse(maxVal.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var maxV))
             rule.MaxValue = maxV;
 
         // allowed values
-        var allowed = Regex.Match(text, @"allowed\s*(?:\:|\[)?\s*([^\]]+)\]?", RegexOptions.IgnoreCase);
+        var allowed = Regex.Match(text, @"allowed\s*(?:\:|\[)?\s*([^\]]+)\]?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (allowed.Success)
         {
             var group = allowed.Groups[1].Value;
@@ -1657,13 +1657,13 @@ public static partial class CommandEntityExtractor
         }
         else
         {
-            var pat = Regex.Match(text, @"(?:pattern|regex)\s*(?:\:)?\s*(.+)$", RegexOptions.IgnoreCase);
+            var pat = Regex.Match(text, @"(?:pattern|regex)\s*(?:\:)?\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (pat.Success)
                 rule.RegexPattern = pat.Groups[1].Value.Trim().Trim('\'', '"');
         }
 
         // custom rule
-        var custom = Regex.Match(text, @"custom\s*[:=]\s*(.+)$", RegexOptions.IgnoreCase);
+        var custom = Regex.Match(text, @"custom\s*[:=]\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (custom.Success)
             rule.CustomRule = custom.Groups[1].Value.Trim();
 
@@ -1760,7 +1760,7 @@ public static partial class CommandEntityExtractor
         + @"(?!(?:in|at|for|with|targeting|using|as|type|on|to)\b)(?!net\d)"
         + @"(?!(?:project|service|library|classlib|lib|app|application)\b)"
         + @"(?<name>""[^""]+""|'[^']+'|[A-Za-z0-9_][A-Za-z0-9_\-\.]*)",
-        RegexOptions.IgnoreCase);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// A project name as typed, unquoted, with a sentence's full stop dropped and its first letter
@@ -1779,7 +1779,7 @@ public static partial class CommandEntityExtractor
         if (nameMatch.Success)
             command.ProjectName = ProjectNameAsTyped(nameMatch.Groups["name"].Value);
 
-        var folderMatch = Regex.Match(sentence, @"\bin\s+(""[^""]+""|'[^']+'|[A-Za-z]:\\[^\s]+)", RegexOptions.IgnoreCase);
+        var folderMatch = Regex.Match(sentence, @"\bin\s+(""[^""]+""|'[^']+'|[A-Za-z]:\\[^\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (folderMatch.Success)
         {
             var val = folderMatch.Groups[1].Value.Trim().Trim('"').Trim('\'');
@@ -1787,7 +1787,7 @@ public static partial class CommandEntityExtractor
         }
         else
         {
-            folderMatch = Regex.Match(sentence, @"in\s+(""[^""]+""|'[^']+'|[A-Za-z]:\\[^\s]+)", RegexOptions.IgnoreCase);
+            folderMatch = Regex.Match(sentence, @"in\s+(""[^""]+""|'[^']+'|[A-Za-z]:\\[^\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (folderMatch.Success)
             {
                 var val = folderMatch.Groups[1].Value.Trim().Trim('"').Trim('\'');
@@ -1795,7 +1795,7 @@ public static partial class CommandEntityExtractor
             }
         }
 
-        var fwMatch = Regex.Match(sentence, @"\bnet\d+(\.\d+)?\b", RegexOptions.IgnoreCase);
+        var fwMatch = Regex.Match(sentence, @"\bnet\d+(\.\d+)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (fwMatch.Success)
             command.Framework = fwMatch.Value;
 
@@ -1820,7 +1820,7 @@ public static partial class CommandEntityExtractor
 
         foreach (var kv in typeMap)
         {
-            if (Regex.IsMatch(sentence, $@"\b{Regex.Escape(kv.Key)}\b", RegexOptions.IgnoreCase))
+            if (Regex.IsMatch(sentence, $@"\b{Regex.Escape(kv.Key)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
                 command.ProjectType = kv.Value;
                 break;
@@ -1829,7 +1829,7 @@ public static partial class CommandEntityExtractor
 
         if (!command.ProjectType.HasValue)
         {
-            var typeMatch = Regex.Match(sentence, @"\b(?:as|type)\s+([A-Za-z0-9]+)\b", RegexOptions.IgnoreCase);
+            var typeMatch = Regex.Match(sentence, @"\b(?:as|type)\s+([A-Za-z0-9]+)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (typeMatch.Success)
             {
                 var candidate = typeMatch.Groups[1].Value;
@@ -1845,7 +1845,7 @@ public static partial class CommandEntityExtractor
     {
         var match = Regex.Match(sentence,
             @"rename\s+class\s+([A-Za-z_]\w*)\s+to\s+([A-Za-z_]\w*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         if (!match.Success)
             return;

@@ -208,7 +208,7 @@ internal sealed class CommandLineEditor
         => !string.IsNullOrWhiteSpace(command)
            && !ClearCommand.IsClear(command)
            && !HistoryCommand.IsHistory(command)
-           && (history.Count == 0 || !history[^1].Equals(command));
+           && (history.Count == 0 || !string.Equals(history[^1], command, StringComparison.Ordinal));
 
     private void HandleTab(
         ref List<char> buffer,

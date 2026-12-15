@@ -37,7 +37,7 @@ public static class CommandDictionary
         {
             text = Regex.Replace(text,
                 $@"\b{Regex.Escape(pair.Key)}\b",
-                pair.Value, RegexOptions.IgnoreCase);
+                pair.Value, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
         return text;
     }

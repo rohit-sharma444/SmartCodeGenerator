@@ -15,7 +15,7 @@ public sealed class NumericRangeRule : IValidationRule
     {
         var min = _min.ToString(CultureInfo.InvariantCulture);
         var max = _max.ToString(CultureInfo.InvariantCulture);
-        ctx.Line($"if (decimal.TryParse(((object)this.{_p})?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
+        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
         ctx.Line("{");
         ctx.Line($"    if (__n < {min}m) errors.Add(\"{_p} must be >= {min}.\");");
         ctx.Line($"    if (__n > {max}m) errors.Add(\"{_p} must be <= {max}.\");");
@@ -33,11 +33,11 @@ public sealed partial class NumericRangeRuleParser : IValidationRuleParser
     public bool TryParse(ValidationParseContext ctx, out IValidationRule? rule)
     {
         var m = Pattern.Match(ctx.Fragment);
-        if (m.Success)
+        if (m.Success
+            && RuleNumber.TryDecimal(m.Groups["min"].Value, out var min)
+            && RuleNumber.TryDecimal(m.Groups["max"].Value, out var max))
         {
-            rule = new NumericRangeRule(m.Groups["prop"].Value,
-                decimal.Parse(m.Groups["min"].Value, CultureInfo.InvariantCulture),
-                decimal.Parse(m.Groups["max"].Value, CultureInfo.InvariantCulture));
+            rule = new NumericRangeRule(m.Groups["prop"].Value, min, max);
             return true;
         }
         rule = null; return false;

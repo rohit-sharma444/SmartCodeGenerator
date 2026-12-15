@@ -23,18 +23,18 @@ public static partial class WordStem
             return w;
 
         // Plurals.
-        if (w.EndsWith("ies") && w.Length > 4)
+        if (w.EndsWith("ies", StringComparison.Ordinal) && w.Length > 4)
             w = w[..^3] + "y";
-        else if (w.EndsWith("es") && (w[..^2].EndsWith('s') || w[..^2].EndsWith('x')
-                 || w[..^2].EndsWith("ch") || w[..^2].EndsWith("sh")))
+        else if (w.EndsWith("es", StringComparison.Ordinal) && (w[..^2].EndsWith('s') || w[..^2].EndsWith('x')
+                 || w[..^2].EndsWith("ch", StringComparison.Ordinal) || w[..^2].EndsWith("sh", StringComparison.Ordinal)))
             w = w[..^2];
-        else if (w.EndsWith('s') && !w.EndsWith("ss") && !w.EndsWith("us") && !w.EndsWith("is"))
+        else if (w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal) && !w.EndsWith("us", StringComparison.Ordinal) && !w.EndsWith("is", StringComparison.Ordinal))
             w = w[..^1];
 
         // Verb forms, then the doubled consonant they leave: shopping -> shopp -> shop.
-        if (w.EndsWith("ing") && w.Length - 3 >= 3)
+        if (w.EndsWith("ing", StringComparison.Ordinal) && w.Length - 3 >= 3)
             w = Undouble(w[..^3]);
-        else if (w.EndsWith("ed") && w.Length - 2 >= 3)
+        else if (w.EndsWith("ed", StringComparison.Ordinal) && w.Length - 2 >= 3)
             w = Undouble(w[..^2]);
 
         // A final e, so hire/hiring and invoice/invoicing meet.

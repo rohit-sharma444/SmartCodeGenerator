@@ -34,7 +34,7 @@ public sealed class InclusiveBoundRule : IValidationRule
         var message = Microsoft.CodeAnalysis.CSharp.SymbolDisplay
             .FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"if (decimal.TryParse(((object)this.{_p})?.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
+        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
         ctx.Line($"    if (__n {violation} {value}m) errors.Add({message});");
     }
 }
@@ -55,11 +55,11 @@ public sealed partial class MinValueRuleParser : IValidationRuleParser
     {
         var m = Pattern.Match(ctx.Fragment);
         rule = null;
-        if (!m.Success) return false;
+        if (!m.Success || !RuleNumber.TryDecimal(m.Groups["value"].Value, out var value)) return false;
 
         rule = new InclusiveBoundRule(
             m.Groups["prop"].Value,
-            decimal.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture),
+            value,
             atLeast: true);
         return true;
     }
@@ -80,11 +80,11 @@ public sealed partial class MaxValueRuleParser : IValidationRuleParser
     {
         var m = Pattern.Match(ctx.Fragment);
         rule = null;
-        if (!m.Success) return false;
+        if (!m.Success || !RuleNumber.TryDecimal(m.Groups["value"].Value, out var value)) return false;
 
         rule = new InclusiveBoundRule(
             m.Groups["prop"].Value,
-            decimal.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture),
+            value,
             atLeast: false);
         return true;
     }

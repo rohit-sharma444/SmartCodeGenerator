@@ -44,7 +44,7 @@ public sealed class NumberShapeRule : IValidationRule
         var message = Microsoft.CodeAnalysis.CSharp.SymbolDisplay
             .FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"var __t = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __t = {EmittedText.Of(_p)};");
         ctx.Line("var __parsed = decimal.TryParse(__t, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n);");
 
         // "Numeric" is the one shape where failing to parse IS the violation. Every other shape

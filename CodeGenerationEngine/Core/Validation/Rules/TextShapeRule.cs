@@ -58,7 +58,7 @@ public sealed class TextShapeRule : IValidationRule
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
         var operand = SymbolDisplay.FormatLiteral(_operand, quote: true);
 
-        ctx.Line($"var __s = ((object)this.{_p})?.ToString();");
+        ctx.Line($"var __s = {EmittedText.Of(_p)};");
 
         var violation = _shape switch
         {

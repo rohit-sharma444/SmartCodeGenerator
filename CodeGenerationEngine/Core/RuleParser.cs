@@ -50,25 +50,25 @@ public static class RuleParser
                 rule.Required = true;
 
             // Min/Max length
-            var minLen = Regex.Match(rest, @"min(?:imum)?\s*length\s*[:=]?\s*(\d+)", RegexOptions.IgnoreCase);
+            var minLen = Regex.Match(rest, @"min(?:imum)?\s*length\s*[:=]?\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (minLen.Success && int.TryParse(minLen.Groups[1].Value, out var minLenVal))
                 rule.MinLength = minLenVal;
 
-            var maxLen = Regex.Match(rest, @"max(?:imum)?\s*length\s*[:=]?\s*(\d+)", RegexOptions.IgnoreCase);
+            var maxLen = Regex.Match(rest, @"max(?:imum)?\s*length\s*[:=]?\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (maxLen.Success && int.TryParse(maxLen.Groups[1].Value, out var maxLenVal))
                 rule.MaxLength = maxLenVal;
 
             // Min/Max value (decimal)
-            var minVal = Regex.Match(rest, @"min(?:imum)?\s*value\s*[:=]?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase);
+            var minVal = Regex.Match(rest, @"min(?:imum)?\s*value\s*[:=]?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (minVal.Success && decimal.TryParse(minVal.Groups[1].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out var minValDec))
                 rule.MinValue = minValDec;
 
-            var maxVal = Regex.Match(rest, @"max(?:imum)?\s*value\s*[:=]?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase);
+            var maxVal = Regex.Match(rest, @"max(?:imum)?\s*value\s*[:=]?\s*([-+]?[0-9]*\.?[0-9]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (maxVal.Success && decimal.TryParse(maxVal.Groups[1].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out var maxValDec))
                 rule.MaxValue = maxValDec;
 
             // Allowed values: [a,b,c] or allowed: a,b
-            var allowedMatch = Regex.Match(rest, @"allowed\s*(?:\:|\[)?\s*([\w\W]*?)\]?$", RegexOptions.IgnoreCase);
+            var allowedMatch = Regex.Match(rest, @"allowed\s*(?:\:|\[)?\s*([\w\W]*?)\]?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (allowedMatch.Success)
             {
                 var group = allowedMatch.Groups[1].Value;
@@ -93,13 +93,13 @@ public static class RuleParser
             }
             else
             {
-                var patternMatch = Regex.Match(rest, @"(?:pattern|regex)\s*(?:\:)?\s*(.+)$", RegexOptions.IgnoreCase);
+                var patternMatch = Regex.Match(rest, @"(?:pattern|regex)\s*(?:\:)?\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 if (patternMatch.Success)
                     rule.RegexPattern = patternMatch.Groups[1].Value.Trim().Trim('\'', '"');
             }
 
             // Custom rule
-            var customMatch = Regex.Match(rest, @"custom\s*[:=]\s*(.+)$", RegexOptions.IgnoreCase);
+            var customMatch = Regex.Match(rest, @"custom\s*[:=]\s*(.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (customMatch.Success)
                 rule.CustomRule = customMatch.Groups[1].Value.Trim();
 

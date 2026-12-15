@@ -141,7 +141,7 @@ public static class PathHelper
         var match = Regex.Match(
             input,
             @"([A-Za-z]:\\(?:[^\\/:*?""<>|\r\n]+\\?)*)",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         return match.Success
             ? match.Groups[1].Value.TrimEnd('\\')

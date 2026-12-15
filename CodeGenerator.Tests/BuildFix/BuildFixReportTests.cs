@@ -441,6 +441,26 @@ public class BuildFixReportTests
         Assert.AreEqual("  CS0001: no Models/X.cs", OneMessage($"no {forward.ToLowerInvariant()}/Models/X.cs", root));
     }
 
+    // Found by running the suite in tr-TR: a case-insensitive Regex built at run time follows the
+    // current culture, where "I" and "i" are not the same letter, so a root such as C:\Users\admin
+    // was not stripped from a message that wrote it C:\USERS\ADMIN.
+    [TestMethod]
+    [DoNotParallelize]
+    public void Lines_TheProjectRoot_IsStrippedInAnyCase_InATurkishCulture_Too()
+    {
+        var root = FixTestSupport.TempProject();
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+        try
+        {
+            Assert.AreEqual("  CS0001: no Models\\X.cs", OneMessage($"no {root.ToUpperInvariant()}\\Models\\X.cs", root));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = saved;
+        }
+    }
+
     [TestMethod]
     public void Lines_ARootWithRegexCharacters_IsStrippedLikeAnyOther()
     {
