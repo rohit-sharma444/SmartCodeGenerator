@@ -1,7 +1,8 @@
 # EditorConfig for the Smart Code Generator solution.
 # Guidance for IDEs to keep new code consistent with the existing style.
-# Severities are kept at suggestion level: this repo does not run a format gate,
-# so the file must never fail a build.
+# Style severities are kept at suggestion level: this repo does not run a format gate.
+# The culture and cancellation rules at the end are warnings in product code, so CI's
+# -warnaserror build refuses a new culture-dependent call (see the [*.cs] tail).
 root = true
 
 [*]
@@ -33,3 +34,20 @@ csharp_style_expression_bodied_properties = true:suggestion
 dotnet_sort_system_directives_first = true
 csharp_prefer_braces = true:suggestion
 dotnet_style_prefer_collection_expression = true:suggestion
+
+# Product code must not depend on the user's culture: in tr-TR "I".ToLower() is "ı", and
+# culture-aware StartsWith/EndsWith compare text differently than an identifier needs.
+# CA2016: pass the CancellationToken on. Warnings, so CI's -warnaserror build enforces them.
+dotnet_diagnostic.CA1304.severity = warning
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+dotnet_diagnostic.CA1311.severity = warning
+dotnet_diagnostic.CA2016.severity = warning
+
+# Tests may use culture-aware calls on fixed English fixtures.
+[{CodeGenerator.Tests,CodeIntelligence.Tests,DataIngestion.Tests,DomainDiscovery.Tests,NaturalLanguageEngine.Tests}/**.cs]
+dotnet_diagnostic.CA1304.severity = none
+dotnet_diagnostic.CA1309.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1311.severity = none
+dotnet_diagnostic.CA2016.severity = none

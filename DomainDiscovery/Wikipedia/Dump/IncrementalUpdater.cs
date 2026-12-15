@@ -93,7 +93,7 @@ public sealed class IncrementalUpdater
 
             _progress.BeginPhase(UpdatePhase.Download, day, total, already);
 
-            using var source = response.Content.ReadAsStream();
+            using var source = response.Content.ReadAsStream(cancellation);
             using var file = new FileStream(
                 destination, resuming ? FileMode.Append : FileMode.Create, FileAccess.Write);
 

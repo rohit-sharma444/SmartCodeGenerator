@@ -357,7 +357,7 @@ public static partial class CommandEntityExtractor
             var entity = ToPascalCase(match.Groups[1].Value);
 
             command.ServiceName =
-                entity.EndsWith("Service")
+                entity.EndsWith("Service", StringComparison.Ordinal)
                     ? entity
                     : entity + "Service";
 
@@ -385,7 +385,7 @@ public static partial class CommandEntityExtractor
             var entity = ToPascalCase(match.Groups[1].Value);
 
             command.RepositoryName =
-                entity.EndsWith("Repository")
+                entity.EndsWith("Repository", StringComparison.Ordinal)
                     ? entity
                     : entity + "Repository";
 
@@ -438,7 +438,7 @@ public static partial class CommandEntityExtractor
             return false;
 
         var rule = m.Groups["rule"].Value.Trim();
-        if (rule.EndsWith('.') && !rule.EndsWith(".."))
+        if (rule.EndsWith('.') && !rule.EndsWith("..", StringComparison.Ordinal))
             rule = rule[..^1].TrimEnd();
 
         command.ClassName = ToPascalCase(m.Groups["class"].Value);

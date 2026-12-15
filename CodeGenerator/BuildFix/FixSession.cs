@@ -58,7 +58,7 @@ internal sealed class FixSession
     {
         Root = Path.GetFullPath(projectRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var suffix = Guid.NewGuid().ToString("N")[..6];
-        _backupRoot = Path.Combine(Root, ".codegen", "fix-backups", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + suffix);
+        _backupRoot = Path.Combine(Root, ".codegen", "fix-backups", DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" + suffix);
     }
 
     public string Root { get; }

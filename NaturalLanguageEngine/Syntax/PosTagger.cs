@@ -65,7 +65,7 @@ public sealed class PosTagger : IPosTagger
             return PartOfSpeech.Noun;
 
         // Common verb endings
-        if (token.EndsWith("ed") || token.EndsWith("ing"))
+        if (token.EndsWith("ed", StringComparison.Ordinal) || token.EndsWith("ing", StringComparison.Ordinal))
             return PartOfSpeech.Verb;
 
         // Unknown word-type tokens default to Noun (the standard
@@ -79,7 +79,7 @@ public sealed class PosTagger : IPosTagger
 
     private PartOfSpeech Map(string? pos)
     {
-        return pos?.ToLower() switch
+        return pos?.ToLowerInvariant() switch
         {
             "noun" => PartOfSpeech.Noun,
             "verb" => PartOfSpeech.Verb,
