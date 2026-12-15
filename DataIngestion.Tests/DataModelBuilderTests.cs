@@ -120,6 +120,28 @@ public class DataModelBuilderTests
             d => d.Reason == DecisionReasons.ColumnWouldCollideWithItsClassName);
     }
 
+    /// <summary>
+    /// A renamed field's proposals still come from its own source column: the builder looks the
+    /// column up once per table now (ColumnsByField), not once per field.
+    /// </summary>
+    [Fact]
+    public void ARenamedColumnStillGetsTheProposalsItsValuesSupport()
+    {
+        var table = new TabularTable { Name = "Products", SourceLabel = "products.csv" };
+        table.Columns.Add(new TabularColumn { Name = "Product", Type = "string" });
+        table.Columns.Add(new TabularColumn { Name = "Sku", Type = "string" });
+        for (var i = 0; i < 12; i++)
+            table.Rows.Add([new[] { "Widget", "Gadget", "Gizmo" }[i % 3], $"SKU-{i}"]);
+
+        var product = Assert.Single(DataModelBuilder.Build([table]).Entities);
+        var renamed = product.Fields.Single(f => f.Name == "ProductName");
+        var sku = product.Fields.Single(f => f.Name == "Sku");
+
+        var status = Assert.Single(renamed.Proposals, p => p.Kind == RuleProposalKind.Status);
+        Assert.Equal(new[] { "Gadget", "Gizmo", "Widget" }, status.Rule.AllowedValues.Order());
+        Assert.Contains(sku.Proposals, p => p.Kind == RuleProposalKind.Unique);
+    }
+
     /// <summary>...and if the renamed form is taken too, fall further back rather than
     /// producing two fields with one name.</summary>
     [Fact]
