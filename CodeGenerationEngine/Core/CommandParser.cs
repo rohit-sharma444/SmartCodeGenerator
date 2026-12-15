@@ -149,7 +149,7 @@ public static partial class CommandParser
                 input,
                 Regex.Escape(phrase.Key),
                 phrase.Value,
-                RegexOptions.IgnoreCase);
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         return input;
@@ -165,7 +165,7 @@ public static partial class CommandParser
                 input,
                 $@"\b{Regex.Escape(pair.Key)}\b",
                 m => m.Index > 0 && char.IsUpper(m.Value[0]) ? m.Value : pair.Value,
-                RegexOptions.IgnoreCase);
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         return input;
@@ -179,7 +179,7 @@ public static partial class CommandParser
                 input,
                 $@"\b{Regex.Escape(typo.Key)}\b",
                 typo.Value,
-                RegexOptions.IgnoreCase);
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         return input;
@@ -191,31 +191,31 @@ public static partial class CommandParser
             input,
             @"\bmake\b",
             "create",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         input = Regex.Replace(
             input,
             @"\bgenerate\b",
             "create",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         input = Regex.Replace(
             input,
             @"\bnew\b",
             "create",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         input = Regex.Replace(
             input,
             @"\bdisplay\b",
             "show",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         input = Regex.Replace(
             input,
             @"\bbuild\b",
             "compile",
-            RegexOptions.IgnoreCase);
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         return input;
     }

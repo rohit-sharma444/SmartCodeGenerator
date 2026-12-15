@@ -219,7 +219,7 @@ public static partial class CommandFront
             if (createClassMatch.Groups["types"].Success
                 && !clause.StartsWith("implement", StringComparison.OrdinalIgnoreCase))
             {
-                var names = Regex.Split(createClassMatch.Groups["types"].Value, @"\s*,\s*|\s+and\s+", RegexOptions.IgnoreCase);
+                var names = Regex.Split(createClassMatch.Groups["types"].Value, @"\s*,\s*|\s+and\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
                 createCmd.BaseClass = CommandEntityExtractor.ToPascalCase(names[0]);
                 createCmd.Interfaces.Clear();
                 createCmd.Interfaces.AddRange(names.Skip(1));
@@ -307,7 +307,7 @@ public static partial class CommandFront
             constructorCmd.ConstructorProperties =
             [
                 .. constructorMatch.Groups["props"].Captures
-                    .SelectMany(c => Regex.Split(c.Value, @"\s*(?:,|\band\b)\s*", RegexOptions.IgnoreCase))
+                    .SelectMany(c => Regex.Split(c.Value, @"\s*(?:,|\band\b)\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                     .Where(p => p.Length > 0)
             ];
 

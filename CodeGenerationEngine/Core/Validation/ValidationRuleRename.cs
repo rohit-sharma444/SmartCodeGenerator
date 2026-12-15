@@ -54,7 +54,7 @@ internal static class ValidationRuleRename
         var currentProperties = rule.Properties;
         IValidationRule? currentRule = null;
 
-        var matches = Regex.Matches(text, $@"\b{Regex.Escape(oldProperty)}\b", RegexOptions.IgnoreCase);
+        var matches = Regex.Matches(text, $@"\b{Regex.Escape(oldProperty)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         // Last to first, so an accepted replacement does not move the matches still to try.
         for (var i = matches.Count - 1; i >= 0; i--)

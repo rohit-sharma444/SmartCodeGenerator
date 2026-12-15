@@ -205,7 +205,7 @@ internal static partial class BuildFixReport
             var pattern = string.Join(
                 @"[\\/]+", root.Split('\\', '/').Select(Regex.Escape)) + @"[\\/]";
 
-            return Regex.Replace(text, pattern, string.Empty, RegexOptions.IgnoreCase);
+            return Regex.Replace(text, pattern, string.Empty, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
