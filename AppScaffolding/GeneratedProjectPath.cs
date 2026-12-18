@@ -31,6 +31,13 @@ public static class GeneratedProjectPath
     public static string Folder(string workspaceRoot, string appName, ITargetScaffolder target)
         => Path.Combine(workspaceRoot, ProjectName(appName, target));
 
+    /// <summary>The companion test project's folder, beside the project folder.</summary>
+    public static string TestFolder(string workspaceRoot, string appName, ITargetScaffolder target)
+        => Path.Combine(workspaceRoot, TestProjectName(ProjectName(appName, target)));
+
+    /// <summary>The companion test project's name for a project name.</summary>
+    public static string TestProjectName(string projectName) => projectName + ".Tests";
+
     /// <summary>The project file inside that folder, named after it.</summary>
     public static string CsprojPath(string workspaceRoot, string appName, ITargetScaffolder target)
     {

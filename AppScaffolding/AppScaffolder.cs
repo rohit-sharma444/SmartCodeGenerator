@@ -732,7 +732,7 @@ public sealed class AppScaffolder
         if (entityNames.Count == 0)
             return (null, null);
 
-        var testProjectName = appProjectName + ".Tests";
+        var testProjectName = GeneratedProjectPath.TestProjectName(appProjectName);
         var testFolder = Path.Combine(workspaceRoot, testProjectName);
         var testCsproj = Path.Combine(testFolder, testProjectName + ".csproj");
         var appCsproj = Path.Combine("..", appProjectName, appProjectName + ".csproj");

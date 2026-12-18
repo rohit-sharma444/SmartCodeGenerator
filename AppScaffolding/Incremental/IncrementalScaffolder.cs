@@ -111,6 +111,15 @@ public static class IncrementalScaffolder
             var withoutRoot = Path.Combine(staging, "b");
             Directory.CreateDirectory(withoutRoot);
 
+            // The baseline starts from the app as it is on disk, and its tests beside it: their
+            // project files are there, so neither generate runs `dotnet new` (about 2 s each, half
+            // of an add). Both generates start from these same files, so what differs between
+            // them is still only what the new classes bring.
+            SeedFrom(destination, GeneratedProjectPath.Folder(withoutRoot, request.AppName, request.Target));
+            SeedFrom(
+                GeneratedProjectPath.TestFolder(request.WorkspaceRoot, request.AppName, request.Target),
+                GeneratedProjectPath.TestFolder(withoutRoot, request.AppName, request.Target));
+
             var baseline = new AppScaffolder().Scaffold(request with
             {
                 WorkspaceRoot = withoutRoot,
@@ -123,7 +132,9 @@ public static class IncrementalScaffolder
             // The second generate goes over a copy of the first, as a regenerate in place does.
             // Generated fresh, the files `dotnet new` writes (launchSettings.json, the .http file)
             // differ between the two in their random ports, and an add would then claim them.
-            CopyFolder(withoutRoot, withRoot);
+            // Both copies are stamped with one fixed old time, so a file the second generate
+            // writes is told from one it left by its time alone (see Unchanged).
+            CopyFolder(withoutRoot, withRoot, stamp: true);
 
             var staged = new AppScaffolder().Scaffold(request with { WorkspaceRoot = withRoot });
 
@@ -346,6 +357,14 @@ public static class IncrementalScaffolder
             var target = Path.Combine(destination, relative);
             var baselineFile = Path.Combine(without, relative);
 
+            // The same content in both generates is always Leave (IncrementalFiles.Decide), so
+            // the file need not be read as text three times. Most of a Blazor app is the
+            // template's wwwroot/lib, 8 MB that no add changes, and the virus scanner made each
+            // first read of those fresh copies slow (276 ms for bootstrap.bundle.js). A .Custom.cs
+            // stub still goes the long way: its Leave path reports an outdated hook.
+            if (!IncrementalFiles.IsWriteOnce(relative) && Unchanged(file, baselineFile))
+                continue;
+
             var after = SourceFileText.Read(file, out _, out _);
             var before = File.Exists(baselineFile)
                 ? SourceFileText.Read(baselineFile, out _, out _)
@@ -441,8 +460,42 @@ public static class IncrementalScaffolder
                 .Count(f => !IsBuildOutput(f) && !IsGeneratedFilesRecord(f))
             : 0;
 
+    /// <summary>The time both staging copies of a file are given; no write produces it.</summary>
+    private static readonly DateTime CopyStamp = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Whether the staged file holds what the baseline's does.</summary>
+    /// <remarks>
+    /// The staged root starts as a copy of the baseline's, both stamped with
+    /// <see cref="CopyStamp"/>. A staged file that still has it is one the second generate did
+    /// not write, so it is the baseline's file: a write sets the time to now, and the generator
+    /// never sets a time itself. A fixed time and not the copied one, because Windows file times
+    /// can be as coarse as 15 ms, and a small app's copy is faster than that. Anything else is
+    /// compared byte for byte.
+    /// </remarks>
+    private static bool Unchanged(string staged, string baseline)
+    {
+        var after = new FileInfo(staged);
+        var before = new FileInfo(baseline);
+
+        if (!before.Exists || after.Length != before.Length)
+            return false;
+
+        if (after.LastWriteTimeUtc == CopyStamp && before.LastWriteTimeUtc == CopyStamp)
+            return true;
+
+        return File.ReadAllBytes(staged).AsSpan().SequenceEqual(File.ReadAllBytes(baseline));
+    }
+
+    /// <summary>Copies a project folder that exists into the staging root; nothing when it does not.</summary>
+    private static void SeedFrom(string from, string to)
+    {
+        if (Directory.Exists(from))
+            CopyFolder(from, to);
+    }
+
     /// <summary>Copies <paramref name="from"/> into <paramref name="to"/>, without build output.</summary>
-    private static void CopyFolder(string from, string to)
+    /// <param name="stamp">Also give both files <see cref="CopyStamp"/>.</param>
+    private static void CopyFolder(string from, string to, bool stamp = false)
     {
         foreach (var file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
         {
@@ -456,6 +509,12 @@ public static class IncrementalScaffolder
             var target = Path.Combine(to, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(file, target, overwrite: true);
+
+            if (stamp)
+            {
+                File.SetLastWriteTimeUtc(file, CopyStamp);
+                File.SetLastWriteTimeUtc(target, CopyStamp);
+            }
         }
     }
 
