@@ -55,16 +55,22 @@ public static class DotNetProjectFactory
             if (!result.Success)
                 return result;
 
+            // Only where the framework lacks [Required] and its kin. On .NET 5 and later they are
+            // in the shared framework, and asking nuget.org for a package that adds nothing cost
+            // 2-3 s per project (twice per `build app:`) and a warning with no network.
             // Best-effort: the project is usable without it, so a failure here is
             // reported alongside the success rather than replacing it.
-            var package = ProcessRunner.Run(
-                "dotnet",
-                $"add \"{projectPath}\" package System.ComponentModel.Annotations",
-                request.OutputFolder,
-                DotNetTimeout);
+            if (!TargetFrameworks.HasDataAnnotationsBuiltIn(request.Framework))
+            {
+                var package = ProcessRunner.Run(
+                    "dotnet",
+                    $"add \"{projectPath}\" package System.ComponentModel.Annotations",
+                    request.OutputFolder,
+                    DotNetTimeout);
 
-            if (package.ExitCode != 0)
-                result.Message += Environment.NewLine + DescribeFailedPackageAdd(package);
+                if (package.ExitCode != 0)
+                    result.Message += Environment.NewLine + DescribeFailedPackageAdd(package);
+            }
 
             ProjectManager.Register(result);
             ProjectManager.SaveProjects();

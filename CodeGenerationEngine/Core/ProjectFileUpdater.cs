@@ -62,9 +62,27 @@ public static class ProjectFileUpdater
         if (!code.Contains("[Required]"))
             return false;
 
+        if (FrameworkHasAnnotations(doc))
+            return false;
+
         return !doc.Descendants()
             .Any(x => x.Name.LocalName == "PackageReference" &&
                 x.Attribute("Include")?.Value == AnnotationsPackage);
+    }
+
+    /// <summary>
+    /// True when every framework the project file names has DataAnnotations built in (.NET 5 and
+    /// later), so <c>[Required]</c> needs no package. A file that names none, such as one whose
+    /// framework comes from Directory.Build.props, is false: it gets the reference, as before.
+    /// </summary>
+    private static bool FrameworkHasAnnotations(XDocument doc)
+    {
+        var frameworks = doc.Descendants()
+            .Where(x => x.Name.LocalName is "TargetFramework" or "TargetFrameworks")
+            .SelectMany(x => x.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToList();
+
+        return frameworks.Count > 0 && frameworks.All(TargetFrameworks.HasDataAnnotationsBuiltIn);
     }
 
     /// <summary>The project file's own indentation: a tab when its lines start with one, else
