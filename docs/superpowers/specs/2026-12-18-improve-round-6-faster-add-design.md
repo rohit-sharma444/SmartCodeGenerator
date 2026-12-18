@@ -80,7 +80,10 @@ scans it.
 | Web API | 4.0 s | 0.21-0.31 s |
 | Blazor | 7.4 s | 0.50-0.52 s |
 
-Full suite results are in the PR.
+Full solution: 7,268 tests, 0 failed; Release build with `-warnaserror`: 0 warnings.
+`CodeGenerator.Tests`: 10 m 40 s wall (11 m 15 s after round 5), 4,409 s summed (4,655 s).
+`IncrementalScaffolderTests` 470 -> 294 s. The suite gains little because most tests pay for
+the first scaffold, which still runs `dotnet new`; the gain is for the user's add.
 
 ## Out of scope
 
