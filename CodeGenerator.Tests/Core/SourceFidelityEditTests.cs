@@ -453,7 +453,9 @@ public class SourceFidelityEditTests
     public void Create_class_leaves_a_project_file_that_needs_nothing_byte_for_byte()
     {
         var csproj = Path.Combine(_root, "Tabbed.csproj");
-        var original = "<Project Sdk=\"Microsoft.NET.Sdk\">\r\n\t<PropertyGroup>\r\n\t\t<TargetFramework>net10.0</TargetFramework>\r\n\t</PropertyGroup>\r\n\r\n</Project>\r\n";
+        // netstandard2.0, because a project on .NET 5 or later never needs the line: the
+        // framework itself has [Required].
+        var original = "<Project Sdk=\"Microsoft.NET.Sdk\">\r\n\t<PropertyGroup>\r\n\t\t<TargetFramework>netstandard2.0</TargetFramework>\r\n\t</PropertyGroup>\r\n\r\n</Project>\r\n";
         File.WriteAllText(csproj, original);
         var bytes = File.ReadAllBytes(csproj);
 
