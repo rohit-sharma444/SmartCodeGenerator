@@ -431,6 +431,47 @@ public class IncrementalScaffolderTests
     }
 
     /// <summary>
+    /// The throwaway generates start from a copy of the app and its tests on disk, so that
+    /// neither runs `dotnet new` (about 2 s each). The user's own files are then in both
+    /// generates: they must be neither written nor reported, and the new class still arrives.
+    /// </summary>
+    [TestMethod]
+    public void An_add_leaves_the_users_own_files_in_the_app_and_its_tests_alone()
+    {
+        var target = new WpfTarget();
+
+        var first = new AppScaffolder().Scaffold(
+            ScaffoldRequest.For(Model("Customer"), "Shop", _root, target));
+
+        Assert.IsTrue(first.Success, first.Message);
+
+        var folder = GeneratedProjectPath.Folder(_root, "Shop", target);
+        var tests = GeneratedProjectPath.TestFolder(_root, "Shop", target);
+        Assert.IsTrue(Directory.Exists(tests), tests);
+
+        var ownClass = Path.Combine(folder, "Services", "Pricing.cs");
+        var ownTest = Path.Combine(tests, "PricingTests.cs");
+        Directory.CreateDirectory(Path.GetDirectoryName(ownClass)!);
+        File.WriteAllText(ownClass, "namespace Shop.Services;\npublic static class Pricing { }\n");
+        File.WriteAllText(ownTest, "namespace Shop.Tests;\npublic class PricingTests { }\n");
+        var testCsproj = Directory.GetFiles(tests, "*.csproj").Single();
+        File.AppendAllText(testCsproj, "<!-- mine -->\n");
+        var csprojBefore = File.ReadAllBytes(testCsproj);
+
+        var result = IncrementalScaffolder.Add(
+            ScaffoldRequest.For(Model("Customer", "Supplier"), "Shop", _root, target), ["Supplier"]);
+
+        Assert.IsTrue(result.Success, result.Message);
+        Assert.IsTrue(File.Exists(Path.Combine(folder, "Models", "Supplier.cs")));
+        Assert.IsFalse(result.Written.Any(w => w.Contains("Pricing", StringComparison.Ordinal)),
+            string.Join("\n", result.Written));
+        Assert.AreEqual("namespace Shop.Services;\npublic static class Pricing { }\n", File.ReadAllText(ownClass));
+        Assert.AreEqual("namespace Shop.Tests;\npublic class PricingTests { }\n", File.ReadAllText(ownTest));
+        CollectionAssert.AreEqual(csprojBefore, File.ReadAllBytes(testCsproj));
+        Assert.IsEmpty(result.NotMerged);
+    }
+
+    /// <summary>
     /// A class the app has on disk and the new model has dropped - renamed, as an LLM does
     /// ("Member" became "LibraryMember") - stays wired in, and the new classes are wired in
     /// beside it. The baseline used to be the new model minus the new classes, so Member was in
