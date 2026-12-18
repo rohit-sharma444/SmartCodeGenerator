@@ -87,7 +87,20 @@ project's framework is. It starts no process, but the next restore downloads a p
 ## Measure after
 
 The same probe (`ScaffoldTimingProbe`, deleted before the PR) and one full timed run of
-`CodeGenerator.Tests`, compared with the 19 m 3 s above. Results go in the PR.
+`CodeGenerator.Tests`, compared with the 19 m 3 s above.
+
+Results (2026-12-18, same machine):
+
+| Measure | Before | After |
+|---|---|---|
+| One WPF scaffold (app + tests) | 8.7 s | 3.6-4.8 s |
+| One incremental add | 9.5-11.2 s | 4.1 s |
+| `CodeGenerator.Tests` wall clock | 19 m 3 s (alone) | 11 m 15 s (beside the other 4 test projects) |
+| `CodeGenerator.Tests` summed test time | 8,075 s | 4,655 s |
+| `GeneratedProjectBuildTests` | 3,273 s | 1,991 s |
+| `IncrementalScaffolderTests` | 1,052 s | 470 s |
+
+Full solution: 7,267 tests, 0 failed; Release build with `-warnaserror`: 0 warnings.
 
 ## Out of scope
 
