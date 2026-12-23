@@ -109,7 +109,11 @@ public class DiscoveryLeftBehindTests
         using var context = new BunitContext();
         using var gate = new ManualResetEventSlim();
         using var entered = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
+        // Not disposed: the pool may start some of the blocking items only after the test returns,
+        // and Wait on a disposed event throws on a pool thread, which ended the whole CI test run
+        // ("Test Run Aborted" at 3,749 of 5,353 tests). Set and left to the collector, every late
+        // item returns at once.
+        var release = new ManualResetEventSlim();
         var discoverer = new Discoverer(gate, entered);
         context.Services.AddSingleton<DomainDiscoverer>(discoverer.Discover);
         var session = AtDiscover();

@@ -88,6 +88,24 @@ public class DataStageSqlTests
         CollectionAssert.AreEqual(new[] { "dbo.Customers" }, session.Source!.SqlTables!.ToArray());
     }
 
+    [TestMethod]
+    public async Task Ticking_both_same_named_tables_records_both()
+    {
+        using var context = new BunitContext();
+        var navigation = new StageNavigation();
+        var rendered = RenderSql(context, out var source, out var session, navigation);
+        source.TableList.Add(new SqlTableInfo("audit", "Customers", 3, 5));
+
+        rendered.Find("input.connection").Change(Connection);
+        rendered.Find("button.connect").Click();
+        rendered.FindAll("input.table-pick")[0].Change(true);
+        rendered.FindAll("input.table-pick")[2].Change(true);
+
+        Assert.IsTrue(await navigation.ApplyAsync());
+        CollectionAssert.AreEquivalent(
+            new[] { "dbo.Customers", "audit.Customers" }, session.Source!.SqlTables!.ToArray());
+    }
+
     /// <summary>The same meaning `tables A,B,C` has when it is left off a piped line: one rule,
     /// not two.</summary>
     [TestMethod]
