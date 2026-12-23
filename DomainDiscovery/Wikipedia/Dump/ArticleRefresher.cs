@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace DomainDiscovery.Wikipedia.Dump;
@@ -143,7 +144,11 @@ public sealed class ArticleRefresher : IArticleRefresher
         if (ingested.TryGetValue(title, out var held))
             return string.CompareOrdinal(timestamp, held) > 0;
 
-        if (!DateTime.TryParse(timestamp, out var edited))
+        // The API's time is UTC ("...Z") and so is the dump's day. Parsed without styles it became
+        // local time, and west of UTC an edit early on the cut day fell to the day before and was
+        // never fetched.
+        if (!DateTime.TryParse(timestamp, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var edited))
             return false;
 
         // Never refreshed, so the dump is what we hold. Its date is a DAY, and an edit made on that
