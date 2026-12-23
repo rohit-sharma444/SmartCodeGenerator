@@ -148,10 +148,12 @@ public sealed class TransactionScreenViewModel<T> : MasterScreenViewModel<T> whe
             if (property.GetValue(record) is not DateTime when)
                 return true;
 
-            if (_from is { } from && when < from)
+            // By day: the date picker gives midnight, and a record at 14:30 on the "To" day was
+            // left out of the list and its totals.
+            if (_from is { } from && when.Date < from.Date)
                 return false;
 
-            return _to is not { } to || when <= to;
+            return _to is not { } to || when.Date <= to.Date;
         });
     }
 

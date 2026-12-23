@@ -117,10 +117,12 @@ public static class ScreenFields
         if (record.GetType().GetProperty(dateField)?.GetValue(record) is not DateTime date)
             return true;
 
-        if (from is { } start && date < start)
+        // By day: the date inputs give midnight, and a record at 14:30 on the "To" day was left
+        // out of the list and its totals.
+        if (from is { } start && date.Date < start.Date)
             return false;
 
-        return to is not { } end || date <= end;
+        return to is not { } end || date.Date <= end.Date;
     }
 
     /// <summary>

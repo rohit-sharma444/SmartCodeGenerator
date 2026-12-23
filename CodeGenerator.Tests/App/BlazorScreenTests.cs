@@ -550,6 +550,22 @@ public class Order
             assembly, "InRange", order, string.Empty, new DateTime(2026, 7, 1), null));
     }
 
+    /// <summary>The date inputs give midnight, so a record at 14:30 on the "To" day was left out
+    /// of the list and its totals.</summary>
+    [TestMethod]
+    public void The_range_keeps_a_record_later_on_its_last_day()
+    {
+        var assembly = EmitFields();
+        var order = Order(assembly, orderedOn: new DateTime(2026, 8, 5, 14, 30, 0));
+
+        Assert.IsTrue((bool)Invoke(
+            assembly, "InRange", order, "OrderedOn", new DateTime(2026, 8, 1), new DateTime(2026, 8, 5)));
+        Assert.IsTrue((bool)Invoke(
+            assembly, "InRange", order, "OrderedOn", new DateTime(2026, 8, 5), new DateTime(2026, 8, 5)));
+        Assert.IsFalse((bool)Invoke(
+            assembly, "InRange", order, "OrderedOn", new DateTime(2026, 8, 1), new DateTime(2026, 8, 4)));
+    }
+
     [TestMethod]
     public void A_value_that_will_not_convert_is_reported_rather_than_swallowed()
     {
