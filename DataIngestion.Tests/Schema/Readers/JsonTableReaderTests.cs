@@ -194,4 +194,27 @@ public class JsonTableReaderTests
         Assert.Equal("Shop", tables[0].Name);
         Assert.Equal(3, tables.Count);
     }
+    /// <summary>
+    /// A nested array named like a top-level collection, or like a nested array of another
+    /// collection, made a second table of the same name, and the model builder dropped it with all
+    /// its rows. The later one is named for its parent as well.
+    /// </summary>
+    [Fact]
+    public void ANestedArrayNamedLikeAnotherTable_IsNamedForItsParent()
+    {
+        var tables = JsonTableReader.ReadJson(
+            """
+            {"customers":[{"id":1,"orders":[{"id":5}],"notes":["a"]}],
+             "orders":[{"id":5,"total":9,"notes":["b"]}]}
+            """,
+            "Shop", "shop.json");
+
+        var names = tables.Select(t => t.Name).ToList();
+        Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Contains("Order", names);
+        Assert.Contains("CustomerOrder", names);
+        Assert.Equal(9.ToString(), tables.Single(t => t.Name == "Order").Value(0, "total"));
+        Assert.Equal(new[] { "a", "b" },
+            tables.Where(t => t.Name.EndsWith("Note")).Select(t => t.Rows[0].Last()));
+    }
 }
