@@ -177,6 +177,23 @@ public class SqlServerReaderTests
         Assert.Contains("dbo.Note", error.Message);
     }
 
+    /// <summary>
+    /// Both tables ticked: each is read, under its own name, and each becomes its own class with
+    /// its own rows. Before the data page recorded schema.name, it could not ask for both.
+    /// </summary>
+    [Fact]
+    public void Both_same_named_tables_are_read_and_both_become_classes()
+    {
+        var tables = new SqlServerReader(TwoNotes()).Read(Spec("dbo.Note", "audit.Note"));
+
+        Assert.Equal(["Note", "AuditNote"], tables.Select(t => t.Name));
+        Assert.Equal("from dbo", tables[0].Rows[0][0]);
+        Assert.Equal("from audit", tables[1].Rows[0][0]);
+
+        var model = DataModelBuilder.Build(tables);
+        Assert.Equal(["Note", "AuditNote"], model.Entities.Select(e => e.Name));
+    }
+
     /// <summary>Naming nothing is what a piped run does, and it can only mean everything.</summary>
     [Fact]
     public void Naming_no_tables_reads_them_all()
