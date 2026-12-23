@@ -458,9 +458,25 @@ public sealed class SqlServerReader(ISqlSchemaSource source, int maxRowsPerTable
 
         foreach (var name in names)
         {
+            // A schema-qualified name first. A bare one that two schemas share (audit.Note and
+            // dbo.Note) is refused rather than read as whichever is listed first.
             var match = available.FirstOrDefault(
-                t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)
-                  || string.Equals($"{t.Schema}.{t.Name}", name, StringComparison.OrdinalIgnoreCase));
+                t => string.Equals($"{t.Schema}.{t.Name}", name, StringComparison.OrdinalIgnoreCase));
+
+            if (match is null)
+            {
+                var bare = available
+                    .Where(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (bare.Count > 1)
+                    throw new InvalidDataException(
+                        $"More than one schema has a table called {name}: "
+                        + string.Join(", ", bare.Select(t => $"{t.Schema}.{t.Name}"))
+                        + ". Name the one you want with its schema.");
+
+                match = bare.FirstOrDefault();
+            }
 
             if (match is null)
                 throw new InvalidDataException(

@@ -64,6 +64,30 @@ public class DataStageSqlTests
         CollectionAssert.Contains(session.Source.SqlTables!.ToList(), "Customers");
     }
 
+    /// <summary>
+    /// Two schemas with a table of one name: ticking one kept only the bare name, so both rows
+    /// showed ticked and the reader took whichever was listed first.
+    /// </summary>
+    [TestMethod]
+    public async Task Ticking_one_of_two_same_named_tables_records_its_schema()
+    {
+        using var context = new BunitContext();
+        var navigation = new StageNavigation();
+        var rendered = RenderSql(context, out var source, out var session, navigation);
+        source.TableList.Add(new SqlTableInfo("audit", "Customers", 3, 5));
+
+        rendered.Find("input.connection").Change(Connection);
+        rendered.Find("button.connect").Click();
+        rendered.FindAll("input.table-pick")[0].Change(true);
+
+        var picks = rendered.FindAll("input.table-pick");
+        Assert.IsTrue(picks[0].HasAttribute("checked"));
+        Assert.IsFalse(picks[2].HasAttribute("checked"));
+
+        Assert.IsTrue(await navigation.ApplyAsync());
+        CollectionAssert.AreEqual(new[] { "dbo.Customers" }, session.Source!.SqlTables!.ToArray());
+    }
+
     /// <summary>The same meaning `tables A,B,C` has when it is left off a piped line: one rule,
     /// not two.</summary>
     [TestMethod]
