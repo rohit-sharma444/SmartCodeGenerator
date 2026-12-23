@@ -30,7 +30,7 @@ public static class TwoPhaseModel
 
         foreach (var named in roster.Classes)
         {
-            if (!detailed.TryGetValue(named.Name, out var filled))
+            if (!detailed.TryGetValue(SameClassKey(named.Name), out var filled))
             {
                 merged.Classes.Add(named);
                 continue;
@@ -61,12 +61,12 @@ public static class TwoPhaseModel
     {
         var detailed = ByName(detail);
 
-        return roster.Classes.Where(c => !detailed.ContainsKey(c.Name)).ToList();
+        return roster.Classes.Where(c => !detailed.ContainsKey(SameClassKey(c.Name))).ToList();
     }
 
     /// <summary>
-    /// The detail pass's classes by name, case-insensitively — a 3B model told to return the same
-    /// names will still hand back "product" for "Product" often enough to matter. A duplicate keeps
+    /// The detail pass's classes by <see cref="SameClassKey"/>, case-insensitively — a 3B model told
+    /// to return the same names will still hand back "product" for "Product" often enough to matter. A duplicate keeps
     /// the first, since a later one is the model repeating itself rather than correcting itself.
     /// </summary>
     private static Dictionary<string, LlmClass> ByName(LlmDomainModel? detail)
@@ -76,9 +76,20 @@ public static class TwoPhaseModel
         foreach (var filled in detail?.Classes ?? [])
         {
             if (!string.IsNullOrWhiteSpace(filled.Name))
-                byName.TryAdd(filled.Name, filled);
+                byName.TryAdd(SameClassKey(filled.Name), filled);
         }
 
         return byName;
+    }
+
+    /// <summary>
+    /// The class name both passes are matched on: as the normalizer will store it, so "Order Item",
+    /// "OrderItems" and "orderitem" all meet the roster's OrderItem. Matched only by case, the
+    /// detail for a respelled class was dropped as invented and the class shown as unfinished.
+    /// </summary>
+    public static string SameClassKey(string name)
+    {
+        var normalized = SeedExtraction.NameNormalizer.ToUserTypedEntityName(name);
+        return normalized.Length > 0 ? normalized : name;
     }
 }
