@@ -237,6 +237,28 @@ public class ClassValidationWriterTests
             new[] { "Age must be at least 18", "Name is required" }, rules.ToArray());
     }
 
+    /// <summary>
+    /// The division rule emits a comment inside its own block, and every comment in Validate() was
+    /// listed as a rule: the page showed "skipped when the divisor is 0..." as a second rule.
+    /// </summary>
+    [TestMethod]
+    public void A_comment_inside_a_rule_is_not_listed_as_a_rule()
+    {
+        var file = WriteClass("Ledger",
+            "namespace Acme\r\n{\r\n    public class Ledger\r\n    {\r\n" +
+            "        public decimal Ratio { get; set; }\r\n" +
+            "        public decimal Part { get; set; }\r\n" +
+            "        public decimal Whole { get; set; }\r\n    }\r\n}\r\n");
+        var ctx = new ValidationParseContext { Fragment = "Ratio must equal Part divided by Whole", ClassName = "Ledger" };
+        var rule = Assert.ContainsSingle(ValidationRuleCatalog.Default.Parse(
+            "Ratio must equal Part divided by Whole", ValidationCategory.Business, ctx));
+
+        ClassValidationWriter.Add(file, "Ledger", rule);
+
+        CollectionAssert.AreEqual(new[] { "Ratio must equal Part divided by Whole" },
+            ClassValidationWriter.ExistingRules(file, "Ledger").ToArray());
+    }
+
     [TestMethod]
     public void A_hand_written_validate_of_another_shape_is_left_alone()
     {

@@ -61,7 +61,12 @@ public static class ClassValidationWriter
         if (method?.Body is null)
             return [];
 
-        return method.Body.DescendantTrivia()
+        // A rule is the comment the writer puts right before its try block. Every comment in the
+        // body was read before, so a comment a rule emits inside its own block ("skipped when the
+        // divisor is 0") was listed as a second rule.
+        return method.Body.Statements
+            .OfType<TryStatementSyntax>()
+            .Select(t => t.GetLeadingTrivia().LastOrDefault(c => c.IsKind(SyntaxKind.SingleLineCommentTrivia)))
             .Where(t => t.IsKind(SyntaxKind.SingleLineCommentTrivia))
             .Select(t => t.ToString().TrimStart('/').Trim())
             .Where(text => text.Length > 0
