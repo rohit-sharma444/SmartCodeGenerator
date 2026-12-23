@@ -123,7 +123,7 @@ public static class IncrementalScaffolder
             var baseline = new AppScaffolder().Scaffold(request with
             {
                 WorkspaceRoot = withoutRoot,
-                Model = Without(request.Model, newClassNames),
+                Model = Without(request.Model, newClassNames, request),
             });
 
             if (!baseline.Success)
@@ -212,7 +212,7 @@ public static class IncrementalScaffolder
         if (!Directory.Exists(models))
             return [];
 
-        DomainModelMapper.ToClassDefinitions(request.Model, out var classNames);
+        var classNames = ClassNamesOf(request.Model, request);
 
         // Class name -> entity name: a relationship names its target by ENTITY name, and the
         // mapper can rename one ("Type" -> "TypeItem").
@@ -287,9 +287,9 @@ public static class IncrementalScaffolder
     /// entity names ("Type" -> "TypeItem"), so they are matched through its own map.
     /// </remarks>
     internal static CandidateDomainModel Without(
-        CandidateDomainModel model, IReadOnlyList<string> newClassNames)
+        CandidateDomainModel model, IReadOnlyList<string> newClassNames, ScaffoldRequest request)
     {
-        DomainModelMapper.ToClassDefinitions(model, out var classNames);
+        var classNames = ClassNamesOf(model, request);
 
         var leaving = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -531,4 +531,14 @@ public static class IncrementalScaffolder
             // worth failing an add that has already written its files.
         }
     }
+    /// <summary>
+    /// Entity name -> class name exactly as the scaffold names them: through <see cref="Screens.ScreenPlan"/>,
+    /// with the names a login and the target reserve. Mapped without them, a login app's entity
+    /// User was looked for as class User while the app holds UserItem, so a new UserItem was in
+    /// the baseline too and the add found nothing to add; Session and Blazor's Home the same.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> ClassNamesOf(CandidateDomainModel model, ScaffoldRequest request)
+        => Screens.ScreenPlan.For(
+            model, request.Customization, request.Target,
+            GeneratedProjectPath.RootNamespace(request.AppName, request.Target, request.Customization)).ClassNames;
 }

@@ -31,6 +31,17 @@ public sealed class BlazorTarget : ITargetScaffolder
 
     public bool HasScreens => true;
 
+    /// <summary>
+    /// The types a page in <c>Components/Pages</c> finds before <c>&lt;App&gt;.Models</c>: the
+    /// template's Home, Error and NotFound pages, the Login page, and the Tile and TileGroup records
+    /// nested in Home. An entity Tile did not compile (CS0310: Home's Tile has no parameterless
+    /// constructor); an entity Home bound to the Home page and listed component instances.
+    /// </summary>
+    public IReadOnlyCollection<string> ReservedClassNames(bool login) =>
+        login
+            ? ["Home", "Error", "NotFound", "Tile", "TileGroup", "Login"]
+            : ["Home", "Error", "NotFound", "Tile", "TileGroup"];
+
     public DotNetProjectType ProjectType => DotNetProjectType.BlazorServer;
 
     public string FolderSuffix => ".Web";

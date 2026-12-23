@@ -117,10 +117,12 @@ public static class ScreenFields
         if (record.GetType().GetProperty(dateField)?.GetValue(record) is not DateTime date)
             return true;
 
-        if (from is { } start && date < start)
+        // By day: the date inputs give midnight, and a record at 14:30 on the "To" day was left
+        // out of the list and its totals.
+        if (from is { } start && date.Date < start.Date)
             return false;
 
-        return to is not { } end || date <= end;
+        return to is not { } end || date.Date <= end.Date;
     }
 
     /// <summary>
@@ -693,9 +695,15 @@ else
 
     [Parameter, EditorRequired] public string Route { get; set; } = string.Empty;
 
-    private bool IsNew => Id is null;
+    /// <summary>
+    /// The id a new record was given when it was first written. Its lines can still fail after
+    /// that, and the editor stays open: without this, Save again added a second record.
+    /// </summary>
+    private int? _writtenId;
 
-    private string Heading => IsNew ? $"New {Title}" : $"{Title} {Id}";
+    private bool IsNew => Id is null && _writtenId is null;
+
+    private string Heading => IsNew ? $"New {Title}" : $"{Title} {Id ?? _writtenId}";
 
     /// <summary>
     /// Whether anything has been typed since the editor opened.
@@ -758,6 +766,7 @@ else
 
     private void Load()
     {
+        _writtenId = null;
         _missing = false;
         _status = string.Empty;
 
@@ -862,6 +871,9 @@ else
             _status = write.Refusal ?? "Could not save.";
             return;
         }
+
+        if (IsNew)
+            _writtenId = ScreenFields.IdOf(_draft);
 
         // The lines go after the parent, because a new parent has no id until it is written -- and
         // that id is what stamps them.

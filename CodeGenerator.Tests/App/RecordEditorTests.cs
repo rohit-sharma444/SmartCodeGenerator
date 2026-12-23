@@ -38,7 +38,12 @@ public sealed class MemoryStore<T> : IStore<T> where T : class, new()
 {
     public static readonly List<T> Rows = new();
     public List<T> GetAll() => Rows.ToList();
-    public StoreWrite SaveAll(List<T> all) { Rows.Clear(); Rows.AddRange(all); return StoreWrite.Ok; }
+    public static bool RefuseOnce;
+    public StoreWrite SaveAll(List<T> all)
+    {
+        if (RefuseOnce) { RefuseOnce = false; return new StoreWrite(false, "Refused once."); }
+        Rows.Clear(); Rows.AddRange(all); return StoreWrite.Ok;
+    }
     public int NextId(IEnumerable<T> existing) => Rows.Count + 1;
     public T NewItem(IEnumerable<T> existing) => new();
 }
@@ -546,6 +551,39 @@ public class BookNote
         var stored = Notes(assembly)[0]!;
 
         Assert.AreEqual(bookId, stored.GetType().GetProperty("BookId")!.GetValue(stored));
+    }
+
+    /// <summary>
+    /// The parent is written, then its lines are refused: the editor said so and stayed open, but
+    /// still thought the record new, so Save again added a second parent with a new id.
+    /// </summary>
+    [TestMethod]
+    public void Saving_again_after_the_lines_failed_does_not_add_the_record_twice()
+    {
+        var assembly = EmitWithLines();
+        Rows(assembly).Clear();
+        Notes(assembly).Clear();
+
+        var set = LineSet(assembly);
+        var editor = EditorOver(assembly, null, isNew: true, set);
+        set.GetType().GetMethod("Add")!.Invoke(set, null);
+
+        var refuse = assembly.GetType("MemoryStore`1")!.MakeGenericType(assembly.GetType("BookNote")!)
+            .GetField("RefuseOnce")!;
+        refuse.SetValue(null, true);
+
+        Execute(editor, "SaveCommand");
+        StringAssert.Contains(Status(editor), "could not save the");
+
+        Execute(editor, "SaveCommand");
+
+        var book = Assert.ContainsSingle(Rows(assembly).Cast<object>());
+        var stored = Assert.ContainsSingle(Notes(assembly).Cast<object>());
+
+        Assert.AreEqual(
+            book.GetType().GetProperty("Id")!.GetValue(book),
+            stored.GetType().GetProperty("BookId")!.GetValue(stored));
+        Assert.IsFalse((bool)editor.GetType().GetProperty("IsNew")!.GetValue(editor)!);
     }
 
     /// <summary>Cancel leaves the lines exactly as they were, which is the point of cloning them.</summary>

@@ -92,9 +92,13 @@ public static class ClassInheritanceService
 
         // By name: a file may hold several types, and the base type belongs to the one the user
         // named, not to whichever is declared first.
+        // The exact spelling first, then a top-level type before a nested one of the same name.
         var node = tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
-            .FirstOrDefault(c => c is ClassDeclarationSyntax or InterfaceDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax
-                && c.Identifier.Text.Equals(className, StringComparison.OrdinalIgnoreCase));
+            .Where(c => c is ClassDeclarationSyntax or InterfaceDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax
+                && c.Identifier.Text.Equals(className, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(c => c.Identifier.Text.Equals(className, StringComparison.Ordinal) ? 0 : 1)
+            .ThenBy(c => c.Parent is TypeDeclarationSyntax ? 1 : 0)
+            .FirstOrDefault();
         if (node == null)
         {
             message = $"Class '{className}' not found in {Path.GetFileName(file)}.";

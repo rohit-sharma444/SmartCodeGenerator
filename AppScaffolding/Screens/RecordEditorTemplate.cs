@@ -295,7 +295,9 @@ public sealed class RecordEditorViewModel<T> : ObservableObject, IRecordEditor w
             _ => 0m,
         };
 
-    public bool IsNew { get; }
+    /// <summary>False from the moment the record is first written, even if its lines then fail:
+    /// the editor stays open, and Save again must update that record, not add a second.</summary>
+    public bool IsNew { get; private set; }
 
     public string Title => IsNew ? $"New {typeof(T).Name}" : typeof(T).Name;
 
@@ -376,6 +378,13 @@ public sealed class RecordEditorViewModel<T> : ObservableObject, IRecordEditor w
         {
             Status = write.Refusal ?? "Could not save.";
             return;
+        }
+
+        if (IsNew)
+        {
+            IsNew = false;
+            OnPropertyChanged(nameof(IsNew));
+            OnPropertyChanged(nameof(Title));
         }
 
         // The lines go after the parent, because a new parent has no id until it is written --

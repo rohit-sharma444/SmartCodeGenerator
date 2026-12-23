@@ -92,12 +92,18 @@ public static class EnumValueService
         removedName = removed.Identifier.Text;
         var newRoot = root.ReplaceNode(node, node.WithMembers(Without(node.Members, removed)));
 
-        // With no numbers written, each value after the removed one moves down by one, so an int
-        // stored for Pending reads back as the value that now has its number.
+        // A value with no number of its own counts on from the one before it, so when the value
+        // after the removed one has none, it and those counting on from it move down, and an int
+        // stored for Pending reads back as the value that now has its number. Checked on that next
+        // value, not the whole enum: "Active = 1, Closed, Pending" said nothing.
         var success = $"Value '{removedName}' removed from '{enumName}'.";
-        if (node.Members.All(m => m.EqualsValue == null) && node.Members.IndexOf(removed) < node.Members.Count - 1)
-            success += Environment.NewLine + $"The values after {removedName} now have numbers one lower; "
-                + "data stored as numbers will read differently.";
+        var at = node.Members.IndexOf(removed);
+        if (at < node.Members.Count - 1 && node.Members[at + 1].EqualsValue == null)
+            // One lower only when the removed value counted on too; one with its own number
+            // ("Active = 1") leaves the next to count on from whatever comes before it.
+            success += Environment.NewLine + $"The values after {removedName} now have "
+                + (removed.EqualsValue == null ? "numbers one lower" : "different numbers")
+                + "; data stored as numbers will read differently.";
 
         return ClassMethodEditService.TryWrite(file, newRoot, success, out message);
     }

@@ -293,6 +293,7 @@ public sealed class EnumCommandTests
     [TestMethod]
     [DataRow("namespace Shop;\n\npublic enum Status\n{\n    Active,\n    Pending,\n    Closed\n}\n")]
     [DataRow("namespace Shop;\n\npublic enum Status\n{\n    Active = 1,\n    Closed = 2,\n    Pending = 3\n}\n")]
+    [DataRow("namespace Shop;\n\npublic enum Status\n{\n    Active,\n    Closed,\n    Pending = 5\n}\n")]
     public void RemoveValue_LastOrNumbered_SaysNothingOfNumbers(string source)
     {
         Write("Status.cs", source);
@@ -300,6 +301,18 @@ public sealed class EnumCommandTests
         Assert.IsTrue(Run("remove value Closed from Status"), LastOutput);
 
         Assert.DoesNotContain("numbers one lower", LastOutput);
+    }
+
+    /// <summary>Only the first value has a number: the ones after Closed still move down, and
+    /// the note was missing because one value in the enum had a number.</summary>
+    [TestMethod]
+    public void RemoveValue_FromAPartlyNumberedEnum_SaysTheNumbersMoved()
+    {
+        Write("Status.cs", "namespace Shop;\n\npublic enum Status\n{\n    Active = 1,\n    Closed,\n    Pending\n}\n");
+
+        Assert.IsTrue(Run("remove value Closed from Status"), LastOutput);
+
+        StringAssert.Contains(LastOutput, RenumberNote);
     }
 
     [TestMethod]

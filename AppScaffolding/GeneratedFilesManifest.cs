@@ -92,6 +92,21 @@ public static class GeneratedFilesManifest
     }
 
     /// <summary>
+    /// Whether <paramref name="file"/> is exactly as the record says this generator left it: in the
+    /// record, and its bytes still hash the same. False for a file the user changed or the record
+    /// does not hold.
+    /// </summary>
+    public static bool IsAsRecorded(string projectFolder, string file)
+    {
+        var key = Key(projectFolder, file);
+
+        return key is not null
+               && File.Exists(file)
+               && Read(projectFolder).TryGetValue(key, out var hash)
+               && string.Equals(HashOf(file), hash, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Adds <paramref name="written"/> to the record without removing anything — for a run that
     /// wrote only some of an app (an incremental add, or a generate that could not write every
     /// file, where a missing file says nothing about what the model no longer has).

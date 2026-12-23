@@ -1,3 +1,4 @@
+using AppScaffolding.Layouts.WinForms;
 using AppScaffolding;
 
 namespace CodeGenerator.Tests.App;
@@ -121,5 +122,24 @@ public class WinFormsTemplateTests
         Assert.DoesNotContain(
             "MainWindowTemplate", source,
             "generator implementation details must not leak into the generated app's source");
+    }
+    /// <summary>
+    /// The picker column found its tab by the navigation's NAME, but a tab is titled by its class:
+    /// PaidById/PaidBy (a Staff) or ManagerId/Manager found no tab "PaidBy", and the user typed a
+    /// raw Id. All three grids now look the tab up by the navigation's type.
+    /// </summary>
+    [TestMethod]
+    public void A_key_named_for_a_role_finds_its_tab_by_type()
+    {
+        foreach (var source in new[]
+                 {
+                     WinFormsMainFormTemplate.Source("Payroll"),
+                     MainWindowTemplate.CodeBehind("Payroll"),
+                     WinFormsPaneCode.BuildPaneMethod(null),
+                 })
+        {
+            StringAssert.Contains(source, "Title == nav.PropertyType.Name");
+            Assert.DoesNotContain("Title == navName", source);
+        }
     }
 }

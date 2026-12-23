@@ -56,6 +56,40 @@ public class GenerateValidatorEndToEndTests
     }
 
     /// <summary>
+    /// The rule text keeps the case the user typed ("age"), and the commands accept it ignoring
+    /// case, but the emitted code read this.age, which does not compile (CS1061).
+    /// </summary>
+    [TestMethod]
+    public void A_rule_typed_in_another_case_reads_the_declared_property()
+    {
+        var parseCtx = new ValidationParseContext { Fragment = "", ClassName = "Booking" };
+        var catalog = ValidationRuleCatalog.Default;
+
+        var rules = new List<IValidationRule>();
+        rules.AddRange(catalog.Parse("nights must be at least 1", ValidationCategory.Data, parseCtx));
+        rules.AddRange(catalog.Parse("endDate must be after startDate", ValidationCategory.Business, parseCtx));
+        Assert.HasCount(2, rules);
+
+        var props = new List<PropertyDefinition>
+        {
+            new() { Name = "Nights", Type = "int" },
+            new() { Name = "StartDate", Type = "System.DateTime" },
+            new() { Name = "EndDate", Type = "System.DateTime" }
+        };
+
+        var code = ValidationEngine.EmitValidationPartial("Acme", "Booking", props, rules);
+
+        var declaringPartial =
+            "namespace Acme { public partial class Booking { public int Nights { get; set; } " +
+            "public System.DateTime StartDate { get; set; } " +
+            "public System.DateTime EndDate { get; set; } } }";
+
+        var result = Compiler.Compile(declaringPartial + code);
+        Assert.IsTrue(result.Success, string.Join("\n", result.Diagnostics
+            .Where(d => d.Severity == DiagnosticSeverity.Error).Select(e => e.ToString())));
+    }
+
+    /// <summary>
     /// The pair that has never been compiled together. Every other test in this file supplies the
     /// declaring half itself, already marked partial - so the fact that `create class` does not
     /// mark it has been invisible.

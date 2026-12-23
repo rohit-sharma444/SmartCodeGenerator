@@ -477,7 +477,11 @@ public static class DomainModelMapper
                 };
 
             case "DateTime":
-                return DateTime.TryParse(value, invariant, System.Globalization.DateTimeStyles.None, out var date)
+                // As the seed data reads a date: one fixed set of formats, and the wall-clock time of a
+                // value with an offset. DateTime.TryParse read "01/02/2026" month-first and moved
+                // "08:00+05:30" to the generating machine's zone, so the default disagreed with the
+                // seeded rows of the same column.
+                return ImportedValues.TryLoadedDateTime(value.Trim(), out var date)
                     ? $"new global::System.DateTime({date.Ticks}L)"
                     : null;
 

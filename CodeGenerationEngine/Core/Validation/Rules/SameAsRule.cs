@@ -61,7 +61,8 @@ public sealed partial class SameAsRuleParser : IValidationRuleParser
         rule = null;
         if (!m.Success) return false;
 
-        var same = !m.Groups["neg"].Success && !m.Groups["diff"].Success;
+        // "not" and "different" each flip the sense, so "must not be different from" means the same.
+        var same = m.Groups["neg"].Success == m.Groups["diff"].Success;
 
         rule = new SameAsRule(m.Groups["a"].Value, m.Groups["b"].Value, same);
         return true;

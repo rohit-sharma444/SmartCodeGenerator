@@ -617,6 +617,11 @@ public sealed class AppScaffolder
         // The stubs left as they were: still this generator's, so the record keeps them.
         var keptStubs = new List<string>();
 
+        // The stubs the user never touched whose namespace was repointed below: recorded under
+        // their NEW hash. Carried under the old one, a later overwrite without the class read the
+        // generator's own rewrite as the user's edit, kept the stub, and it no longer compiled.
+        var refreshedStubs = new List<string>();
+
         foreach (var definition in validation ? classes : Array.Empty<ClassDefinition>())
         {
             var fileName = $"{definition.Name}Validator.Custom.cs";
@@ -624,9 +629,11 @@ public sealed class AppScaffolder
 
             if (File.Exists(customPath))
             {
-                keptStubs.Add(customPath);
+                var untouched = GeneratedFilesManifest.IsAsRecorded(outputFolder, customPath);
 
                 ValidatorTemplate.ReconcileCustomStubNamespace(customPath, rootNamespace);
+
+                (untouched ? refreshedStubs : keptStubs).Add(customPath);
 
                 if (ValidatorTemplate.HasOutdatedCustomHookAt(customPath))
                     outdatedStubs.Add(ValidatorTemplate.OutdatedCustomHookReport(
@@ -659,9 +666,9 @@ public sealed class AppScaffolder
 
         if (allWritten)
             staleFiles.AddRange(
-                GeneratedFilesManifest.Sweep(outputFolder, written, keptStubs).Sentences(projectName));
+                GeneratedFilesManifest.Sweep(outputFolder, written.Concat(refreshedStubs), keptStubs).Sentences(projectName));
         else
-            GeneratedFilesManifest.Record(outputFolder, written);
+            GeneratedFilesManifest.Record(outputFolder, written.Concat(refreshedStubs));
 
         // What this app was generated with, so a later add writes its new classes the same way
         // rather than with whatever that run's answers happen to be.

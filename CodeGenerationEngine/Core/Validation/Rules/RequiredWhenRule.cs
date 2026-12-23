@@ -25,8 +25,10 @@ public sealed class RequiredWhenRule : IValidationRule
 
         var valueLiteral = SymbolDisplay.FormatLiteral(_value, quote: true);
         var messageLiteral = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
-        ctx.Line($"var __c = (object)this.{_cond};");
-        ctx.Line($"if (__c != null && string.Equals(__c.ToString(), {valueLiteral}, System.StringComparison.OrdinalIgnoreCase))");
+        // Invariant text, as every other rule reads a value: in de-DE 0.5m is "0,5" and in sv-SE
+        // -1m is "−1", and neither equals the value the user typed.
+        ctx.Line($"var __c = {EmittedText.Of(_cond)};");
+        ctx.Line($"if (__c != null && string.Equals(__c, {valueLiteral}, System.StringComparison.OrdinalIgnoreCase))");
         ctx.Line("{");
         ctx.Line($"    var __t = (object)this.{_target};");
         ctx.Line("    if (__t == null || string.IsNullOrWhiteSpace(__t.ToString()))");

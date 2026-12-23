@@ -36,4 +36,23 @@ public class BlazorLinesSaveAsTheSignedInUserTests
     public void With_no_login_nothing_changes()
         => Assert.DoesNotContain(
             "ActAs(", BlazorScreenTemplates.RecordEditor("Shop", validation: true, login: false));
+    /// <summary>
+    /// The parent is written, then its lines fail: the editor stays open, so it must know the
+    /// record is no longer new, or Save again adds a second one under a new id.
+    /// </summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void After_the_parent_is_written_the_editor_no_longer_calls_it_new(bool login)
+    {
+        var source = BlazorScreenTemplates.RecordEditor("Shop", validation: true, login);
+
+        StringAssert.Contains(source, "private bool IsNew => Id is null && _writtenId is null;");
+
+        var written = source.IndexOf("_writtenId = ScreenFields.IdOf(_draft);", StringComparison.Ordinal);
+        var lines = source.IndexOf("lines.Save(", StringComparison.Ordinal);
+
+        Assert.IsGreaterThanOrEqualTo(0, written, "nothing records that the parent was written");
+        Assert.IsLessThan(lines, written, "it must be recorded before the lines can fail");
+    }
 }
