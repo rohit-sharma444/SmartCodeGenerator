@@ -272,4 +272,31 @@ public class CrossPropertyRuleTests
 
         Assert.HasCount(0, errors);
     }
+    /// <summary>
+    /// int.CompareTo(object) throws for a boxed decimal, and the generated catch hid it, so a
+    /// comparison between two number types never reported anything.
+    /// </summary>
+    [TestMethod]
+    [DataRow("int", 10, "decimal", 5.0, 1)]
+    [DataRow("int", 3, "decimal", 5.0, 0)]
+    [DataRow("decimal", 10.5, "double", 5.0, 1)]
+    [DataRow("long", 10L, "int", 5, 1)]
+    public void A_comparison_between_two_number_types_still_fires(
+        string leftType, object left, string rightType, object right, int expected)
+    {
+        object As(string type, object value) => type switch
+        {
+            "decimal" => System.Convert.ToDecimal(value),
+            "double" => System.Convert.ToDouble(value),
+            "long" => System.Convert.ToInt64(value),
+            _ => System.Convert.ToInt32(value),
+        };
+
+        var errors = RunValidate(
+            "Quantity must not exceed Stock",
+            [("Quantity", leftType), ("Stock", rightType)],
+            [("Quantity", As(leftType, left)), ("Stock", As(rightType, right))]);
+
+        Assert.HasCount(expected, errors);
+    }
 }

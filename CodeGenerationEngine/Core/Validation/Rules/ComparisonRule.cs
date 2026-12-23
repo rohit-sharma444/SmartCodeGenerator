@@ -34,10 +34,24 @@ public sealed class ComparisonRule : IValidationRule
             return;
         }
 
+        // CompareTo(object) throws for a value of another type (int against a boxed decimal), and
+        // the catch around each rule hid it, so int Quantity against decimal Stock never fired.
+        // Two numbers of different types are compared as numbers: as double when either is a
+        // floating type (decimal cannot hold every double), else as decimal (exact for every
+        // integer type).
+        const string number = "decimal or double or float or int or long or short or byte or sbyte or uint or ulong or ushort";
         ctx.Line($"var __l = (object)this.{_left};");
         ctx.Line($"var __r = (object)this.{_right};");
-        ctx.Line($"if (__l is System.IComparable __lc && __r != null && __lc.CompareTo(__r) {_violationOp})");
-        ctx.Line($"    errors.Add(\"{Describe()}.\");");
+        ctx.Line("if (__l is System.IComparable __lc && __r != null)");
+        ctx.Line("{");
+        ctx.Line("    var __cmp = __l.GetType() == __r.GetType() || __l is not (" + number + ") || __r is not (" + number + ")");
+        ctx.Line("        ? __lc.CompareTo(__r)");
+        ctx.Line("        : __l is double or float || __r is double or float");
+        ctx.Line("            ? System.Convert.ToDouble(__l, System.Globalization.CultureInfo.InvariantCulture).CompareTo(System.Convert.ToDouble(__r, System.Globalization.CultureInfo.InvariantCulture))");
+        ctx.Line("            : System.Convert.ToDecimal(__l, System.Globalization.CultureInfo.InvariantCulture).CompareTo(System.Convert.ToDecimal(__r, System.Globalization.CultureInfo.InvariantCulture));");
+        ctx.Line($"    if (__cmp {_violationOp})");
+        ctx.Line($"        errors.Add(\"{Describe()}.\");");
+        ctx.Line("}");
     }
 }
 
