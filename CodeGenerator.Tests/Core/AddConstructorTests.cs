@@ -395,4 +395,22 @@ public sealed class AddConstructorTests
         StringAssert.Matches(Read("Order.cs"), new System.Text.RegularExpressions.Regex(
             @"0\.2m;\r?\n\r?\n    public Order\("), Read("Order.cs"));
     }
+    /// <summary>
+    /// A property whose name already starts lower case gives a parameter of the same name, and
+    /// "name = name;" assigned the parameter to itself (only warning CS1717), so the constructor
+    /// compiled and set nothing.
+    /// </summary>
+    [TestMethod]
+    public void A_lower_case_property_is_set_through_this()
+    {
+        Write("Order.cs", "namespace Shop;\n\npublic class Order\n{\n"
+            + "    public string name { get; set; } = \"\";\n"
+            + "    public decimal Total { get; set; }\n}\n");
+
+        Assert.IsTrue(Run("add constructor to Order"), LastOutput);
+
+        var text = Read("Order.cs");
+        StringAssert.Contains(text, "this.name = name;");
+        StringAssert.Contains(text, "Total = total;");
+    }
 }

@@ -107,7 +107,10 @@ public static class ConstructorService
 
             var code = (required.Count > 0 && unset.Count == 0 ? SetsRequired + Environment.NewLine : string.Empty)
                 + $"public {className}({string.Join(", ", parameters.Select(p => $"{p.Type} {p.Name}"))}) "
-                + "{ " + string.Concat(parameters.Select(p => $"{p.Property} = {p.Name}; ")) + "}";
+                // "name = name;" for a property already named in lower case assigns the parameter
+                // to itself (only warning CS1717): such a property is set through this.
+                + "{ " + string.Concat(parameters.Select(p =>
+                    $"{(p.Property == p.Name ? "this." + p.Property : p.Property)} = {p.Name}; ")) + "}";
 
             if (CompileRefusal(workspaceRoot, part, code) is { } compileError)
             {
