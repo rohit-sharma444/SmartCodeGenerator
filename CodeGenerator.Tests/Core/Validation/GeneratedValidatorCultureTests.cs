@@ -23,6 +23,7 @@ public class GeneratedValidatorCultureTests
         new() { Name = "Gross", Type = "decimal" },
         new() { Name = "Tax", Type = "decimal" },
         new() { Name = "Shipped", Type = "System.DateTime" },
+        new() { Name = "Note", Type = "string" },
     ];
 
     private static Type Build(params string[] rules)
@@ -47,6 +48,7 @@ public class GeneratedValidatorCultureTests
             " public decimal Price { get; set; } public decimal Net { get; set; }" +
             " public decimal Gross { get; set; } public decimal Tax { get; set; }" +
             " public System.DateTime Shipped { get; set; } = new System.DateTime(2020, 1, 1);" +
+            " public string? Note { get; set; }" +
             " public System.Collections.Generic.List<string> Validate() {" +
             " var errors = new System.Collections.Generic.List<string>();\n" + body +
             " return errors; } } }";
@@ -82,6 +84,19 @@ public class GeneratedValidatorCultureTests
         Assert.AreEqual(0, Errors(Build("Price must be less than 10"), culture, Price(1.5m)), "less than");
         Assert.AreEqual(0, Errors(Build("Price must be at most 10"), culture, Price(1.5m)), "at most");
         Assert.AreEqual(0, Errors(Build("Price must be between 0 and 10"), culture, Price(1.5m)), "between 1.5");
+    }
+
+    /// <summary>The condition value was compared through the user's culture: in de-DE 0.5m read
+    /// "0,5", in sv-SE -1m read "−1", and neither matched the typed value, so the rule never fired.</summary>
+    [TestMethod]
+    [DataRow("en-GB")]
+    [DataRow("sv-SE")]
+    [DataRow("de-DE")]
+    public void A_required_when_condition_matches_in_every_culture(string culture)
+    {
+        Assert.AreEqual(1, Errors(Build("Note is required when Price is 0.5"), culture, Price(0.5m)), "0.5");
+        Assert.AreEqual(1, Errors(Build("Note is required when Price is -1"), culture, Price(-1m)), "-1");
+        Assert.AreEqual(0, Errors(Build("Note is required when Price is 0.5"), culture, Price(2m)), "2");
     }
 
     [TestMethod]
