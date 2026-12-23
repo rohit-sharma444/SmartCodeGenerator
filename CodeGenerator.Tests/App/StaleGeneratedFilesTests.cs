@@ -126,6 +126,43 @@ public class StaleGeneratedFilesTests
             sentences[1]);
     }
 
+    /// <summary>
+    /// A changed namespace prefix rewrites each kept stub's namespace, but the record kept the
+    /// stub's old hash: on the next overwrite without that class the untouched stub read as the
+    /// user's, was kept, and its CustomerValidator no longer compiled against anything.
+    /// </summary>
+    [TestMethod]
+    public void A_stub_only_the_generator_changed_is_still_removed_later()
+    {
+        var workspace = NewWorkspace();
+
+        var project = Scaffold(workspace, AppCustomization.Default, "Book", "Loan").ProjectPath;
+        Scaffold(workspace, AppCustomization.Default with { NamespacePrefix = "Acme" }, "Book", "Loan");
+        var third = Scaffold(workspace, AppCustomization.Default with { NamespacePrefix = "Acme" }, "Book");
+
+        Assert.IsFalse(File.Exists(Path.Combine(project, "Validation", "LoanValidator.Custom.cs")),
+            "the stub only the generator changed was kept: " + string.Join(" | ", third.StaleFiles));
+    }
+
+    private static ScaffoldResult Scaffold(string workspace, AppCustomization customization, params string[] classes)
+    {
+        Assert.IsTrue(TargetScaffolders.TryResolve("console", out var target));
+
+        var model = new CandidateDomainModel();
+        foreach (var name in classes)
+            model.Entities.Add(new CandidateEntity
+            {
+                Name = name,
+                Fields = { new CandidateField { Name = "Title", Type = "string" } }
+            });
+
+        var result = new AppScaffolder().Scaffold(new ScaffoldRequest(
+            model, "Shop", workspace, target!, PersistenceKind.Json, null, customization, 2026));
+        Assert.IsTrue(result.Success, "scaffold failed: " + result.Message);
+
+        return result;
+    }
+
     private static ScaffoldResult Scaffold(string workspace, params string[] classes)
     {
         Assert.IsTrue(TargetScaffolders.TryResolve("console", out var target));
