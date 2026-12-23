@@ -200,7 +200,9 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel main)
             return false;
 
-        var tab = main.Entities.FirstOrDefault(vm => vm.Title == navName);
+        // By the navigation's TYPE: a tab is titled by its class, and a key named for a role
+        // (PaidById -> PaidBy, a Staff) found no tab called PaidBy.
+        var tab = main.Entities.FirstOrDefault(vm => vm.Title == nav.PropertyType.Name);
         if (tab is null)
             return false;
 
