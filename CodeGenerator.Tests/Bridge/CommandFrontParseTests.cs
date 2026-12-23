@@ -209,6 +209,21 @@ public class CommandFrontParseTests
         CollectionAssert.AreEqual(new[] { "IShape", "IOther" }, cmd.Interfaces.ToArray());
     }
 
+    // "and" inside a name is not a list separator, and a member clause or a `with` clause after
+    // the list is not an interface.
+    [TestMethod]
+    [DataRow("create class Order implements ICommand", "ICommand")]
+    [DataRow("create class Order implements ICommandHandler", "ICommandHandler")]
+    [DataRow("create class Order implements IBrand and IOperand", "IBrand,IOperand")]
+    [DataRow("create class Order implements IShape and add method Area", "IShape")]
+    [DataRow("create class Order implements IAuditable with properties Name string", "IAuditable")]
+    public void Create_class_implements_reads_only_the_interface_names(string line, string expected)
+    {
+        var cmd = CommandFront.Parse(line, "");
+        Assert.AreEqual("Order", cmd.ClassName);
+        Assert.AreEqual(expected, string.Join(",", cmd.Interfaces));
+    }
+
     [TestMethod]
     public void Create_class_resolves_intent_and_name()
     {

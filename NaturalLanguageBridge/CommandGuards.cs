@@ -214,15 +214,19 @@ public static partial class CommandFront
                 : text;
             var createCmd = CommandEntityExtractor.Extract(extractText, IntentType.CreateClass, workspace);
             // After `:`, inherits, extends or derives from, the first name is the base and the rest are
-            // interfaces, as typed (the project compile refuses a wrong kind). `implements` keeps all as interfaces.
+            // interfaces, as typed (the project compile refuses a wrong kind). `implements` keeps all as
+            // interfaces. Both come from the `types` group, never from the extractor: its list ran to the
+            // end of the line, so "implements IShape and add method Area" gained an interface
+            // "add method Area", and "ICommand" split at its "and" into "IComm".
             var clause = createClassMatch.Groups["clause"].Value;
-            if (createClassMatch.Groups["types"].Success
-                && !clause.StartsWith("implement", StringComparison.OrdinalIgnoreCase))
+            if (createClassMatch.Groups["types"].Success)
             {
                 var names = Regex.Split(createClassMatch.Groups["types"].Value, @"\s*,\s*|\s+and\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-                createCmd.BaseClass = CommandEntityExtractor.ToPascalCase(names[0]);
+                var implements = clause.StartsWith("implement", StringComparison.OrdinalIgnoreCase);
+                if (!implements)
+                    createCmd.BaseClass = CommandEntityExtractor.ToPascalCase(names[0]);
                 createCmd.Interfaces.Clear();
-                createCmd.Interfaces.AddRange(names.Skip(1));
+                createCmd.Interfaces.AddRange(implements ? names : names.Skip(1));
             }
             createCmd.ClassName = CommandEntityExtractor.ToPascalCase(createClassMatch.Groups["class"].Value);
             createCmd.OriginalSentence = input ?? string.Empty;
