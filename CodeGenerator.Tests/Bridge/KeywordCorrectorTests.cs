@@ -78,4 +78,24 @@ public class KeywordCorrectorTests
     [DataRow("VALIDATE")]
     public void Protection_is_case_insensitive(string word)
         => Assert.AreEqual(word, KeywordCorrector.Correct(word));
+    // A name or value near a keyword is the user's text, not a typo: the corrector rewrote
+    // "Valuation" to "validation", and "Business," lost its comma and split an enum's values.
+    [TestMethod]
+    [DataRow("create class Valuation")]
+    [DataRow("delete class Variation")]
+    [DataRow("create class Rules implements IValidator")]
+    [DataRow("create enum Category with values Personal, Business, Government")]
+    [DataRow("create enum Stage with values Draft, Validation, Approved")]
+    [DataRow("add property Kind string default \"Business\" to Order")]
+    public void Leaves_names_and_values_alone(string line)
+        => Assert.AreEqual(line, KeywordCorrector.Correct(line));
+
+    [TestMethod]
+    [DataRow("show busniess validation for Bill", "show business validation for Bill")]
+    [DataRow("list valudation for Bill", "list validation for Bill")]
+    [DataRow("remove busniess validation 2 from Bill", "remove business validation 2 from Bill")]
+    [DataRow("generate validater for Bill", "generate validator for Bill")]
+    [DataRow("add business valudation Number should not be blank in Bill", "add business validation Number should not be blank in Bill")]
+    public void Corrects_a_keyword_after_a_command_verb(string typo, string expected)
+        => Assert.AreEqual(expected, KeywordCorrector.Correct(typo));
 }
