@@ -671,4 +671,14 @@ public class DomainModelMapperProposalTests
 
         Assert.AreEqual("Customer", shipment.Properties.Single(p => p.Name == "Customer").Type);
     }
+    /// <summary>
+    /// A date default is read as the seed data is, not by the loose parser: "01/02/2026" was read
+    /// month-first, and a value with an offset was moved to the generating machine's zone.
+    /// </summary>
+    [TestMethod]
+    [DataRow("2026-01-01", true)]
+    [DataRow("2026-01-01T08:00:00+05:30", true)]
+    [DataRow("01/02/2026", false)]
+    public void A_date_default_is_read_as_the_seed_data_is(string value, bool fits)
+        => Assert.AreEqual(fits, DomainModelMapper.DefaultFits("DateTime", value, null));
 }
