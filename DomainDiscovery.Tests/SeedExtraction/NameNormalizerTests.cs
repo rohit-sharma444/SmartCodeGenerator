@@ -17,6 +17,17 @@ public class NameNormalizerTests
     [InlineData("policies", "Policy")]
     [InlineData("businesses", "Business")]
     [InlineData("addresses", "Address")]
+    [InlineData("movies", "Movie")]        // -ies whose singular ends in -ie, not -y
+    [InlineData("cookies", "Cookie")]
+    [InlineData("calories", "Calorie")]
+    [InlineData("statuses", "Status")]     // -uses whose singular ends in -us
+    [InlineData("buses", "Bus")]
+    [InlineData("campuses", "Campus")]
+    [InlineData("viruses", "Virus")]
+    [InlineData("houses", "House")]        // ...but not every -uses
+    [InlineData("warehouses", "Warehouse")]
+    [InlineData("courses", "Course")]
+    [InlineData("causes", "Cause")]
     public void ToEntityName_SingularizesPlurals(string input, string expected)
         => Assert.Equal(expected, NameNormalizer.ToEntityName(input));
 
@@ -31,12 +42,19 @@ public class NameNormalizerTests
     [InlineData("pay", "Pay")]
     [InlineData("payroll", "Payroll")]
     [InlineData("data", "Data")]
+    [InlineData("series", "Series")]       // the same word in both numbers
+    [InlineData("species", "Species")]
+    [InlineData("news", "News")]
     public void ToEntityName_LeavesNonPluralsAlone(string input, string expected)
         => Assert.Equal(expected, NameNormalizer.ToEntityName(input));
 
     [Fact]
     public void ToEntityName_SingularizesTheHeadWordOfAPhrase()
         => Assert.Equal("Member", NameNormalizer.ToEntityName("library members"));
+
+    [Fact]
+    public void ToUserTypedEntityName_SingularizesACompoundsLastWordWithTheSameRules()
+        => Assert.Equal("OrderStatus", NameNormalizer.ToUserTypedEntityName("OrderStatuses"));
 
     [Fact]
     public void ToEntityName_SingularAndPluralNormalizeToTheSameName()

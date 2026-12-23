@@ -212,12 +212,20 @@ public static class NameNormalizer
         // Not plurals at all: address, business, gross / status, campus / analysis, basis.
         if (word.EndsWith("ss", StringComparison.Ordinal)
             || word.EndsWith("us", StringComparison.Ordinal)
-            || word.EndsWith("is", StringComparison.Ordinal))
+            || word.EndsWith("is", StringComparison.Ordinal)
+            || SameInBothNumbers.Contains(word))
             return word;
 
-        // companies -> company, policies -> policy
+        // statuses -> status, buses -> bus. Only a listed stem: houses, causes and courses lose
+        // just the s, and "statuse" or "buse" is a class name nobody would type.
+        if (word.EndsWith("uses", StringComparison.Ordinal) && SingularsEndingInUs.Contains(word[..^2]))
+            return word[..^2];
+
+        // companies -> company, policies -> policy; but movies -> movie, cookies -> cookie
         if (word.Length > 4 && word.EndsWith("ies", StringComparison.Ordinal))
-            return string.Concat(word.AsSpan(0, word.Length - 3), "y");
+            return SingularsEndingInIe.Contains(word[..^1])
+                ? word[..^1]
+                : string.Concat(word.AsSpan(0, word.Length - 3), "y");
 
         // taxes -> tax, boxes -> box, matches -> match, businesses -> business
         foreach (var suffix in EsSuffixes)
@@ -234,4 +242,25 @@ public static class NameNormalizer
     }
 
     private static readonly string[] EsSuffixes = { "sses", "shes", "ches", "xes", "zes" };
+
+    /// <summary>Words whose plural is the word itself; stripped, "news" became "New".</summary>
+    private static readonly HashSet<string> SameInBothNumbers =
+        new(StringComparer.Ordinal) { "news", "series", "species", "means", "lens", "chaos" };
+
+    /// <summary>Singulars in -ie, whose -ies plural the -y rule turned into "Movy".</summary>
+    private static readonly HashSet<string> SingularsEndingInIe = new(StringComparer.Ordinal)
+    {
+        "movie", "cookie", "calorie", "zombie", "rookie", "selfie", "smoothie", "hoodie",
+        "brownie", "goalie", "sortie", "prairie", "pixie", "freebie", "genie", "newbie",
+        "techie", "veggie", "birdie", "lingerie", "magpie", "necktie",
+    };
+
+    /// <summary>Singulars in -us that take -es in the plural.</summary>
+    private static readonly HashSet<string> SingularsEndingInUs = new(StringComparer.Ordinal)
+    {
+        "status", "bus", "minibus", "campus", "virus", "bonus", "census", "focus", "radius",
+        "syllabus", "apparatus", "prospectus", "corpus", "chorus", "circus", "cactus", "genus",
+        "surplus", "nexus", "sinus", "consensus", "stimulus", "fungus", "octopus", "omnibus",
+        "thesaurus", "citrus", "walrus", "abacus", "lotus", "impetus", "hiatus", "onus", "plus",
+    };
 }
