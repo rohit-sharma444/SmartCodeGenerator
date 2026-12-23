@@ -35,6 +35,30 @@ public class ImportedDataRenamesTests
         Assert.AreEqual("Acme Parts", Assert.ContainsSingle(followed.For("Customer"))["Name"]);
     }
 
+    /// <summary>
+    /// Order renamed to SalesOrder, then a new Order added by hand: the new class has no imported
+    /// rows, but it found the old "Order" rows by its own name and seeded SalesOrder's rows too.
+    /// </summary>
+    [TestMethod]
+    public void A_class_added_under_a_renamed_classs_old_name_gets_no_rows()
+    {
+        var data = new ImportedData(
+            new Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string?>>>
+            {
+                ["Order"] = [Row("ORD-1")],
+            },
+            []);
+
+        var model = new CandidateDomainModel();
+        model.Entities.Add(new CandidateEntity { Name = "SalesOrder", ImportedAs = "Order" });
+        model.Entities.Add(new CandidateEntity { Name = "Order" });
+
+        var followed = ImportedDataRenames.Follow(data, model);
+
+        Assert.AreEqual("ORD-1", Assert.ContainsSingle(followed.For("SalesOrder"))["Name"]);
+        Assert.IsEmpty(followed.For("Order"));
+    }
+
     private static IReadOnlyDictionary<string, string?> Row(string name)
         => new Dictionary<string, string?> { ["Name"] = name };
 }

@@ -34,8 +34,19 @@ public static class ImportedDataRenames
                 rows.Remove(source);
         }
 
+        // The names another class was imported under. A class with no source of its own that
+        // takes one of them (Order renamed SalesOrder, then a new Order added) was never imported:
+        // looked up by its own name, it took SalesOrder's rows as well.
+        var claimed = model.Entities
+            .Where(e => e.ImportedAs is not null && !string.Equals(e.ImportedAs, e.Name, StringComparison.OrdinalIgnoreCase))
+            .Select(e => e.ImportedAs!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         foreach (var entity in model.Entities)
         {
+            if (entity.ImportedAs is null && claimed.Contains(entity.Name))
+                continue;
+
             var source = entity.ImportedAs ?? entity.Name;
 
             if (!data.Rows.TryGetValue(source, out var imported))
