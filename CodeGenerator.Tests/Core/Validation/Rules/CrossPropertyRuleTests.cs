@@ -60,6 +60,7 @@ public class CrossPropertyRuleTests
     [DataRow("BillingPostcode must be the same as ShippingPostcode", true)]
     [DataRow("BillingPostcode must be different from ShippingPostcode", false)]
     [DataRow("BillingPostcode must not be the same as ShippingPostcode", false)]
+    [DataRow("BillingPostcode must not be different from ShippingPostcode", true)]  // two negatives
     public void Parses_the_sameness_phrasings(string sentence, bool same)
     {
         Assert.IsTrue(new SameAsRuleParser().TryParse(Ctx(sentence), out var rule));

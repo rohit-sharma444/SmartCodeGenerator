@@ -112,7 +112,7 @@ public sealed partial class SignRuleParser : IValidationRuleParser
 
 public sealed partial class NumberFormRuleParser : IValidationRuleParser
 {
-    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?:a\s+whole\s+number|an\s+integer|numeric|a\s+number)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<prop>\w+)\s+must\s+be\s+(?:(?<whole>a\s+whole\s+number|an\s+integer)|numeric|a\s+number)$", RegexOptions.IgnoreCase)]
     private static partial Regex Pattern { get; }
 
     public int Priority => 37;
@@ -127,8 +127,9 @@ public sealed partial class NumberFormRuleParser : IValidationRuleParser
         rule = null;
         if (!m.Success) return false;
 
-        var whole = ctx.Fragment.Contains("whole", System.StringComparison.OrdinalIgnoreCase)
-                 || ctx.Fragment.Contains("integer", System.StringComparison.OrdinalIgnoreCase);
+        // The phrase decides, not the whole sentence: "WholesalePrice must be numeric" named a
+        // property with "whole" in it and became "must be a whole number".
+        var whole = m.Groups["whole"].Success;
 
         rule = new NumberShapeRule(
             m.Groups["prop"].Value, whole ? NumberShape.Integral : NumberShape.Numeric);

@@ -50,6 +50,8 @@ public class NumberShapeRuleTests
     [DataRow("Quantity must be an integer", "Quantity must be a whole number")]
     [DataRow("Amount must be numeric", "Amount must be numeric")]
     [DataRow("Amount must be a number", "Amount must be numeric")]
+    [DataRow("WholesalePrice must be numeric", "WholesalePrice must be numeric")]  // "whole" in the name
+    [DataRow("IntegerPart must be a number", "IntegerPart must be numeric")]
     public void Parses_the_number_form_phrasings(string sentence, string described)
     {
         Assert.IsTrue(new NumberFormRuleParser().TryParse(Ctx(sentence), out var rule));
