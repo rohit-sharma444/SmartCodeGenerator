@@ -29,6 +29,8 @@ public class ColumnScanTests
     [InlineData("Price", "1.5", "1.50", "2")]
     [InlineData("Qty", "5", "+5", "6")]
     [InlineData("DueOn", "2024-03-01", "2024-03-01T00:00:00", "2024-04-01")]
+    // The seed keeps the wall-clock time and drops the offset, so these load as one value.
+    [InlineData("DueOn", "2024-01-01T10:00:00+05:00", "2024-01-01T10:00:00+00:00", "2024-04-01T10:00:00+00:00")]
     public void Values_equal_as_their_type_are_one_value(string column, string a, string b, string c)
     {
         var table = DataIngestion.Schema.Readers.CsvReader.FromText("Dups", "dups.csv",

@@ -180,6 +180,23 @@ public static class ImportedValues
             value, DateFormats, CultureInfo.InvariantCulture, DateStyles, out result);
 
     /// <summary>
+    /// The DateTime the generated app holds once <paramref name="value"/> is seeded: the
+    /// wall-clock time a value with a zone shows, without the offset, else <see cref="TryDateTime"/>.
+    /// What SeedFileWriter writes, so anything that judges seeded data (a proposed rule, a
+    /// uniqueness count) judges what the app will load, not the instant the text names.
+    /// </summary>
+    public static bool TryLoadedDateTime(string value, out DateTime result)
+    {
+        if (TryDateTimeOffset(value, out var withZone))
+        {
+            result = withZone.DateTime;
+            return true;
+        }
+
+        return TryDateTime(value, out result);
+    }
+
+    /// <summary>
     /// Only for a value that NAMES a zone. <see cref="DateTimeOffset.TryParseExact"/> otherwise
     /// invents the generating machine's own offset for a string that named none, and a
     /// <see cref="DateTime"/> of <see cref="DateTimeKind.Local"/> cannot hold an arbitrary source

@@ -66,11 +66,14 @@ public sealed class JsonTableReader : IDataSourceReader
             if (Collections(root) is { } collections)
             {
                 var all = new List<TabularTable>();
+                var used = collections
+                    .Select(c => NameNormalizer.ToUserTypedEntityName(c.Name))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var (name, value) in collections)
                 {
                     var rows = value.EnumerateArray().Select(e => e.Clone()).ToList();
                     var nested = new List<TabularTable>();
-                    all.Add(BuildTable(name, label, rows, nested));
+                    all.Add(BuildTable(name, label, rows, nested, used));
                     all.AddRange(nested);
                 }
 
@@ -96,7 +99,9 @@ public sealed class JsonTableReader : IDataSourceReader
                     + "objects is what this reader needs.");
 
             var children = new List<TabularTable>();
-            var tables = new List<TabularTable> { BuildTable(rootName, label, objects, children) };
+            var rootUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { NameNormalizer.ToUserTypedEntityName(rootName) };
+            var tables = new List<TabularTable> { BuildTable(rootName, label, objects, children, rootUsed) };
             tables.AddRange(children);
 
             InferTypes(tables);
@@ -164,8 +169,12 @@ public sealed class JsonTableReader : IDataSourceReader
     /// <paramref name="children"/> for each nested array. Columns are the UNION of every
     /// object's keys, in order of first appearance, so objects that disagree still line up.
     /// </summary>
+    /// <param name="used">Every table name taken so far in this file, ignoring case. A child named
+    /// like one of them (customers[].orders beside a top-level orders) is named for its parent
+    /// too, CustomerOrder: two tables of one name, and the model builder dropped the second.</param>
     private static TabularTable BuildTable(
-        string name, string label, List<JsonElement> objects, List<TabularTable> children)
+        string name, string label, List<JsonElement> objects, List<TabularTable> children,
+        HashSet<string> used)
     {
         var entityName = NameNormalizer.ToUserTypedEntityName(name);
         var table = new TabularTable { Name = entityName, SourceLabel = label };
@@ -225,10 +234,16 @@ public sealed class JsonTableReader : IDataSourceReader
             if (sharedNames.Contains(childName) && namePrefix.Length > 0)
                 childName = NameNormalizer.ToUserTypedEntityName(namePrefix + NameNormalizer.ToFieldName(property));
 
+            if (used.Contains(childName))
+                childName = CsvReader.UniqueColumnName(
+                    NameNormalizer.ToUserTypedEntityName(entityName + childName), used);
+
+            used.Add(childName);
+
             var allObjects = elements.All(e => e.Element.ValueKind == JsonValueKind.Object);
 
             children.Add(allObjects
-                ? ObjectChild(childName, label, foreignKey, elements, children)
+                ? ObjectChild(childName, label, foreignKey, elements, children, used)
                 : ScalarChild(childName, label, foreignKey, elements));
         }
 
@@ -241,10 +256,11 @@ public sealed class JsonTableReader : IDataSourceReader
         string label,
         string foreignKey,
         List<(int ParentRow, JsonElement Element)> elements,
-        List<TabularTable> children)
+        List<TabularTable> children,
+        HashSet<string> used)
     {
         var inner = BuildTable(
-            childName, label, elements.Select(e => e.Element).ToList(), children);
+            childName, label, elements.Select(e => e.Element).ToList(), children, used);
 
         var child = new TabularTable { Name = inner.Name, SourceLabel = label };
         child.Notes.AddRange(inner.Notes);

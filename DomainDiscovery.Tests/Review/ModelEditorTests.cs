@@ -460,6 +460,46 @@ public class ModelEditorTests
 
         Assert.Empty(model.Entities);
     }
+
+    // AddEntity keeps a short last segment ("POS", "Gas") as typed, but the other verbs looked the
+    // class up through the plural stripper, which asked for "MobilePo" and reported no such class.
+    [Theory]
+    [InlineData("MobilePOS")]
+    [InlineData("NaturalGas")]
+    [InlineData("TextAds")]
+    public void TheOtherVerbsResolveAClassWhoseLastSegmentEndsInS(string name)
+    {
+        var model = new CandidateDomainModel();
+        Assert.True(ModelEditor.AddEntity(model, name));
+
+        Assert.True(ModelEditor.AddField(model, name, "Price", "decimal"));
+        Assert.True(ModelEditor.RemoveField(model, name, "Price"));
+        Assert.True(ModelEditor.RenameEntity(model, name, name + "Item", out _));
+        Assert.True(ModelEditor.RemoveEntity(model, name + "Item"));
+
+        Assert.Empty(model.Entities);
+    }
+
+    [Fact]
+    public void RenameEntity_CanChangeOnlyTheCapitals()
+    {
+        var model = ModelWith("Sku");
+
+        Assert.True(ModelEditor.RenameEntity(model, "Sku", "SKU", out var renamedTo));
+
+        Assert.Equal("SKU", renamedTo);
+        Assert.Equal(new[] { "SKU" }, model.Entities.Select(e => e.Name));
+    }
+
+    [Fact]
+    public void RenameEntity_StillRefusesTheNameOfAnotherClass()
+    {
+        var model = ModelWith("Sku");
+        Assert.True(ModelEditor.AddEntity(model, "Product"));
+
+        Assert.False(ModelEditor.RenameEntity(model, "Product", "SKU", out _));
+    }
+
     [Fact]
     public void RenameField_RenamesMatch_CaseInsensitive()
     {

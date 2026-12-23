@@ -104,7 +104,7 @@ public static class ModelEditor
     public static bool AddField(
         CandidateDomainModel model, string entityName, string fieldName, string? type = null)
     {
-        var owner = Find(model, NameNormalizer.ToEntityName(entityName));
+        var owner = FindTyped(model, entityName);
         if (owner is null)
             return false;
 
@@ -159,7 +159,7 @@ public static class ModelEditor
         if (string.Equals(normalized, DefaultFields.NameField, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        var owner = Find(model, NameNormalizer.ToEntityName(entityName));
+        var owner = FindTyped(model, entityName);
         var field = owner is null ? null : FindField(owner, normalized);
 
         if (owner is null || field is null || owner.Fields.Count == 1)
@@ -195,7 +195,7 @@ public static class ModelEditor
     public static bool RenameField(
         CandidateDomainModel model, string entityName, string fieldName, string newName)
     {
-        var owner = Find(model, NameNormalizer.ToEntityName(entityName));
+        var owner = FindTyped(model, entityName);
         var field = owner is null ? null : FindField(owner, NameNormalizer.ToFieldName(fieldName));
 
         if (owner is null || field is null)
@@ -321,7 +321,7 @@ public static class ModelEditor
         if (RetypeProblem(model, entityName, fieldName, type) is not null)
             return false;
 
-        var owner = Find(model, NameNormalizer.ToEntityName(entityName))!;
+        var owner = FindTyped(model, entityName)!;
         var field = FindField(owner, NameNormalizer.ToFieldName(fieldName))!;
 
         // int? -> int and int -> int? change only whether an empty value stays empty. Any other
@@ -354,7 +354,7 @@ public static class ModelEditor
             return $"'{type}' is not a type a field can have: use string, int, decimal, bool or DateTime, "
                 + "or int?, decimal?, bool? or DateTime? for one that may be empty.";
 
-        var owner = Find(model, NameNormalizer.ToEntityName(entityName));
+        var owner = FindTyped(model, entityName);
         if (owner is null)
             return $"There is no class {entityName}.";
 
@@ -377,7 +377,7 @@ public static class ModelEditor
 
     public static bool RemoveEntity(CandidateDomainModel model, string name)
     {
-        var target = Find(model, NameNormalizer.ToEntityName(name));
+        var target = FindTyped(model, name);
         if (target is null)
             return false;
 
@@ -406,15 +406,16 @@ public static class ModelEditor
     {
         renamedTo = null;
 
-        // The old name is a lookup, so it keeps the head-noun normalizer; the new one is a class
+        // The old name is a lookup (FindTyped); the new one is a class
         // name the user typed, so it keeps its shape.
-        var target = Find(model, NameNormalizer.ToEntityName(oldName));
+        var target = FindTyped(model, oldName);
         var normalizedNew = NameNormalizer.ToUserTypedEntityName(newName);
 
         // Validated as AddEntity and a field rename are: "1 Bad!" normalizes to "1Bad", which is
         // not a C# identifier, and accepting it made every generated file uncompilable.
+        // The target itself does not block its own name, so "Sku" can become "SKU".
         if (target is null || !NameNormalizer.IsValidIdentifier(normalizedNew)
-            || Find(model, normalizedNew) is not null)
+            || Find(model, normalizedNew) is { } existing && !ReferenceEquals(existing, target))
             return false;
 
         var former = target.Name;
@@ -471,6 +472,16 @@ public static class ModelEditor
             }
         }
     }
+
+    /// <summary>
+    /// The class a user named: as typed, then as <see cref="NameNormalizer.ToUserTypedEntityName"/>
+    /// stores it, then by its head noun. AddEntity keeps a short last segment ("MobilePOS"), so a
+    /// lookup through the head-noun normalizer alone asked for "MobilePo" and found nothing.
+    /// </summary>
+    private static CandidateEntity? FindTyped(CandidateDomainModel model, string typed)
+        => Find(model, typed.Trim())
+           ?? Find(model, NameNormalizer.ToUserTypedEntityName(typed))
+           ?? Find(model, NameNormalizer.ToEntityName(typed));
 
     private static CandidateEntity? Find(CandidateDomainModel model, string name)
         => model.Entities.FirstOrDefault(

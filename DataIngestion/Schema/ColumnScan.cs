@@ -123,7 +123,7 @@ public static class ColumnScan
         {
             "int" when AppScaffolding.ImportedValues.TryInt(value, out var n) => n.ToString(invariant),
             "decimal" when AppScaffolding.ImportedValues.TryPlainDecimal(value, out var d) => d.ToString("G29", invariant),
-            "DateTime" when AppScaffolding.ImportedValues.TryDateTime(value, out var t) => t.Ticks.ToString(invariant),
+            "DateTime" when AppScaffolding.ImportedValues.TryLoadedDateTime(value, out var t) => t.Ticks.ToString(invariant),
             _ => value
         };
     }

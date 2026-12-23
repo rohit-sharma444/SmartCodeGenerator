@@ -145,6 +145,38 @@ public class SqlServerReaderTests
         Assert.Contains("Suppliers", error.Message);
     }
 
+    private static FakeSqlSchemaSource TwoNotes()
+    {
+        var source = new FakeSqlSchemaSource();
+        source.TableList.Add(new SqlTableInfo("audit", "Note", 1, 1));
+        source.TableList.Add(new SqlTableInfo("dbo", "Note", 1, 1));
+        source.ColumnsByTable["audit.Note"] = [new SqlColumnInfo("Text", "nvarchar", false)];
+        source.ColumnsByTable["dbo.Note"] = [new SqlColumnInfo("Text", "nvarchar", false)];
+        source.RowsByTable["audit.Note"] = [["from audit"]];
+        source.RowsByTable["dbo.Note"] = [["from dbo"]];
+        return source;
+    }
+
+    /// <summary>"dbo.Note" named exactly is dbo.Note, even when audit.Note is listed first and
+    /// its bare name matches too. It used to be read as audit.Note, with no word said.</summary>
+    [Fact]
+    public void A_schema_qualified_name_reads_that_schemas_table()
+    {
+        var table = Assert.Single(new SqlServerReader(TwoNotes()).Read(Spec("dbo.Note")));
+
+        Assert.Equal("from dbo", table.Rows[0][0]);
+    }
+
+    [Fact]
+    public void A_bare_name_two_schemas_share_is_refused_with_both_names()
+    {
+        var error = Assert.Throws<InvalidDataException>(
+            () => new SqlServerReader(TwoNotes()).Read(Spec("Note")));
+
+        Assert.Contains("audit.Note", error.Message);
+        Assert.Contains("dbo.Note", error.Message);
+    }
+
     /// <summary>Naming nothing is what a piped run does, and it can only mean everything.</summary>
     [Fact]
     public void Naming_no_tables_reads_them_all()

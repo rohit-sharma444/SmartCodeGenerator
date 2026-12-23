@@ -133,7 +133,7 @@ public sealed class OllamaDomainModelSource : IDomainModelSource
         foreach (var c in found)
         {
             if (!string.IsNullOrWhiteSpace(c.Name))
-                filled.TryAdd(c.Name, c);
+                filled.TryAdd(TwoPhaseModel.SameClassKey(c.Name), c);
         }
 
         var done = new List<string>();
@@ -141,7 +141,7 @@ public sealed class OllamaDomainModelSource : IDomainModelSource
 
         foreach (var named in roster.Classes)
         {
-            if (filled.TryGetValue(named.Name, out var match))
+            if (filled.TryGetValue(TwoPhaseModel.SameClassKey(named.Name), out var match))
             {
                 var count = match.Properties.Count;
 

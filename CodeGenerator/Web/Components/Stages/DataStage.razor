@@ -55,8 +55,8 @@
                         <tr>
                             <td>
                                 <input type="checkbox" class="table-pick"
-                                       checked="@_picked.Contains(table.Name)"
-                                       @onchange="e => Pick(table.Name, (bool?)e.Value ?? false)" />
+                                       checked="@_picked.Contains(PickName(table))"
+                                       @onchange="e => Pick(PickName(table), (bool?)e.Value ?? false)" />
                             </td>
                             <td class="table-name">@($"{table.Schema}.{table.Name}")</td>
                             <td class="cols">@table.Columns cols</td>
@@ -224,6 +224,16 @@
             _error = ex.Message;
         }
     }
+
+    /// <summary>
+    /// The name a ticked table is read by: its bare name, as the replay line has always shown it,
+    /// or schema.name when another schema has a table of that name. Ticking dbo.Note beside
+    /// audit.Note kept only "Note", ticked both rows, and read audit.Note.
+    /// </summary>
+    private string PickName(SqlTableInfo table)
+        => _tables.Count(t => string.Equals(t.Name, table.Name, StringComparison.OrdinalIgnoreCase)) > 1
+            ? $"{table.Schema}.{table.Name}"
+            : table.Name;
 
     private void Pick(string name, bool on)
     {

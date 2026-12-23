@@ -186,6 +186,30 @@ public class EntityRuleProposalsTests
         Assert.Contains("StartDate", crossField.Evidence);
     }
 
+    /// <summary>
+    /// The app loads the wall-clock time the source shows, without its offset (SeedFileWriter).
+    /// Compared as instants instead, 10:00+05:30 came before 08:30+00:00, a rule "Departure must
+    /// not be after Arrival" was offered, and the seeded row broke it.
+    /// </summary>
+    [Fact]
+    public void Dates_with_offsets_are_compared_as_the_app_loads_them()
+    {
+        var entity = new CandidateEntity { Name = "Flight" };
+        entity.Fields.Add(new CandidateField { Name = "Departure", Type = "DateTime" });
+        entity.Fields.Add(new CandidateField { Name = "Arrival", Type = "DateTime" });
+
+        var table = TableOf("Flight", ["Departure", "Arrival"],
+        [
+            ["2024-03-01T10:00:00+05:30", "2024-03-01T08:30:00+00:00"],
+            ["2024-03-02T07:00:00+00:00", "2024-03-02T09:00:00+00:00"],
+        ]);
+
+        var proposals = EntityRuleProposals.For(entity, table);
+
+        Assert.DoesNotContain(proposals, p => p.Kind == EntityRuleProposalKind.CrossField
+            && p.Properties[0] == "Departure" && p.Properties[1] == "Arrival");
+    }
+
     [Fact]
     public void A_mixed_format_date_pair_does_not_crash_the_scan()
     {

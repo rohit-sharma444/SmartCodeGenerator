@@ -302,7 +302,7 @@ public static partial class CommandEntityExtractor
         var interfaces =
             Regex.Split(
                     match.Groups[1].Value,
-                    @"\s*(?:,|and)\s*",
+                    @"\s*,\s*|\s+and\s+",
                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
                 .Select(x => x.Trim())
                 .Where(x => !string.IsNullOrWhiteSpace(x));

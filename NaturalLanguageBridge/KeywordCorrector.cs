@@ -7,8 +7,10 @@ namespace NaturalLanguageBridge;
 /// long, distinctive words are corrected — short common keywords (add, create,
 /// class, ...) are left to the "did you mean" suggester, where a wrong guess is
 /// surfaced rather than acted on. Token replacement fires only when a token is
-/// uniquely within two edits of one keyword and close in length, so argument
-/// words (entity names, rule text) are never rewritten. A protected list of real
+/// uniquely within two edits of one keyword and close in length, contains only
+/// letters, and stands where a keyword goes (first, or after a command verb or
+/// "business"), so argument words (entity names, enum values, rule text) are never
+/// rewritten. A protected list of real
 /// words that sit within the edit-distance window is also exempt. Stateless.
 /// </summary>
 public static class KeywordCorrector
@@ -37,15 +39,33 @@ public static class KeywordCorrector
         // Split on spaces but keep the separators so we reproduce the original
         // spacing exactly; only whole space-delimited tokens are candidates.
         var parts = input.Split(' ');
+        string? previous = null;
         for (var i = 0; i < parts.Length; i++)
         {
-            var corrected = CorrectToken(parts[i]);
+            if (parts[i].Length == 0)
+                continue;
+
+            var corrected = InKeywordPosition(previous) && parts[i].All(char.IsAsciiLetter)
+                ? CorrectToken(parts[i])
+                : null;
+            previous = parts[i];
             if (corrected is not null)
                 parts[i] = corrected;
         }
 
         return string.Join(' ', parts);
     }
+
+    /// <summary>
+    /// Every command these keywords route to has one right after a verb or after "business"
+    /// (or as the whole line). Anywhere else the word is the user's own — a class, an enum value,
+    /// an interface — and "create class Valuation" was rewritten to "create class validation".
+    /// </summary>
+    private static bool InKeywordPosition(string? previous)
+        => previous is null || KeywordLeads.Contains(previous, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly string[] KeywordLeads =
+        ["add", "show", "list", "view", "remove", "delete", "generate", "create", "business"];
 
     /// <summary>The canonical keyword for a token that is a unique near-miss, or
     /// <c>null</c> to leave the token unchanged. Case- and length-guarded, and it

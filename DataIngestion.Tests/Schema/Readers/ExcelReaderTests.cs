@@ -293,4 +293,29 @@ public class ExcelReaderTests
         }
         finally { File.Delete(path); }
     }
+    /// <summary>
+    /// Excel writes a character XML cannot hold raw as _xHHHH_ (a CR in a cell is _x000D_), and a
+    /// literal "_x" in the user's text as _x005F_x... Kept as stored, the escape went into the seed.
+    /// </summary>
+    [Fact]
+    public void EscapedCharactersAreDecoded_InSharedAndInlineStrings()
+    {
+        WithWorkbook(path =>
+        {
+            var table = Assert.Single(Read(path));
+
+            Assert.Equal("Line one\r\nLine two", table.Value(0, "Note"));
+            Assert.Equal("Tab\there", table.Value(0, "Inline"));
+            Assert.Equal("code _x0041_ kept", table.Value(1, "Note"));
+            Assert.Equal("plain _x00 text", table.Value(1, "Inline"));
+        },
+        ExcelFixture.SharedStrings(
+            "<t>Note</t>",
+            "<t xml:space=\"preserve\">Line one_x000D_\nLine two</t>",
+            "<t>code _x005F_x0041_ kept</t>"),
+        new ExcelFixture.Sheet("Notes", string.Concat(
+            ExcelFixture.Row(1, ExcelFixture.Cell("A1", "0", "s"), ExcelFixture.InlineCell("B1", "Inline")),
+            ExcelFixture.Row(2, ExcelFixture.Cell("A2", "1", "s"), ExcelFixture.InlineCell("B2", "Tab_x0009_here")),
+            ExcelFixture.Row(3, ExcelFixture.Cell("A3", "2", "s"), ExcelFixture.InlineCell("B3", "plain _x00 text")))));
+    }
 }

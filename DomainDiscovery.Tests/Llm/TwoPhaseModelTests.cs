@@ -79,6 +79,23 @@ public class TwoPhaseModelTests
         Assert.Single(only.Properties);
     }
 
+    // The model also respells: "Order Item" or "OrderItems" for the roster's OrderItem. Matched
+    // only by case, the detail was thrown away as invented and the class reported as unfinished.
+    [Theory]
+    [InlineData("Order Item")]
+    [InlineData("OrderItems")]
+    [InlineData("order_item")]
+    public void MatchesANameTheDetailPassSpelledDifferently(string spelled)
+    {
+        var roster = Model(Named("OrderItem"));
+        var detail = Model(Detailed(spelled, "Quantity"));
+
+        var only = Assert.Single(TwoPhaseModel.Merge(roster, detail).Classes);
+        Assert.Equal("OrderItem", only.Name);
+        Assert.Single(only.Properties);
+        Assert.Empty(TwoPhaseModel.WithoutDetail(roster, detail));
+    }
+
     [Fact]
     public void IgnoresAClassTheDetailPassInvented()
     {
