@@ -183,6 +183,46 @@ public class ScreenPlanTests
         return model;
     }
 
+    /// <summary>
+    /// The desktop login declares a static Session in &lt;App&gt;.Auth, and the view models open
+    /// that namespace beside &lt;App&gt;.Models: an entity Session made every Session.Current
+    /// ambiguous (CS0104). Blazor reads its user another way and keeps the name.
+    /// </summary>
+    [TestMethod]
+    public void A_desktop_login_build_renames_a_Session_entity()
+    {
+        var login = AppCustomization.Default with { Login = true };
+        var model = new CandidateDomainModel();
+        model.Entities.Add(Entity("Session", ("Name", "string")));
+
+        Assert.AreNotEqual("Session", ScreenPlan.For(model, login, new WpfTarget(), "Acme").ClassNameOf("Session"));
+        Assert.AreNotEqual("Session", ScreenPlan.For(model, login, new WinFormsTarget(), "Acme").ClassNameOf("Session"));
+        Assert.AreEqual("Session", ScreenPlan.For(model, login, new BlazorTarget(), "Acme").ClassNameOf("Session"));
+        Assert.AreEqual("Session", ScreenPlan.For(model, AppCustomization.Default with { Login = false }, new WpfTarget(), "Acme").ClassNameOf("Session"));
+    }
+
+    /// <summary>
+    /// A Blazor page compiles into &lt;App&gt;.Components.Pages, where Home, Error, NotFound and Login
+    /// are pages and Tile and TileGroup are records nested in Home; each is found before the entity
+    /// in &lt;App&gt;.Models. Entity Tile did not compile (CS0310); entity Home listed page components.
+    /// </summary>
+    [TestMethod]
+    [DataRow("Home")]
+    [DataRow("Error")]
+    [DataRow("NotFound")]
+    [DataRow("Tile")]
+    [DataRow("TileGroup")]
+    [DataRow("Login")]
+    public void A_Blazor_build_renames_an_entity_named_like_one_of_its_page_types(string name)
+    {
+        var login = AppCustomization.Default with { Login = true };
+        var model = new CandidateDomainModel();
+        model.Entities.Add(Entity(name, ("Name", "string")));
+
+        Assert.AreNotEqual(name, ScreenPlan.For(model, login, new BlazorTarget(), "Acme").ClassNameOf(name));
+        Assert.AreEqual(name, ScreenPlan.For(model, login, new WpfTarget(), "Acme").ClassNameOf(name));
+    }
+
     private static CandidateDomainModel UserModel()
     {
         var model = new CandidateDomainModel();

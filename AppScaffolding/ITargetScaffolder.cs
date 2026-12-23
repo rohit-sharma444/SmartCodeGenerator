@@ -72,6 +72,16 @@ public interface ITargetScaffolder
     /// </remarks>
     bool HasDesktopSession => false;
 
+    /// <summary>
+    /// Class names this target's own front end declares where an entity's simple name is looked
+    /// up, so an entity of that name is renamed as the built-in reserved names are.
+    /// </summary>
+    /// <remarks>
+    /// Per target rather than in the mapper's list, so the other targets keep the entity's own
+    /// name. Empty by default.
+    /// </remarks>
+    IReadOnlyCollection<string> ReservedClassNames(bool login) => [];
+
     /// <summary>Optional post-create reconciliation of the files `dotnet new` emitted.
     /// Runs only against a project the scaffolder just created. No-op by default.</summary>
     void FixupProject(string outputFolder) { }

@@ -68,6 +68,13 @@ public sealed class ScreenPlan
         if (login)
             reserved.AddRange(AuthCoreFiles.ReservedNames);
 
+        // The desktop login's static Session sits in <App>.Auth, which the view models open beside
+        // <App>.Models: an entity Session made Session.Current ambiguous (CS0104).
+        if (login && target.HasDesktopSession)
+            reserved.Add("Session");
+
+        reserved.AddRange(target.ReservedClassNames(login));
+
         var classes = DomainModelMapper.ToClassDefinitions(model, out var classNames, reserved);
 
         var roles = EntityRoles.Classify(
