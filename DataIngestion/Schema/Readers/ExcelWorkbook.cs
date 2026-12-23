@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace DataIngestion.Schema.Readers;
@@ -17,7 +19,7 @@ public sealed record ExcelSheet(string Name, string PartPath, bool Hidden);
 /// cannot be found without reading two parts first. Keeping that plumbing here leaves
 /// <see cref="ExcelSheetReader"/> free to be only about cells.
 /// </remarks>
-public sealed class ExcelWorkbook
+public sealed partial class ExcelWorkbook
 {
     public const string WorkbookPart = "xl/workbook.xml";
     private const string RelationshipsPart = "xl/_rels/workbook.xml.rels";
@@ -182,12 +184,26 @@ public sealed class ExcelWorkbook
         foreach (var item in Load(part).Root?.Elements(Main + "si")
                              ?? Enumerable.Empty<XElement>())
         {
-            items.Add(string.Concat(
+            items.Add(Unescape(string.Concat(
                 item.Elements(Main + "t")
                     .Concat(item.Elements(Main + "r").Elements(Main + "t"))
-                    .Select(t => t.Value)));
+                    .Select(t => t.Value))));
         }
 
         return items;
     }
+    /// <summary>
+    /// <paramref name="text"/> with Excel's <c>_xHHHH_</c> escapes decoded. Excel writes a
+    /// character XML cannot carry raw that way (a CR in a cell is <c>_x000D_</c>), and a literal
+    /// "_x" typed by the user as <c>_x005F_x...</c>. Kept as stored, the escape went into the seed.
+    /// One left-to-right pass is what makes <c>_x005F_x0041_</c> read as the text "_x0041_".
+    /// </summary>
+    internal static string Unescape(string text)
+        => text.Contains("_x", StringComparison.Ordinal)
+            ? Escape().Replace(text, m => ((char)int.Parse(
+                m.Groups[1].ValueSpan, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString())
+            : text;
+
+    [GeneratedRegex("_x([0-9A-Fa-f]{4})_", RegexOptions.CultureInvariant)]
+    private static partial Regex Escape();
 }

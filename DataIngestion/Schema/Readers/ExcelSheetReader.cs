@@ -192,8 +192,8 @@ public static class ExcelSheetReader
 
     /// <summary>An inline string's text, runs and all, on the same rule as the shared table.</summary>
     private static string Text(XElement element)
-        => string.Concat(
+        => ExcelWorkbook.Unescape(string.Concat(
             element.Elements(ExcelWorkbook.Main + "t")
                 .Concat(element.Elements(ExcelWorkbook.Main + "r").Elements(ExcelWorkbook.Main + "t"))
-                .Select(t => t.Value));
+                .Select(t => t.Value)));
 }
