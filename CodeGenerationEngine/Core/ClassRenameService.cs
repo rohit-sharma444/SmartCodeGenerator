@@ -91,6 +91,13 @@ public static class ClassRenameService
                 Path.GetFileNameWithoutExtension(f).Equals(newClassName, StringComparison.OrdinalIgnoreCase)
                 && !Path.GetFullPath(f).Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase));
 
+            // A file name is not the only place a type lives: OrderLine declared in Order.cs let
+            // "rename class Customer to OrderLine" through, and the project then had two of it.
+            if (taken == null
+                && ClassFiles.DeclaringFile(ClassFiles.SearchRoot(workspaceRoot), newClassName) is { } declaring
+                && !Path.GetFullPath(declaring).Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
+                taken = declaring;
+
             if (taken != null)
             {
                 message = $"Class '{newClassName}' already exists: {taken}. '{oldName}' was not renamed.";

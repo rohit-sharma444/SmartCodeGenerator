@@ -239,6 +239,25 @@ public sealed class ClassRenameServiceTests
         AssertCompiles(employeeFile, managerFile);
     }
 
+    /// <summary>
+    /// The new name was checked against file names only, so a type declared in another file
+    /// (OrderLine in Order.cs) let the rename through and the project had two Shop.OrderLine.
+    /// </summary>
+    [TestMethod]
+    public void A_class_is_not_renamed_onto_a_type_another_file_declares()
+    {
+        const string order = "namespace Shop { public class Order { } public record OrderLine(int Qty); }";
+        const string customer = "namespace Shop { public class Customer { } }";
+        var orderFile = Write("Order.cs", order);
+        var customerFile = Write("Customer.cs", customer);
+
+        Assert.IsFalse(ClassRenameService.RenameClass(_workspace, "Customer", "OrderLine", out var message), message);
+
+        Assert.AreEqual(customer, File.ReadAllText(customerFile));
+        Assert.IsFalse(File.Exists(Path.Combine(Path.GetDirectoryName(customerFile)!, "OrderLine.cs")));
+        StringAssert.Contains(message, orderFile, message);
+    }
+
     [TestMethod]
     // A record struct was reported as a "Record", which delete and inherit already name correctly.
     public void A_record_struct_is_named_a_record_struct()
