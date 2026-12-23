@@ -134,4 +134,22 @@ public class ConnectionSecretTests
     [InlineData("build app: trading from sql \"Server=.;Database=T;Trusted_Connection=True\"")]
     public void A_line_with_no_password_is_left_exactly_as_typed(string typed)
         => Assert.Equal(typed, ConnectionSecret.RedactLine(typed));
+    // A doubled quote inside a quoted value is one literal quote, not the end of the value.
+    [Theory]
+    [InlineData("Server=.;Password=\"ab\"\"c;d\";Database=X")]
+    [InlineData("Server=.;Password='ab''c;d';Database=X")]
+    public void A_quoted_password_with_an_escaped_quote_is_redacted_whole(string connection)
+    {
+        var redacted = ConnectionSecret.Redact(connection);
+
+        Assert.Equal("Server=.;Password=***;Database=X", redacted);
+    }
+
+    [Theory]
+    [InlineData("build app: shop from sql Server=.;Password=\"se;cret\";Database=X")]
+    [InlineData("build app: shop from sql Server=.;Password=\"se\"\"cret\";Database=X")]
+    [InlineData("build app: shop from sql Server=.;Password='se''cret';Database=X")]
+    public void A_typed_line_with_a_quoted_password_keeps_none_of_it(string typed)
+        => Assert.Equal("build app: shop from sql Server=.;Password=***;Database=X",
+            ConnectionSecret.RedactLine(typed));
 }

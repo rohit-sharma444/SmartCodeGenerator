@@ -41,7 +41,9 @@ public static class ConnectionSecret
     /// <see cref="Redact"/> takes a connection string on its own and parses it, which a command
     /// line is not: <c>build app: shop from sql "Server=.;Password=x" tables A</c>. So this finds
     /// each key followed by <c>=</c> and masks up to the next <c>;</c> or <c>"</c> — the end of
-    /// the value inside a quoted connection string. Unquoted, the mask runs on to the end of the
+    /// the value inside a quoted connection string — or, when the value itself is quoted, to its
+    /// closing quote (a doubled quote is one literal quote). Unquoted values stop at <c>"</c>, so
+    /// a quoted password once matched as empty and was kept whole. Unquoted, the mask runs on to the end of the
     /// line: masking too much of a history line costs a retype; masking too little leaks the
     /// password. Before this the history file held the password in plain text, although the manual
     /// promises it is masked wherever the run is echoed back.
@@ -53,7 +55,7 @@ public static class ConnectionSecret
 
         return System.Text.RegularExpressions.Regex.Replace(
             line,
-            @"(?i)(?<![A-Za-z])(password|pwd|pass word)(\s*=\s*)('[^']*'|[^;""]*)",
+            @"(?i)(?<![A-Za-z])(password|pwd|pass word)(\s*=\s*)('(?:[^']|'')*'|""(?:[^""]|"""")*""|[^;""]*)",
             m => m.Groups[3].Value.Length == 0
                 ? m.Value
                 : m.Groups[1].Value + m.Groups[2].Value + Mask);
@@ -141,9 +143,6 @@ public static class ConnectionSecret
             if (string.Compare(text, i, key, 0, key.Length, StringComparison.OrdinalIgnoreCase) != 0)
                 continue;
 
-            var before = text[..i].TrimEnd();
-
-
             var after = text[(i + key.Length)..].TrimStart();
 
             if (after.StartsWith('='))
@@ -158,8 +157,9 @@ public static class ConnectionSecret
     /// </summary>
     /// <remarks>
     /// A quoted value runs to its closing quote, which is what lets a password contain a
-    /// semicolon; an unquoted one runs to the next <c>;</c>. Getting this wrong is how the tail of
-    /// a password survives redaction.
+    /// semicolon; a doubled quote inside it is one literal quote, not the end. An unquoted value
+    /// runs to the next <c>;</c>. Getting this wrong is how the tail of a password survives
+    /// redaction.
     /// </remarks>
     private static int EndOfValue(string text, int start)
     {
@@ -171,8 +171,18 @@ public static class ConnectionSecret
         if (quote is '"' or '\'')
         {
             for (var i = start + 1; i < text.Length; i++)
-                if (text[i] == quote)
-                    return i + 1;
+            {
+                if (text[i] != quote)
+                    continue;
+
+                if (i + 1 < text.Length && text[i + 1] == quote)
+                {
+                    i++;
+                    continue;
+                }
+
+                return i + 1;
+            }
 
             return text.Length;
         }
