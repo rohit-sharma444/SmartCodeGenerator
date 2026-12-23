@@ -15,13 +15,20 @@ public static class DbContextTemplate
     /// name still names the .db file: the prefix is a namespace, and renaming the database would
     /// hide the data an existing app has already written.
     /// </param>
+    private static readonly HashSet<string> HiddenMembers = new(StringComparer.Ordinal)
+        { "Database", "Model", "ChangeTracker" };
+
     public static string Source(
         string projectName, IReadOnlyList<string> entityNames, string envVarName,
         string? rootNamespace = null)
     {
         var ns = rootNamespace ?? projectName;
+        // An entity named like a DbContext member (Database, Model, ChangeTracker) hides it: marked
+        // new, and the constructor reaches the real one through base, or EnsureCreated bound to
+        // the DbSet and the app did not compile (CS1061).
         var dbSets = string.Join("\n",
-            entityNames.Select(n => $"    public DbSet<{n}> {n} => Set<{n}>();"));
+            entityNames.Select(n =>
+                $"    public {(HiddenMembers.Contains(n) ? "new " : "")}DbSet<{n}> {n} => Set<{n}>();"));
 
         return $$"""
 using System;
@@ -43,7 +50,7 @@ public sealed class AppDbContext : DbContext
     /// <summary>Opens the context and ensures the database and schema exist.</summary>
     public AppDbContext()
     {
-        Database.EnsureCreated();
+        base.Database.EnsureCreated();
     }
 
     /// <inheritdoc />

@@ -44,8 +44,23 @@ public class DbContextTemplateTests
     {
         var source = Sample();
 
-        StringAssert.Contains(source, "Database.EnsureCreated();");
+        StringAssert.Contains(source, "base.Database.EnsureCreated();");
         StringAssert.Contains(source, "Environment.GetEnvironmentVariable(\"SHOP_DB\")");
         StringAssert.Contains(source, "\"Data Source=\" + Path.Combine(AppContext.BaseDirectory, \"Shop.db\")");
+    }
+    /// <summary>
+    /// An entity Database (an IT-asset app, or a SQL table called Database) made a DbSet property
+    /// named Database, which hides DbContext.Database: "Database.EnsureCreated();" then bound to the
+    /// DbSet and the app did not compile (CS1061). Model and ChangeTracker hide the same way.
+    /// </summary>
+    [TestMethod]
+    public void An_entity_named_like_a_DbContext_member_does_not_hide_it()
+    {
+        var source = DbContextTemplate.Source("Shop", ["Database", "Model", "Customer"], "SHOP_DB");
+
+        StringAssert.Contains(source, "base.Database.EnsureCreated();");
+        StringAssert.Contains(source, "public new DbSet<Database> Database => Set<Database>();");
+        StringAssert.Contains(source, "public new DbSet<Model> Model => Set<Model>();");
+        StringAssert.Contains(source, "public DbSet<Customer> Customer => Set<Customer>();");
     }
 }
