@@ -274,6 +274,8 @@ public class SeedFileWriterTests
     [DataRow("2026-01-02T10:00:00Z", "2026-01-02T10:00:00")]
     [DataRow("2026-01-02T10:00:00+05:00", "2026-01-02T10:00:00")]
     [DataRow("2026-01-02T10:00:00.5-08:00", "2026-01-02T10:00:00.5")]
+    [DataRow("2026-01-02T10:00:00+0530", "2026-01-02T10:00:00")]   // ISO-8601 basic offset, no colon
+    [DataRow("2026-01-02T10:00:00-0800", "2026-01-02T10:00:00")]
     [DataRow("2026-01-02T10:00:00", "2026-01-02T10:00:00")]
     [DataRow("2026-01-02", "2026-01-02T00:00:00")]
     public void ADateIsWrittenUnshiftedByTheMachinesTimeZone(string raw, string expected)

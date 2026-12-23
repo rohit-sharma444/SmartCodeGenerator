@@ -60,8 +60,9 @@ public static class ImportedValues
         DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.RoundtripKind;
 
     /// <summary>A trailing "Z" or a numeric UTC offset — the only two <see cref="DateFormats"/>
-    /// entries a zone can appear in.</summary>
-    private static readonly Regex ZoneSuffix = new(@"[Zz]$|[+-]\d{2}:\d{2}$", RegexOptions.None);
+    /// entries a zone can appear in. The colon is optional: the K format reads "+0530" (ISO-8601's
+    /// basic form) as well, and missed here it was converted to the generating machine's time.</summary>
+    private static readonly Regex ZoneSuffix = new(@"[Zz]$|[+-]\d{2}:?\d{2}$", RegexOptions.None);
 
     public static bool TryInt(string value, out int result)
         => int.TryParse(value, IntegerStyles, CultureInfo.InvariantCulture, out result);
