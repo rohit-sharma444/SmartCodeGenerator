@@ -35,6 +35,9 @@ internal static class ClassMemberEditor
             .OfType<TypeDeclarationSyntax>()
             .Where(c => c.Identifier.Text.Equals(className, StringComparison.OrdinalIgnoreCase))
             .OrderBy(c => c.Identifier.Text.Equals(className, StringComparison.Ordinal) ? 0 : 1)
+            // A top-level type before a nested one of the same name, as ClassMethodEditService finds
+            // it: the member for Line went into Invoice.Line, the first Line in the file.
+            .ThenBy(c => c.Parent is TypeDeclarationSyntax ? 1 : 0)
             .FirstOrDefault();
 
         if (classNode == null)
