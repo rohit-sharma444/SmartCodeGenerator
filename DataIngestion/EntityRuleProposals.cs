@@ -241,29 +241,30 @@ public static class EntityRuleProposals
     /// type's default when the cell is blank or does not parse.
     /// </summary>
     /// <remarks>
-    /// Parsed exactly as SeedFileWriter.Write parses it -- trimmed, the same number styles, the
-    /// invariant culture -- because a value the seed file cannot write is left at the model's
+    /// Parsed exactly as SeedFileWriter.Write parses it -- trimmed, through the same
+    /// ImportedValues parsers -- because a value the seed file cannot write is left at the model's
     /// default, and that default is what every emitted rule then judges.
     /// <paramref name="present"/> is false for exactly those cells.
     /// </remarks>
     private static System.IComparable AsLoaded(string? cell, string type, out bool present)
     {
         var raw = cell?.Trim() ?? string.Empty;
-        var invariant = System.Globalization.CultureInfo.InvariantCulture;
 
+        // The seed writer's own parsers. A parse of its own here compared 10:00+05:30 with
+        // 08:30+00:00 as instants while the app loads 10:00 and 08:30, and read a SQL float
+        // rendered "1E+16" as blank, so a proposed rule disagreed with the seeded rows.
         switch (type)
         {
             case "DateTime":
-                present = System.DateTime.TryParse(
-                    raw, invariant, System.Globalization.DateTimeStyles.None, out var date);
+                present = AppScaffolding.ImportedValues.TryLoadedDateTime(raw, out var date);
                 return present ? date : default(System.DateTime);
 
             case "int":
-                present = int.TryParse(raw, System.Globalization.NumberStyles.Integer, invariant, out var whole);
+                present = AppScaffolding.ImportedValues.TryInt(raw, out var whole);
                 return present ? (decimal)whole : 0m;
 
             default:
-                present = decimal.TryParse(raw, System.Globalization.NumberStyles.Number, invariant, out var number);
+                present = AppScaffolding.ImportedValues.TryDecimal(raw, out var number);
                 return present ? number : 0m;
         }
     }
