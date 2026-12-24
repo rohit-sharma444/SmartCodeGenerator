@@ -140,8 +140,19 @@ public static class ScreenFields
                         && !p.Name.EndsWith("Id", StringComparison.Ordinal))
             .ToArray();
 
-    public static decimal Total(IEnumerable<object> rows, PropertyInfo column)
-        => rows.Sum(row => ToDecimal(column.GetValue(row)));
+    /// <summary>The sum, or null when a value or the sum does not fit in a decimal (1E+30, NaN):
+    /// no total is better than a wrong one, or than a page that does not open.</summary>
+    public static decimal? Total(IEnumerable<object> rows, PropertyInfo column)
+    {
+        try
+        {
+            return rows.Sum(row => ToDecimal(column.GetValue(row)));
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Writes an edited cell back onto a record, returning the reason it would not go.
@@ -525,7 +536,7 @@ else
     /// the whole store, which would make the range look ignored.</summary>
     private string? Totals(PropertyInfo column)
         => Money.Contains(column)
-            ? ScreenFields.Total(_rows.Cast<object>(), column).ToString("N2")
+            ? ScreenFields.Total(_rows.Cast<object>(), column)?.ToString("N2") ?? "n/a"
             : null;
 
     private void New() => Navigation.NavigateTo($"/{Route}/new");

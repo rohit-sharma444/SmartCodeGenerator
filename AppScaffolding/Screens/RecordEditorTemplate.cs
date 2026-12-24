@@ -168,8 +168,9 @@ public interface IRecordEditor : IDirtyScreen
     IReadOnlyList<LineTotal> Totals { get; }
 }
 
-/// <summary>One money column of a document's lines, summed over them.</summary>
-public sealed record LineTotal(string Column, decimal Value, bool IsGrand);
+/// <summary>One money column of a document's lines, summed over them; null when the sum does not
+/// fit in a decimal.</summary>
+public sealed record LineTotal(string Column, decimal? Value, bool IsGrand);
 
 /// <summary>One record, edited in a copy so Cancel can genuinely cancel.</summary>
 public sealed class RecordEditorViewModel<T> : ObservableObject, IRecordEditor where T : class, new()
@@ -277,13 +278,27 @@ public sealed class RecordEditorViewModel<T> : ObservableObject, IRecordEditor w
 
                 foreach (var column in columns)
                 {
-                    var sum = set.Items.Cast<object>().Sum(line => ToDecimal(column.GetValue(line)));
+                    var sum = Sum(set.Items.Cast<object>().Select(line => column.GetValue(line)));
 
                     totals.Add(new LineTotal(column.Name, sum, columns.Count == 1));
                 }
             }
 
             return totals;
+        }
+    }
+
+    /// <summary>The sum, or null when a value or the sum does not fit in a decimal (1E+30, NaN):
+    /// no total is better than a wrong one, or than a screen that does not open.</summary>
+    private static decimal? Sum(IEnumerable<object?> values)
+    {
+        try
+        {
+            return values.Sum(ToDecimal);
+        }
+        catch (OverflowException)
+        {
+            return null;
         }
     }
 

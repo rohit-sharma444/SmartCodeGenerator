@@ -1279,7 +1279,7 @@ public sealed class MainForm : Form
             row.Controls.Add(new Label { Text = total.Column, Width = 120, AutoSize = false });
             row.Controls.Add(new Label
             {
-                Text = total.Value.ToString("N2"),
+                Text = total.Value?.ToString("N2") ?? "n/a",
                 Width = 90,
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleRight,

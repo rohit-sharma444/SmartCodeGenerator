@@ -75,7 +75,7 @@ public class EntryScreenViewModelTests
     {
         var source = RecordEditorTemplate.Source("Acme", validation: false);
 
-        StringAssert.Contains(source, "public sealed record LineTotal(string Column, decimal Value, bool IsGrand)");
+        StringAssert.Contains(source, "public sealed record LineTotal(string Column, decimal? Value, bool IsGrand)");
         StringAssert.Contains(source, "public IReadOnlyList<LineTotal> Totals");
     }
 
@@ -120,6 +120,22 @@ public class EntryScreenViewModelTests
         Assert.AreEqual(4.0m, ValueOf(weight), "a double column is summed too");
         Assert.IsFalse(IsGrandOf(unitPrice), "two money columns means neither is the grand total");
         Assert.IsFalse(IsGrandOf(weight));
+    }
+
+    /// <summary>1E+30 does not fit in a decimal: the cast threw, and the editor could not open.</summary>
+    [TestMethod]
+    public void A_line_value_too_large_for_a_total_leaves_only_its_own_column_without_one()
+    {
+        var assembly = EmitWithTotals();
+        SeedLine(assembly, "OrderLine", id: 900, bookId: 900, ("UnitPrice", 10.50m), ("Weight", 1E+30));
+
+        var set = LineSetOf(assembly, "OrderLine", "BookId");
+        set.GetType().GetMethod("Load")!.Invoke(set, [900]);
+        var totals = Totals(EditorOverBookWith(assembly, set));
+
+        Assert.AreEqual(10.50m, ValueOf(totals.Single(t => ColumnOf(t) == "UnitPrice")));
+        var weight = totals.Single(t => ColumnOf(t) == "Weight");
+        Assert.IsNull(weight.GetType().GetProperty("Value")!.GetValue(weight));
     }
 
     /// <summary>

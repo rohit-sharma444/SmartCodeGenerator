@@ -62,6 +62,13 @@ public class Order
     public DateTime ModifiedOn { get; set; }
 }
 
+public class Reading
+{
+    public int Id { get; set; }
+    public double Level { get; set; }
+    public decimal Fee { get; set; }
+}
+
 /// <summary>A model whose only dates are the audit pair.</summary>
 public class Note
 {
@@ -201,6 +208,30 @@ public class Note
         Assert.HasCount(2, Totals(screen));
         Assert.AreEqual(30m, TotalFor(screen, "Amount"));
         Assert.AreEqual(2m, TotalFor(screen, "Freight"));
+    }
+
+    /// <summary>A double can hold more than a decimal. The cast threw, so one such record broke the
+    /// whole screen; now that column has no total and the others keep theirs.</summary>
+    [TestMethod]
+    [DataRow(1E+30)]
+    [DataRow(-1E+30)]
+    [DataRow(double.NaN)]
+    [DataRow(double.PositiveInfinity)]
+    public void A_value_too_large_for_a_total_leaves_only_its_own_column_without_one(double level)
+    {
+        var assembly = Emit();
+        var screen = Screen(assembly, "Reading", (1, 0m), (2, 0m));
+        var type = assembly.GetType("Reading")!;
+        var rows = Items(screen);
+        type.GetProperty("Level")!.SetValue(rows[0], level);
+        type.GetProperty("Fee")!.SetValue(rows[1], 5m);
+
+        var totals = Totals(screen).Cast<object>().ToDictionary(
+            t => (string)t.GetType().GetProperty("Column")!.GetValue(t)!,
+            t => t.GetType().GetProperty("Value")!.GetValue(t));
+
+        Assert.IsNull(totals["Level"]);
+        Assert.AreEqual(5m, totals["Fee"]);
     }
 
     /// <summary>An Id is a number and is never money. Summing a foreign key produces a confident

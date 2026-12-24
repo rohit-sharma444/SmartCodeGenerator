@@ -520,6 +520,22 @@ public class Order
             Names_(Invoke(assembly, "MoneyColumns", assembly.GetType("Order"))));
     }
 
+    private sealed record Reading(double Level);
+
+    /// <summary>The cast to decimal threw for a double it cannot hold, and the page with it.</summary>
+    [TestMethod]
+    [DataRow(1E+30)]
+    [DataRow(double.NaN)]
+    public void A_value_too_large_for_a_total_gives_no_total(double level)
+    {
+        var column = typeof(Reading).GetProperty("Level")!;
+        var assembly = EmitFields();
+
+        Assert.IsNull(Invoke(assembly, "Total", new object[] { new Reading(1), new Reading(level) }, column));
+        Assert.AreEqual(3.5m, Invoke(assembly, "Total", new object[] { new Reading(1), new Reading(2.5) }, column));
+        StringAssert.Contains(Source("TransactionScreen.razor"), "?.ToString(\"N2\") ?? \"n/a\"");
+    }
+
     [TestMethod]
     public void A_search_matches_across_every_string_column()
     {
