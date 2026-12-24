@@ -317,7 +317,12 @@ public static partial class CommandFront
     // angle brackets (one level of nesting) spaces are allowed too, because that is how
     // `Dictionary<string, int>` is written.
     // `retype <class> <field> <type>` without "property" is the build-app review loop's own.
-    [GeneratedRegex(@"^(?:change\s+(?:the\s+)?type\s+of|retype)\s+(?:(?:property|field)\s+)?(?<property>\w+)\s+to\s+(?<type>(?:[^\s<]|<[^<>]*(?:<[^<>]*>[^<>]*)*>|<)+)(?:\s+(?:in|on|of)\s+(?<class>\w+))?$", RegexOptions.IgnoreCase)]
+    // The class can come before the type too: `change type of Tax in Order to int`. It is read in one
+    // place only, so a line that names two classes is not read as either of them.
+    [GeneratedRegex(@"^(?:change\s+(?:the\s+)?type\s+of|retype)\s+(?:(?:property|field)\s+)?(?<property>\w+)"
+            + @"(?:\s+(?:in|on|of)\s+(?<class>\w+))?"
+            + @"\s+to\s+(?<type>(?:[^\s<]|<[^<>]*(?:<[^<>]*>[^<>]*)*>|<)+)"
+            + @"(?(class)|(?:\s+(?:in|on|of)\s+(?<class>\w+))?)$", RegexOptions.IgnoreCase)]
     private static partial Regex ChangePropertyTypeRe { get; }
 
     // `remove (business) validation` naming a field — `from Employee.Name` or, as add
