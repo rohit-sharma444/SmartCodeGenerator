@@ -54,6 +54,27 @@ export function isPromptEcho(line, submitted) {
 }
 
 /**
+ * Drops the engine's echo of `pending`, the command just submitted, from the output that follows.
+ *
+ * The prompt is written before the engine reads, and the panel takes input only once it has seen
+ * it, so the prompt is always in an EARLIER chunk: the echo arrives as the bare command, on the
+ * first line. Only that line is looked at, and only once - real output equal to the command stays.
+ *
+ * Returns the text to show and what is still pending (null once any output has been seen).
+ */
+export function dropEcho(text, pending) {
+  if (pending === null || text === '') return { text, pending };
+
+  const end = text.indexOf('\n');
+  const first = (end < 0 ? text : text.slice(0, end)).replace(/\r$/, '');
+
+  return {
+    text: first !== pending ? text : end < 0 ? '' : text.slice(end + 1),
+    pending: null,
+  };
+}
+
+/**
  * Whether a submitted line is the screen-clear command.
  *
  * The panel must recognise this itself rather than leaving it to the engine. The CLI does

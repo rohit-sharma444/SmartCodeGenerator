@@ -37,7 +37,10 @@ internal static class ResumedSession
         var source = Restorable(snapshot, out notice);
 
         var session = new BuildSession(
-            snapshot.Description ?? string.Empty, workspaceRoot, snapshot.ToCustomization());
+            snapshot.Description ?? string.Empty, workspaceRoot, snapshot.ToCustomization(), source)
+        {
+            NormalizeAll = snapshot.NormalizeAll ?? false,
+        };
 
         // An unknown key rather than a throw: a snapshot from a build that knew a target this one
         // does not leaves the question unanswered, and the AppType stage then asks it.
@@ -45,29 +48,43 @@ internal static class ResumedSession
             && TargetScaffolders.TryResolve(key, out var target))
             session.SetTarget(target);
 
-        session.Advance();
+        if (snapshot.ToModel() is not { } model)
+        {
+            // Only as far as the build got: every stage passed here reads as answered.
+            AnswerUpTo(session, StageToResumeAt(snapshot, notice, session));
+
+            return session;
+        }
+
+        AnswerUpTo(session, BuildStage.Discover);
+        session.SetModel(model, "Restored from a saved session");
 
         if (source is not null)
-            session.SetSource(source);
-        else
-            session.SetNoData();
-
-        session.Advance();
-
-        session.SetCustomization(snapshot.ToCustomization());
-        session.Advance();
-
-        if (snapshot.ToModel() is { } model)
-        {
-            session.SetModel(model, "Restored from a saved session");
-
-            if (source is not null)
-                notice = ReadRowsAgain(session, source, snapshot);
-        }
+            notice = ReadRowsAgain(session, source, snapshot);
 
         WalkTo(session, StageToResumeAt(snapshot, notice, session));
 
         return session;
+    }
+
+    /// <summary>
+    /// Gives the saved answer to each stage before <paramref name="stage"/>, and stops on it.
+    /// </summary>
+    private static void AnswerUpTo(BuildSession session, BuildStage stage)
+    {
+        while (session.Current < stage)
+        {
+            if (session.Current == BuildStage.Data && session.Source is null)
+                session.SetNoData();
+            else if (session.Current == BuildStage.Look)
+                session.SetCustomization(session.Customization);
+
+            session.Advance();
+        }
+
+        // Behind where the constructor opened: Describe, when it already had an answer.
+        if (session.Current != stage)
+            session.GoTo(stage);
     }
 
     /// <summary>
@@ -157,6 +174,12 @@ internal static class ResumedSession
     private static BuildStage StageToResumeAt(
         BuildSnapshot snapshot, string? notice, BuildSession session)
     {
+        // Nothing can be generated for no application type, so that question comes first.
+        if (session.Target is null)
+            return Enum.TryParse<BuildStage>(snapshot.Stage, out var left) && left < BuildStage.AppType
+                ? left
+                : BuildStage.AppType;
+
         // A source that cannot be read pulls the workflow back to Data whatever the snapshot
         // says. Resuming at Generate against a source with no connection would offer a step that
         // cannot run.
@@ -169,9 +192,10 @@ internal static class ResumedSession
         // Generate and Run are not resumable positions: nothing was written, so the honest place
         // to come back to is the last stage that still holds an answer.
         if (stage is BuildStage.Generate or BuildStage.Run)
-            return session.Model is null ? BuildStage.Discover : BuildStage.Review;
+            stage = BuildStage.Review;
 
-        return stage;
+        // Everything past Discover shows the model, so without one there is nothing to open there.
+        return session.Model is null && stage > BuildStage.Discover ? BuildStage.Discover : stage;
     }
 
     /// <summary>
@@ -182,23 +206,18 @@ internal static class ResumedSession
     /// reached yet" — so a jump is not available. Advancing is also what leaves the nodes behind
     /// it marked as answered, which is what the stage diagram draws.
     /// <para>
-    /// Backwards uses <c>GoTo</c>, which is safe because everything behind the current node has
-    /// been reached by the walk that got here.
+    /// For a stage behind the model the walk goes on to Generate first, so the stages that show
+    /// the model can be clicked, and <c>GoTo</c> then puts Generate itself back to Pending. It
+    /// used to go on to Run, which left a tick on a Generate that had written nothing.
     /// </para>
     /// </remarks>
     private static void WalkTo(BuildSession session, BuildStage stage)
     {
-        var guard = StageGraph.Nodes.Count + 1;
+        var end = stage < session.Current ? BuildStage.Generate : stage;
 
-        while (session.Current != stage && guard-- > 0)
-        {
-            if (StageGraph.Next(session.Current) is null)
-                break;
-
+        while (session.Current < end)
             session.Advance();
-        }
 
-        // Overshot, or the target was behind where the replay landed.
         if (session.Current != stage)
             session.GoTo(stage);
     }

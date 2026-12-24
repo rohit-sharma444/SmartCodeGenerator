@@ -4,6 +4,7 @@ using CodeGenerator.App;
 // the picker's hint depends on, none of which a legacy code page can render. Best-effort — a
 // host that refuses leaves the previous encoding and everything still works.
 ConsoleEncoding.UseUtf8();
+ConsoleEncoding.UseUtf8Input();
 
 // Answered before the starter is constructed, deliberately: its constructor resolves the
 // workspace, scans for projects and loads rules, printing as it goes. A script reading

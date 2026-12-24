@@ -7,8 +7,10 @@ namespace CodeGenerator.App;
 /// <param name="Remaining">The rest, for <c>InlineDataSource.Parse</c>.</param>
 /// <param name="Customization">The options applied over the starting customization.</param>
 /// <param name="Notes">One sentence for each option whose value was ignored.</param>
+/// <param name="TitleTyped">Whether the line gave a title. The pattern alone cannot say: a company
+/// brings one of its own, and <c>title "{app}"</c> equals the default.</param>
 internal sealed record InlineOptions(
-    string Remaining, AppCustomization Customization, IReadOnlyList<string> Notes);
+    string Remaining, AppCustomization Customization, IReadOnlyList<string> Notes, bool TitleTyped = false);
 
 /// <summary>
 /// Lifts the customization options off a `build app` line, leaving the rest for
@@ -65,10 +67,11 @@ internal static class InlineCustomization
         var text = (tail ?? string.Empty).Trim();
         var customization = start;
         var notes = new List<string>();
+        var titleTyped = false;
 
         while (true)
         {
-            var stripped = TryStripLast(text, ref customization, notes);
+            var stripped = TryStripLast(text, ref customization, ref titleTyped, notes);
 
             if (stripped is null)
                 break;
@@ -79,7 +82,7 @@ internal static class InlineCustomization
         // Read right to left, so the notes are reversed back into the order they were typed.
         notes.Reverse();
 
-        return new InlineOptions(text, customization, notes);
+        return new InlineOptions(text, customization, notes, titleTyped);
     }
 
     /// <summary>
@@ -98,7 +101,7 @@ internal static class InlineCustomization
     /// <paramref name="customization"/>. Null when the line no longer ends in one.
     /// </summary>
     private static string? TryStripLast(
-        string text, ref AppCustomization customization, List<string> notes)
+        string text, ref AppCustomization customization, ref bool titleTyped, List<string> notes)
     {
         if (text.Length == 0)
             return null;
@@ -125,14 +128,17 @@ internal static class InlineCustomization
         if (unquoted.Length == 0)
             return null;
 
-        var (applied, problem) = ApplyValue(customization, key, unquoted);
+        var (applied, problem) = ApplyValue(customization, key, unquoted, titleTyped);
 
         // An unusable value (theme mauve) is ignored and said, and the scan goes on. Stopping here
         // put this option and every one to its left into the description.
         if (applied is null)
             notes.Add($"Ignored {key.ToLowerInvariant()} '{unquoted}': {problem}");
         else
+        {
             customization = applied;
+            titleTyped |= key.Equals("title", StringComparison.OrdinalIgnoreCase);
+        }
 
         return beforeKey;
     }
@@ -150,7 +156,7 @@ internal static class InlineCustomization
     /// <summary>The customization with <paramref name="key"/> set, or null and the reason when
     /// <paramref name="value"/> is not usable for it.</summary>
     private static (AppCustomization? Applied, string? Problem) ApplyValue(
-        AppCustomization customization, string key, string value)
+        AppCustomization customization, string key, string value, bool titleTyped)
     {
         switch (key.ToLowerInvariant())
         {
@@ -161,7 +167,7 @@ internal static class InlineCustomization
                 return (customization with
                 {
                     Company = value,
-                    TitlePattern = customization.TitlePattern == AppCustomization.AppPlaceholder
+                    TitlePattern = !titleTyped && customization.TitlePattern == AppCustomization.AppPlaceholder
                         ? AppCustomization.CompanyTitlePattern
                         : customization.TitlePattern,
                 }, null);

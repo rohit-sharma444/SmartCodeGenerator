@@ -164,7 +164,7 @@
     {
         if (_target is null) return;
 
-        _properties = EntityExtractor.ExtractProperties(_target.File);
+        _properties = EntityExtractor.ExtractProperties(_target.File, _target.ClassName);
         _existing = ClassValidationWriter.ExistingRules(_target.File, _target.ClassName);
     }
 

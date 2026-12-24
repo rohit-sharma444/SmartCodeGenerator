@@ -219,4 +219,21 @@ public class PosTaggerTests
 
         Assert.Equal(PartOfSpeech.Determiner, result[tokens[0]]);
     }
+
+    /// <summary>"ed" and "ing" end a verb only when there is a verb before them.</summary>
+    [Theory]
+    [InlineData("bed", PartOfSpeech.Noun)]
+    [InlineData("shed", PartOfSpeech.Noun)]
+    [InlineData("ring", PartOfSpeech.Noun)]
+    [InlineData("glorped", PartOfSpeech.Verb)]
+    [InlineData("glorping", PartOfSpeech.Verb)]
+    [InlineData("tyfed", PartOfSpeech.Verb)]
+    public void Tag_UnknownWordWithAVerbEnding_NeedsAStem(string word, PartOfSpeech expected)
+    {
+        var tokens = new List<TokenAnalysis> { Analysis(word) };
+
+        _tagger.Tag(tokens);
+
+        Assert.Equal(expected, tokens[0].PartOfSpeech);
+    }
 }

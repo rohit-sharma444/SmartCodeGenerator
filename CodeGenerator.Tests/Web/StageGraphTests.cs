@@ -99,10 +99,11 @@ public class StageGraphTests
     {
         var invalidated = StageGraph.Invalidates(BuildStage.Describe);
 
-        Assert.HasCount(5, invalidated);
+        Assert.HasCount(6, invalidated);
         Assert.Contains(BuildStage.Discover, invalidated);
         Assert.Contains(BuildStage.Review, invalidated);
         Assert.Contains(BuildStage.Output, invalidated);
+        Assert.Contains(BuildStage.EntryTemplate, invalidated);
         Assert.Contains(BuildStage.Generate, invalidated);
 
         // What was generated and run came from the old answer, so neither survives it either.
@@ -111,16 +112,17 @@ public class StageGraphTests
 
     [TestMethod]
     public void Changing_the_data_source_invalidates_discovery_onward()
-        => Assert.HasCount(5, StageGraph.Invalidates(BuildStage.Data));
+        => Assert.HasCount(6, StageGraph.Invalidates(BuildStage.Data));
 
     [TestMethod]
     public void Changing_discovery_invalidates_the_review_onward()
     {
         var invalidated = StageGraph.Invalidates(BuildStage.Discover);
 
-        Assert.HasCount(5, invalidated);
+        Assert.HasCount(6, invalidated);
         Assert.Contains(BuildStage.Review, invalidated);
         Assert.Contains(BuildStage.Output, invalidated);
+        Assert.Contains(BuildStage.EntryTemplate, invalidated);
         Assert.Contains(BuildStage.Generate, invalidated);
         Assert.Contains(BuildStage.Run, invalidated);
     }

@@ -396,4 +396,40 @@ public class ChatComposerTests
 
         return context;
     }
+
+    /// <summary>Up twice stayed on the newest command, and Down then went to an older one.</summary>
+    [TestMethod]
+    public void Up_walks_to_older_commands_and_down_walks_back()
+    {
+        using var context = NewContext();
+
+        var composer = context.Render<ChatComposer>(p => p
+            .Add(c => c.History, new List<string> { "status", "list classes", "help" }));
+
+        void Press(string key) => composer.Find("textarea").KeyDown(new KeyboardEventArgs { Key = key });
+        string? Text() => composer.Find("textarea").GetAttribute("value");
+
+        Press("ArrowUp");
+        Assert.AreEqual("help", Text());
+        Press("ArrowUp");
+        Assert.AreEqual("list classes", Text());
+        Press("ArrowUp");
+        Assert.AreEqual("status", Text());
+        Press("ArrowDown");
+        Assert.AreEqual("list classes", Text());
+    }
+
+    /// <summary>There is nothing newer than the empty box.</summary>
+    [TestMethod]
+    public void Down_before_any_up_recalls_nothing()
+    {
+        using var context = NewContext();
+
+        var composer = context.Render<ChatComposer>(p => p
+            .Add(c => c.History, new List<string> { "status", "help" }));
+
+        composer.Find("textarea").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        Assert.IsTrue(string.IsNullOrEmpty(composer.Find("textarea").GetAttribute("value")));
+    }
 }

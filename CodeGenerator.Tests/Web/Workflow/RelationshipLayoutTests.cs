@@ -368,4 +368,23 @@ public class RelationshipLayoutTests
 
     private static RelationshipSource Entity(string name, params string[] targets)
         => new(name, targets);
+
+    /// <summary>Each pass pushed both classes of a cycle further right, leaving empty columns before them.</summary>
+    [TestMethod]
+    public void A_cycle_takes_no_more_columns_than_it_has_classes()
+    {
+        var two = RelationshipLayout.Of([Entity("A", "B"), Entity("B", "A")]);
+        var chain = RelationshipLayout.Of([Entity("A", "B"), Entity("B")]);
+
+        Assert.AreEqual(0, two.Boxes.Min(b => b.X));
+        Assert.AreEqual(chain.Boxes.Max(b => b.X), two.Boxes.Max(b => b.X));
+
+        // Classes that hang off the cycle follow it, with no gap between the columns.
+        var more = RelationshipLayout.Of(
+            [Entity("A", "B"), Entity("B", "C"), Entity("C", "A", "D"), Entity("D"), Entity("E", "A")]);
+        var columns = more.Boxes.Select(b => b.X).Distinct().Order().ToList();
+
+        CollectionAssert.AreEqual(Enumerable.Range(0, 5).Select(i => i * chain.Boxes.Max(b => b.X)).ToList(), columns);
+        Assert.HasCount(5, more.Arrows);
+    }
 }

@@ -65,7 +65,7 @@ public sealed class PosTagger : IPosTagger
             return PartOfSpeech.Noun;
 
         // Common verb endings
-        if (token.EndsWith("ed", StringComparison.Ordinal) || token.EndsWith("ing", StringComparison.Ordinal))
+        if (HasVerbEnding(token, "ed") || HasVerbEnding(token, "ing"))
             return PartOfSpeech.Verb;
 
         // Unknown word-type tokens default to Noun (the standard
@@ -76,6 +76,12 @@ public sealed class PosTagger : IPosTagger
             ? PartOfSpeech.Noun
             : PartOfSpeech.Unknown;
     }
+
+    /// <summary>Whether <paramref name="ending"/> follows something that can be a verb, which has a
+    /// vowel: "book-ed" does, "b-ed", "sh-ed" and "r-ing" do not.</summary>
+    private static bool HasVerbEnding(string word, string ending)
+        => word.EndsWith(ending, StringComparison.Ordinal)
+            && word.AsSpan(0, word.Length - ending.Length).IndexOfAny("aeiouy") >= 0;
 
     private PartOfSpeech Map(string? pos)
     {

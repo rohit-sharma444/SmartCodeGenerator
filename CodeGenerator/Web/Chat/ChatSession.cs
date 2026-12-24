@@ -373,6 +373,9 @@ public sealed class ChatSession
 
         if (load.Ok)
         {
+            // The load changed the selection; a project of the folder left behind must not stay.
+            _currentProject = ProjectManager.CurrentProject;
+
             _journal.Dispose();
             _journal = UndoJournal.ForSession(_workspace.Root, Narrate);
             _recorder = new SessionRecorder(_journal);

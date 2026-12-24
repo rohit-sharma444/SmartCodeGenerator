@@ -108,7 +108,7 @@ internal sealed class BuildAppCommand
                 Environment.GetEnvironmentVariable(NoWebVariable) == "1"))
         {
             var saved = CustomizationDefaults.Load(workspaceRoot);
-            var webStart = Merge(saved, inline);
+            var webStart = Merge(saved, options);
 
             // Asked here, in the console, and before the page opens. Safe because this
             // command is dispatched OUTSIDE CommandColour.Run - deliberately, since it
@@ -182,7 +182,7 @@ internal sealed class BuildAppCommand
             // output changed by a file it never mentioned, which is the same determinism
             // `normalize` protects. Inline options win over it — they were typed just now.
             var saved = CustomizationDefaults.Load(workspaceRoot);
-            var start = Merge(saved, inline);
+            var start = Merge(saved, options);
 
             // Before the wizard, because its Layout step arrives pre-filled with the remembered
             // answer: Enter keeps it, and nothing else would say where it came from.
@@ -217,6 +217,25 @@ internal sealed class BuildAppCommand
 
         HandleFromData(
             description, source, normalize, workspaceRoot, target, customization, reviewAi);
+    }
+
+    /// <summary>
+    /// The saved profile with a typed line over it, reading the title by whether it was typed.
+    /// </summary>
+    /// <remarks>
+    /// A company brings the company title pattern only where there is no title of the user's own,
+    /// and a remembered title is one: `company "Acme"` replaced "Shop Manager" for good.
+    /// </remarks>
+    internal static AppCustomization Merge(AppCustomization saved, InlineOptions typed)
+    {
+        var merged = Merge(saved, typed.Customization);
+
+        if (typed.TitleTyped)
+            return merged with { TitlePattern = typed.Customization.TitlePattern };
+
+        return saved.TitlePattern == AppCustomization.AppPlaceholder
+            ? merged
+            : merged with { TitlePattern = saved.TitlePattern };
     }
 
     /// <summary>
@@ -1610,7 +1629,7 @@ internal sealed class BuildAppCommand
 
         return ModelEditor.AddEntity(model, name, out var added)
             ? $"Added '{added}'."
-            : "Could not add (duplicate or invalid).";
+            : Refused("Could not add (duplicate or invalid).");
     }
 
     /// <summary>
@@ -1680,12 +1699,12 @@ internal sealed class BuildAppCommand
             + $"(e.g. '{verb} status Draft,Approved,Shipped in Order').";
 
         if (parts.Length < 3)
-            return usage;
+            return Refused(usage);
 
         var tail = parts[2];
         var splitAt = tail.LastIndexOf(" in ", StringComparison.OrdinalIgnoreCase);
         if (splitAt < 0)
-            return usage;
+            return Refused(usage);
 
         var valuesText = tail[..splitAt];
         var className = tail[(splitAt + 4)..].Trim();
@@ -1698,7 +1717,7 @@ internal sealed class BuildAppCommand
     private static void Report(bool changed, string ok, string fail)
         => Console.WriteLine(changed ? ok : Refused(fail));
 
-    private static string Refused(string text) =>
+    internal static string Refused(string text) =>
         Scripts.ScriptBuildApp.IsStep ? Scripts.ScriptBuildApp.RefusedMarker + text : text;
 
     private static void PrintModel(CandidateDomainModel model)

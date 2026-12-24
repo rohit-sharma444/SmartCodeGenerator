@@ -119,4 +119,17 @@ public class BuildDiagnosticsTests
         Assert.AreEqual(BuildFixReport.NothingToFix, BuildFixReport.NoFixReason(elsewhere, Root));
         Assert.IsNull(BuildFixReport.NoFixReason([], Root));
     }
+
+    /// <summary>A project with TargetFrameworks gets each error once per framework, named in the suffix.</summary>
+    [TestMethod]
+    public void Parse_DropsTheSameErrorFromEachTargetFramework()
+    {
+        const string error = @"C:\p\A.cs(1,1): error CS0103: The name 'x' does not exist in the current context";
+        var output = error + @" [C:\p\App.csproj::TargetFramework=net8.0]" + "\n"
+            + error + @" [C:\p\App.csproj::TargetFramework=net10.0]";
+
+        var d = BuildDiagnostics.Parse(FixTestSupport.Result(output), Root).Single();
+
+        Assert.AreEqual("The name 'x' does not exist in the current context", d.Message);
+    }
 }

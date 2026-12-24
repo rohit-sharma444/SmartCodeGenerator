@@ -76,4 +76,20 @@ public class NlpCommandMapperTests
         var analysis = NlpActionProvider.Analyze("create a repository for Customer");
         Assert.AreEqual(IntentType.Unknown, NlpCommandMapper.ResolveIntent(analysis));
     }
+
+    /// <summary>The language engine types these as an organization, a place and a URL, not a person,
+    /// and the name then read as part of what to create.</summary>
+    [TestMethod]
+    [DataRow("Customer")]
+    [DataRow("Company")]
+    [DataRow("University")]
+    [DataRow("London")]
+    [DataRow("HttpLog")]
+    public void A_class_name_may_be_any_kind_of_name(string name)
+    {
+        var parsed = CommandFront.Parse($"create a {name} class", Path.GetTempPath());
+
+        Assert.AreEqual(IntentType.CreateClass, parsed.Intent);
+        Assert.AreEqual(name, parsed.ClassName);
+    }
 }

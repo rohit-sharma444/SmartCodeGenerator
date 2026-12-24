@@ -23,7 +23,7 @@
     <div class="file">
         <label>
             Format
-            <select class="answer" value="@_format" @onchange="e => _format = e.Value?.ToString() ?? _format">
+            <select class="answer" value="@_format" @onchange="FormatChosen">
                 @foreach (var key in DataSourceReaders.Keys)
                 {
                     <option value="@key" disabled="@(!Readable(key))">@Label(key)</option>
@@ -163,6 +163,13 @@
         Peek();
     }
 
+    private void FormatChosen(ChangeEventArgs e)
+    {
+        _format = e.Value?.ToString() ?? _format;
+
+        Peek();
+    }
+
     private void PathGiven(ChangeEventArgs e)
     {
         _path = e.Value?.ToString() ?? string.Empty;
@@ -186,6 +193,11 @@
     private void Peek()
     {
         _peek = null;
+
+        // The path box still holds a file when the format changes to SQL. Read as a connection
+        // string, it would wait on a server that is not there.
+        if (IsSql)
+            return;
 
         // Relative to the workspace, as `build app from csv <file>` is.
         var path = DataSourcePath.Resolve(Unquoted(_path), Session.WorkspaceRoot);
@@ -301,8 +313,12 @@
             await using var target = File.Create(destination);
             await source.CopyToAsync(target);
 
+            // Closed before it is read again below.
+            await target.DisposeAsync();
+
             _path = destination;
             _error = null;
+            Peek();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

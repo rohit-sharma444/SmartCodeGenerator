@@ -88,13 +88,13 @@ public static class StageGraph
         {
             BuildStage.Describe =>
                 [BuildStage.Discover, BuildStage.Review, BuildStage.Output,
-                 BuildStage.Generate, BuildStage.Run],
+                 BuildStage.EntryTemplate, BuildStage.Generate, BuildStage.Run],
             BuildStage.Data     =>
                 [BuildStage.Discover, BuildStage.Review, BuildStage.Output,
-                 BuildStage.Generate, BuildStage.Run],
+                 BuildStage.EntryTemplate, BuildStage.Generate, BuildStage.Run],
             BuildStage.Discover =>
                 [BuildStage.Discover, BuildStage.Review, BuildStage.Output,
-                 BuildStage.Generate, BuildStage.Run],
+                 BuildStage.EntryTemplate, BuildStage.Generate, BuildStage.Run],
 
             // Nothing before Generate reads these, so the model is never at stake - but the app
             // Generate WROTE was built from them. These used to invalidate nothing, on the reading

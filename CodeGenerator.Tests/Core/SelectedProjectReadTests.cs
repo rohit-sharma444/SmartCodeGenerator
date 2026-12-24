@@ -154,4 +154,31 @@ public sealed class SelectedProjectReadTests
         Assert.DoesNotContain("AlphaOnly", LastOutput, LastOutput);
         Assert.DoesNotContain("BetaOnly", LastOutput, LastOutput);
     }
+
+    /// <summary>
+    /// `validate project` read only the project the last `create project` made, which `use project`
+    /// does not change, and which stays when another folder is loaded.
+    /// </summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Validate_project_checks_the_selected_project(bool select)
+    {
+        File.WriteAllText(Path.Combine(_workspace, "Alpha", "Broken.cs"), "public class Broken { Missing x; }");
+        var alpha = new ProjectMetaData { Success = true, ProjectPath = Path.Combine(_workspace, "Alpha") };
+
+        if (select)
+            SelectBeta();
+
+        ProjectMetaData? created = alpha;
+        var workspace = select ? _workspace : Path.Combine(_workspace, "Beta");
+
+        var original = Console.Out;
+        using var writer = new StringWriter();
+        Console.SetOut(writer);
+        try { CommandFront.Run("validate project", ref created, [], workspace, _ => { }); }
+        finally { Console.SetOut(original); }
+
+        Assert.DoesNotContain("Missing", writer.ToString(), writer.ToString());
+    }
 }

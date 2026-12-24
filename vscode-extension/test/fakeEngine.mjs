@@ -30,6 +30,8 @@ function handle(line) {
     process.stdout.write('CodeGenerator >> ');
     return;
   }
+  // As CommandLineEditor.ReadRedirectedLine: a top-level line is echoed, an answer is not.
+  process.stdout.write(`${line}\r\n`);
   if (Object.hasOwn(MID_COMMAND_PROMPTS, line)) {
     awaiting = true;
     process.stdout.write(MID_COMMAND_PROMPTS[line]);

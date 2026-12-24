@@ -336,4 +336,18 @@ public class BuildCommandEchoTests
         StringAssert.Contains(echo, "Database=Northwind");
         Assert.DoesNotContain("hunter2", echo, "the password reached the echo");
     }
+
+    /// <summary>
+    /// The Describe box takes Enter as a new line, and the console reads one line at a time: pasted,
+    /// the first line ran a build with half the description and no data source.
+    /// </summary>
+    [TestMethod]
+    public void A_description_of_several_lines_is_echoed_on_one()
+    {
+        var line = BuildCommandEcho.For(Session("a library app\r\n\r\n  where members borrow books"))[0];
+
+        Assert.DoesNotContain("\n", line);
+        Assert.DoesNotContain("\r", line);
+        Assert.AreEqual("a library app where members borrow books", Reparse(line).Request.Description);
+    }
 }

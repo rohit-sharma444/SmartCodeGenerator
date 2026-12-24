@@ -1,4 +1,5 @@
-﻿using AppScaffolding;
+﻿using System.Text.RegularExpressions;
+using AppScaffolding;
 using DataIngestion;
 
 namespace CodeGenerator.Web.Workflow;
@@ -23,12 +24,18 @@ namespace CodeGenerator.Web.Workflow;
 /// the page's Application Type stage answers.
 /// </para>
 /// </remarks>
-internal static class BuildCommandEcho
+internal static partial class BuildCommandEcho
 {
+    /// <summary>A line break, with the blanks around it.</summary>
+    [GeneratedRegex(@"\s*[\r\n]\s*")]
+    private static partial Regex LineBreak { get; }
+
     /// <summary>The line, or lines, that repeat this run.</summary>
     public static IReadOnlyList<string> For(BuildSession session)
     {
-        var line = $"build app: {session.Description.Trim()}";
+        // One line, whatever the Describe box held: the console reads a line at a time, so a pasted
+        // line break ran a build with half the description and no data source.
+        var line = $"build app: {LineBreak.Replace(session.Description.Trim(), " ")}";
 
         if (session.Source is { } source)
             // Redacted, because for SQL the location IS a connection string and this line is

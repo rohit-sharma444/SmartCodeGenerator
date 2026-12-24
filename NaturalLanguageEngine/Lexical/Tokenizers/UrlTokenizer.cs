@@ -15,9 +15,17 @@ internal sealed class UrlTokenizer : ITokenRecognizer
         if (reader.Current is not ('h' or 'H'))
             return false;
 
-        return (reader.Peek(1) is 't' or 'T')
-            && (reader.Peek(2) is 't' or 'T')
-            && (reader.Peek(3) is 'p' or 'P');
+        if (reader.Peek(1) is not ('t' or 'T')
+            || reader.Peek(2) is not ('t' or 'T')
+            || reader.Peek(3) is not ('p' or 'P'))
+            return false;
+
+        // The "://" as well: the four letters alone also start HttpLog and httpClient.
+        var colon = reader.Peek(4) is 's' or 'S' ? 5 : 4;
+
+        return reader.Peek(colon) == ':'
+            && reader.Peek(colon + 1) == '/'
+            && reader.Peek(colon + 2) == '/';
     }
 
     public Token Read(ICharacterReader reader)

@@ -243,4 +243,31 @@ public class CustomizationMergeTests
 
         Assert.AreEqual(typed, BuildAppCommand.Merge(saved, typed));
     }
+
+    private static AppCustomization Typed(AppCustomization saved, string line)
+        => BuildAppCommand.Merge(saved, InlineCustomization.Read(line, AppCustomization.Default));
+
+    /// <summary>The company brings its own title pattern, which replaced a remembered title nobody
+    /// had asked to change - and the page then saved it that way.</summary>
+    [TestMethod]
+    public void A_typed_company_keeps_a_remembered_title()
+    {
+        var saved = AppCustomization.Default with { TitlePattern = "Shop Manager" };
+
+        Assert.AreEqual("Shop Manager", Typed(saved, "a shop company Acme").TitlePattern);
+        Assert.AreEqual("Acme", Typed(saved, "a shop company Acme").Company);
+        Assert.AreEqual("Till", Typed(saved, "a shop company Acme title Till").TitlePattern);
+    }
+
+    [TestMethod]
+    public void A_typed_company_still_brings_its_title_when_none_is_remembered()
+        => Assert.AreEqual(
+            AppCustomization.CompanyTitlePattern,
+            Typed(AppCustomization.Default, "a shop company Acme").TitlePattern);
+
+    /// <summary>It equals the default, so it read as not typed.</summary>
+    [TestMethod]
+    public void A_typed_app_title_replaces_a_remembered_one()
+        => Assert.AreEqual(
+            AppCustomization.AppPlaceholder, Typed(Saved, "a shop title \"{app}\"").TitlePattern);
 }

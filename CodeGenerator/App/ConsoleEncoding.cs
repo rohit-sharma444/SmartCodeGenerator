@@ -17,6 +17,25 @@ namespace CodeGenerator.App;
 /// </remarks>
 internal static class ConsoleEncoding
 {
+    /// <summary>Set to 1 by a caller that pipes its lines in as UTF-8: the VS Code panel, and a
+    /// script's build step.</summary>
+    public const string InputVariable = "CODEGEN_STDIN_UTF8";
+
+    /// <summary>
+    /// Reads piped input as UTF-8 when the caller says it is.
+    /// </summary>
+    /// <remarks>
+    /// .NET reads it in the console's code page, so <c>Café</c> from the panel arrived as
+    /// <c>Caf├⌐</c>. Not for every redirected run: <c>type file | CodeGenerator</c> can send the
+    /// code page's own bytes.
+    /// </remarks>
+    public static void UseUtf8Input()
+    {
+        if (Environment.GetEnvironmentVariable(InputVariable) == "1" && Console.IsInputRedirected)
+            Console.SetIn(new StreamReader(
+                Console.OpenStandardInput(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)));
+    }
+
     /// <summary>
     /// Switches the console to UTF-8. Best-effort: returns false if the host refused.
     /// </summary>

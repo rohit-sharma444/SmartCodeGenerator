@@ -367,4 +367,11 @@ public class InlineCustomizationTests
         Assert.AreEqual(AppTheme.Dark, customization.Theme);
         Assert.AreEqual("Codis Ltd", customization.Company);
     }
+
+    /// <summary>A title of just the application name is still a title that was given.</summary>
+    [TestMethod]
+    public void A_typed_app_title_wins_over_the_company_pattern()
+        => Assert.AreEqual(
+            AppCustomization.AppPlaceholder,
+            Split("a shop company Codis title \"{app}\"").Customization.TitlePattern);
 }

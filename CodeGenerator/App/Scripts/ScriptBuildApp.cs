@@ -85,7 +85,12 @@ internal static class ScriptBuildApp
                 workingDirectory: workspaceRoot,
                 timeout: Timeout,
                 standardInput: input,
-                environment: new Dictionary<string, string> { ["PROJECTPATH"] = workspaceRoot, [StepVariable] = "1" },
+                environment: new Dictionary<string, string>
+                {
+                    ["PROJECTPATH"] = workspaceRoot,
+                    [StepVariable] = "1",
+                    [ConsoleEncoding.InputVariable] = "1",
+                },
                 outputEncoding: new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         }
         catch (Win32Exception ex)

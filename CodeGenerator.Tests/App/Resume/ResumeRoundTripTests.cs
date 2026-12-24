@@ -226,4 +226,19 @@ public class ResumeRoundTripTests
                     $"{c.Name}.{p.Name}:{r.Name}:unique={r.IsUnique}:{string.Join('|', r.AllowedValues)}:{r.RegexPattern}"))
                 .Concat(c.BusinessRules.Select(r => $"{c.Name} business: {r.Describe()}"))
                 .Concat(c.WorkflowRules.Select(r => $"{c.Name} workflow: {r.Describe()}")))];
+
+    /// <summary>`normalize` was typed on the line, and a resume before Discover forgot it.</summary>
+    [TestMethod]
+    public void A_build_left_before_discover_still_normalizes()
+    {
+        var before = new BuildSession(
+            "a shop", _root, AppCustomization.Default, new DataSourceSpec(DataSourceKind.Csv, _csv))
+        {
+            NormalizeAll = true,
+        };
+
+        BuildSnapshotStore.Save(_root, BuildSnapshot.Of(before));
+
+        Assert.IsTrue(ResumedSession.From(BuildSnapshotStore.Load(_root)!, _root, out _).NormalizeAll);
+    }
 }

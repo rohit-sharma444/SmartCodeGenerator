@@ -168,4 +168,36 @@ public sealed class ScriptBuildAppTests
         Assert.IsFalse(ok);
         StringAssert.StartsWith(output.Single(), "Could not start a copy of the tool:");
     }
+
+    /// <summary>Only `rename` and its kind were marked: these printed the refusal and built the app anyway.</summary>
+    [TestMethod]
+    [DataRow("accept 99")]
+    [DataRow("add Book")]
+    [DataRow("order status Open,Closed in Book")]
+    [DataRow("final status Closed")]
+    public void Every_refused_review_answer_fails_the_block(string answer)
+    {
+        var output = new List<string>();
+
+        var ok = ScriptBuildApp.Run(
+            ["build app from csv " + Path.Combine(_root, "books.csv"), answer, "approve console"],
+            _root, output.Add);
+
+        Assert.IsFalse(ok, string.Join(Environment.NewLine, output));
+        Assert.IsTrue(output.Any(l => l.Contains(ScriptBuildApp.RefusedMarker, StringComparison.Ordinal)));
+    }
+
+    /// <summary>The lines go to the copy as UTF-8, and it read them in the console's code page.</summary>
+    [TestMethod]
+    public void A_name_that_is_not_ascii_reaches_the_copy_unchanged()
+    {
+        var file = Path.Combine(_root, "caf\u00e9.csv");
+        File.Copy(Path.Combine(_root, "books.csv"), file);
+        var output = new List<string>();
+
+        var ok = ScriptBuildApp.Run(["build app from csv " + file, "approve console"], _root, output.Add);
+
+        Assert.IsTrue(ok, string.Join(Environment.NewLine, output));
+        Assert.IsTrue(output.Any(l => l.Contains(file, StringComparison.Ordinal)), "the echoed line");
+    }
 }

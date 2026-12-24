@@ -15,7 +15,8 @@ internal sealed partial record BuildDiagnostic(string File, int Line, int Column
 /// </remarks>
 internal static partial class BuildDiagnostics
 {
-    private const string Suffix = @"(?:\s*\[[^\]]*\.csproj\])?\s*$";
+    // "[App.csproj]", or "[App.csproj::TargetFramework=net10.0]" when the project has several.
+    private const string Suffix = @"(?:\s*\[[^\]]*\.csproj(?:::[^\]]*)?\])?\s*$";
 
     [GeneratedRegex(@"^(?<file>.+?)\((?<line>\d+),(?<col>\d+)\):\s*error\s+(?<code>[A-Za-z]+\d+):\s*(?<msg>.*?)" + Suffix, RegexOptions.IgnoreCase)]
     private static partial Regex Located { get; }

@@ -529,6 +529,9 @@ public sealed class BuildSession
             // Same rule as Review, and for the same reason: this node describes the model it is
             // shown beside, so it stays answered for as long as there is one.
             BuildStage.Output => Model is not null,
+
+            // Past Output, so it too can only have been answered while there was a model.
+            BuildStage.EntryTemplate => Model is not null,
             BuildStage.Generate => Generated is not null,
             BuildStage.Run => Started,
             _ => false,

@@ -89,7 +89,7 @@ public static class NlpCommandMapper
             // named like a verb (Book, Lend - NLE tags those Action wherever they sit), or a
             // property NLE merged with its type ("Total decimal" comes back one Object).
             static bool IsName(Entity e) =>
-                e.Type == EntityType.Person
+                e.Type is EntityType.Person or EntityType.Organization or EntityType.Location
                 || (e.Type is EntityType.Action or EntityType.Object
                     && e.Text.Length > 0
                     && char.IsUpper(e.Text[0])

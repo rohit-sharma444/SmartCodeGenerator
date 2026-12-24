@@ -23,6 +23,11 @@ public sealed class RetrievalIntentResolver : IIntentResolver
 
     private IReadOnlyList<StoredVector>? _corpus;
 
+    /// <summary>Whether one embed has finished. The first one also loads the model, which on a slow
+    /// machine takes longer than the whole budget: holding it to the budget declined the first
+    /// phrase of every session, and said nothing about how fast a lookup is.</summary>
+    private bool _warm;
+
     public RetrievalIntentResolver(
         IVectorStore store, IEmbeddingProvider embedder,
         int topK, double floor, double minTopScore, TimeSpan budget)
@@ -62,7 +67,10 @@ public sealed class RetrievalIntentResolver : IIntentResolver
             var watch = Stopwatch.StartNew();
             var query = Similarity.Normalize(_embedder.Embed(input));
 
-            if (ct.IsCancellationRequested || watch.Elapsed > _budget)
+            var tooSlow = _warm && watch.Elapsed > _budget;
+            _warm = true;
+
+            if (ct.IsCancellationRequested || tooSlow)
                 return null;
 
             Unavailable = null;

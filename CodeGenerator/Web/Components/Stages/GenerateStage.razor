@@ -21,7 +21,9 @@
     @if (BuildAppCommand.IsPersistenceAllowed(Target, PersistenceKind.Sqlite))
     {
         <label>Persistence
-            <select class="persistence answer" @onchange="PersistenceChosen">
+            @* Bound, because this markup is drawn again after the overwrite question: unbound, the
+               new box showed JSON while SQLite was still what would be written. *@
+            <select class="persistence answer" value="@PersistenceKey" @onchange="PersistenceChosen">
                 <option value="json">JSON</option>
                 <option value="sqlite">SQLite</option>
             </select>
@@ -284,6 +286,8 @@ else
     /// usable identifier - and, being a name the user chose, is never shortened.</summary>
     private void NameTyped(ChangeEventArgs e)
         => _name = DomainAppName.FromTypedName(e.Value?.ToString() ?? _name);
+
+    private string PersistenceKey => _persistence == PersistenceKind.Sqlite ? "sqlite" : "json";
 
     private void PersistenceChosen(ChangeEventArgs e)
         => _persistence = e.Value?.ToString() == "sqlite"

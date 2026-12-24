@@ -161,4 +161,32 @@ public class StaleGeneratedAppTests
 
         return session;
     }
+
+    /// <summary>
+    /// The box stayed green when the model went, so the user could walk from it straight to
+    /// Generate, past Discover, and write an app from no model.
+    /// </summary>
+    [TestMethod]
+    public void Discarding_the_model_closes_the_entry_template_too()
+    {
+        var session = Generated();
+
+        session.GoTo(BuildStage.Describe);
+        session.SetDescription("a lending library");
+        session.ConfirmPending();
+
+        Assert.IsNull(session.Model);
+        Assert.AreEqual(StageState.Pending, session.StateOf(BuildStage.EntryTemplate));
+    }
+
+    [TestMethod]
+    public void Leaving_the_entry_template_by_another_box_keeps_it_answered()
+    {
+        var session = Generated();
+
+        session.GoTo(BuildStage.EntryTemplate);
+        session.GoTo(BuildStage.Look);
+
+        Assert.AreEqual(StageState.Done, session.StateOf(BuildStage.EntryTemplate));
+    }
 }

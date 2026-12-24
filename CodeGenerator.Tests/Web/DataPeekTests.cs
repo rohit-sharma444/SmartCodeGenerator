@@ -158,4 +158,41 @@ public class DataPeekTests
 
         return new ReadResult(built, null!, "orders.csv", []);
     }
+
+    /// <summary>The line under the box went on describing the file named before the drop.</summary>
+    [TestMethod]
+    public void A_dropped_file_and_a_new_format_are_described_again()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"cg-drop-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        File.WriteAllLines(Path.Combine(root, "books.csv"), ["Title,Pages", "Dune,412", "Emma,320"]);
+
+        try
+        {
+            using var context = new BunitContext();
+
+            var rendered = context.Render<DataStage>(p => p
+                .Add(c => c.Session, new BuildSession("a shop", root, AppCustomization.Default))
+                .Add(c => c.Navigation, new StageNavigation())
+                .Add(c => c.OnAdvance, () => { }));
+
+            rendered.Find("input[type=radio][value=file]").Change(true);
+            rendered.Find("input.path").Change("books.csv");
+            StringAssert.Contains(rendered.Find(".peek").TextContent, "2 rows");
+
+            rendered.FindComponent<Microsoft.AspNetCore.Components.Forms.InputFile>()
+                .UploadFiles(InputFileContent.CreateFromText("A,B,C\n1,2,3\n", "other.csv"));
+            rendered.WaitForAssertion(
+                () => StringAssert.Contains(rendered.Find(".peek").TextContent, "3 columns"),
+                TimeSpan.FromSeconds(10));
+
+            // Not JSON, so there is nothing to say about it read as JSON.
+            rendered.Find("select").Change("json");
+            Assert.IsEmpty(rendered.FindAll(".peek"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }
