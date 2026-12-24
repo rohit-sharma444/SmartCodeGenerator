@@ -42,3 +42,33 @@ jobs:
 
       - name: Test
         run: dotnet test SmartCodeGenerator/SmartCodeGenerator.slnx -c Release --no-build
+
+  # The VS Code extension is TypeScript, so the solution above neither builds nor tests it.
+  # Windows because that is where the extension runs; the tests start real child processes.
+  extension-tests:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: vscode-extension
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: vscode-extension/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # The tests run through tsx, which strips types without checking them.
+      - name: Type check
+        run: npx tsc -p ./ --noEmit
+
+      - name: Test
+        run: npm test
