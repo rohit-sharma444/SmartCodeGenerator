@@ -194,6 +194,18 @@ public class PosTaggerTests
     [InlineData("sibling")]
     [InlineData("seedling")]
     [InlineData("moped")]
+    [InlineData("seabed")]
+    [InlineData("flatbed")]
+    [InlineData("watershed")]
+    [InlineData("newlywed")]
+    [InlineData("thoroughbred")]
+    [InlineData("seaweed")]
+    [InlineData("linseed")]
+    [InlineData("crossbreed")]
+    [InlineData("newsfeed")]
+    [InlineData("misdeed")]
+    [InlineData("creed")]
+    [InlineData("quadruped")]
     public void Tag_NounThatEndsLikeAVerb_IsANoun(string word)
     {
         // Nothing in the spelling separates "seed" from "freed", so the lexicon has to.
@@ -236,8 +248,15 @@ public class PosTaggerTests
     [InlineData("a glorping monthly cost", PartOfSpeech.Verb)]
     [InlineData("the glorping of guests", PartOfSpeech.Verb)]
     [InlineData("customers glorping and guests", PartOfSpeech.Verb)]
-    [InlineData("each glorped and guest", PartOfSpeech.Verb)]
-    public void Tag_UnknownIngWord_AfterAnArticle(string text, PartOfSpeech expected)
+    [InlineData("each glorped", PartOfSpeech.Noun)]
+    [InlineData("every glorped and guest", PartOfSpeech.Noun)]
+    [InlineData("a glorped for guests", PartOfSpeech.Noun)]
+    [InlineData("an unglorped", PartOfSpeech.Noun)]
+    [InlineData("each glorped customer", PartOfSpeech.Verb)]
+    [InlineData("a glorped or cancelled booking", PartOfSpeech.Verb)]
+    [InlineData("the glorped of guests", PartOfSpeech.Verb)]
+    [InlineData("customers glorped and guests", PartOfSpeech.Verb)]
+    public void Tag_UnknownWordWithAVerbEnding_AfterAnArticle(string text, PartOfSpeech expected)
     {
         var tokens = text.Split(' ').Select(w => Analysis(w)).ToList();
 

@@ -81,24 +81,38 @@ public sealed class PosTagger : IPosTagger
     }
 
     /// <summary>
-    /// Whether an -ing word is the thing counted: "each greeting and card", "a hearing for a tenant".
+    /// Whether an -ing or -ed word is the thing counted: "each greeting and card", "a hearing for a
+    /// tenant", "every newlywed".
     /// </summary>
     /// <remarks>
     /// Not before a word it can describe ("a growing business"), and not after "the", which opens
-    /// "the following" far more often than it names a thing.
+    /// "the following" far more often than it names a thing. An -ed word after "a" is not one before
+    /// a conjunction either: "a rented or owned house" describes the house twice.
     /// </remarks>
     private bool IsOneOfSomething(IList<TokenAnalysis> tokens, int index)
     {
-        if (index == 0
-            || !tokens[index].Token.Text.EndsWith("ing", StringComparison.Ordinal)
-            || tokens[index - 1].Token.Text.ToLowerInvariant() is not ("a" or "an" or "each" or "every"))
+        var word = tokens[index].Token.Text;
+        var past = word.EndsWith("ed", StringComparison.Ordinal);
+
+        if (index == 0 || !(past || word.EndsWith("ing", StringComparison.Ordinal)))
+            return false;
+
+        var before = tokens[index - 1].Token.Text.ToLowerInvariant();
+        if (before is not ("a" or "an" or "each" or "every"))
             return false;
 
         if (index + 1 == tokens.Count || tokens[index + 1].Token.Type != TokenType.Word)
             return true;
 
-        return _language.TryGetWord(tokens[index + 1].Token.Text, out var next)
-            && Map(next.PartOfSpeech) is PartOfSpeech.Conjunction or PartOfSpeech.Preposition or PartOfSpeech.Verb;
+        if (!_language.TryGetWord(tokens[index + 1].Token.Text, out var next))
+            return false;
+
+        return Map(next.PartOfSpeech) switch
+        {
+            PartOfSpeech.Preposition or PartOfSpeech.Verb => true,
+            PartOfSpeech.Conjunction => !past || before is "each" or "every",
+            _ => false,
+        };
     }
 
     /// <summary>Whether <paramref name="ending"/> follows something that can be a verb, which has a

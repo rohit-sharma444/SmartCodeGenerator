@@ -36,6 +36,8 @@ public class FreeTextSeedExtractionTests
     [InlineData("a farm that tracks each feed and animal", "Feed")]
     [InlineData("a venue that tracks each wedding and guest", "Wedding")]
     [InlineData("a landlord that tracks each building and tenant", "Building")]
+    [InlineData("a resort that tracks each newlywed and guest", "Newlywed")]
+    [InlineData("a shop that tracks each glorped and customer", "Glorped")]
     public void Extract_ANounThatEndsLikeAVerb_IsASeed(string text, string expected)
     {
         var analysis = EngineBuilder.BuildDefault().Analyzer.Analyze(text);

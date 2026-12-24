@@ -81,7 +81,11 @@ public sealed class EnglishLanguageProvider : ILanguageProvider
         // can be removed and one that never appeared cannot be noticed.
         foreach (var w in new[] { "seed", "feed", "weed", "breed", "reed", "deed", "speed", "moped",
             "building", "wedding", "ceiling", "clothing", "bedding", "housing", "dwelling",
-            "painting", "drawing", "recording", "rating", "hearing", "sibling", "seedling" })
+            "painting", "drawing", "recording", "rating", "hearing", "sibling", "seedling",
+            "seabed", "riverbed", "flatbed", "sunbed", "waterbed", "watershed", "woodshed", "cowshed",
+            "toolshed", "bobsled", "newlywed", "thoroughbred", "purebred", "crossbreed", "seaweed",
+            "aniseed", "linseed", "rapeseed", "birdseed", "newsfeed", "misdeed", "creed", "steed",
+            "biped", "quadruped" })
             yield return Make(w, "noun");
 
         // Common prose verbs. Without these the POS tagger's unknown-word fallback tags them
