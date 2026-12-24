@@ -95,7 +95,7 @@ internal static class ProposalReport
         }
 
         if (!int.TryParse(argument, out var number) || number < 1 || number > all.Count)
-            return $"There is no proposal {argument}. Type `rules` to see them.";
+            return BuildAppCommand.Refused($"There is no proposal {argument}. Type `rules` to see them.");
 
         var picked = all[number - 1];
         picked.Proposal.Accepted = accepted;

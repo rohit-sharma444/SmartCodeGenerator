@@ -126,4 +126,52 @@ public sealed class ResolverTests : IDisposable
 
         Assert.Null(resolver.Resolve("   ", CancellationToken.None));
     }
+
+    /// <summary>The first embed loads the model. That happens once, and it is not the lookup the budget bounds.</summary>
+    [Fact]
+    public void A_slow_model_load_does_not_decline_the_first_phrase()
+    {
+        var seeder = new FakeEmbeddingProvider();
+        var store = SeededStore(seeder);
+        var calls = 0;
+        var embedder = new FakeEmbeddingProvider
+        {
+            OnEmbed = text =>
+            {
+                if (Interlocked.Increment(ref calls) == 1)
+                    Thread.Sleep(1500);
+
+                return seeder.Embed(text);
+            }
+        };
+
+        var resolver = new RetrievalIntentResolver(
+            store, embedder, topK: 3, floor: 0.4, minTopScore: 0.0, budget: TimeSpan.FromSeconds(1));
+
+        Assert.Equal(IntentType.ListClasses, resolver.Resolve("show classes", CancellationToken.None)?.Intent);
+    }
+
+    [Fact]
+    public void A_slow_lookup_after_the_first_is_still_declined()
+    {
+        var seeder = new FakeEmbeddingProvider();
+        var store = SeededStore(seeder);
+        var calls = 0;
+        var embedder = new FakeEmbeddingProvider
+        {
+            OnEmbed = text =>
+            {
+                if (Interlocked.Increment(ref calls) > 1)
+                    Thread.Sleep(1500);
+
+                return seeder.Embed(text);
+            }
+        };
+
+        var resolver = new RetrievalIntentResolver(
+            store, embedder, topK: 3, floor: 0.4, minTopScore: 0.0, budget: TimeSpan.FromSeconds(1));
+
+        Assert.NotNull(resolver.Resolve("show classes", CancellationToken.None));
+        Assert.Null(resolver.Resolve("show classes", CancellationToken.None));
+    }
 }

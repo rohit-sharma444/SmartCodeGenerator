@@ -279,21 +279,21 @@ public sealed class RelationshipLayout
     /// </summary>
     /// <remarks>
     /// A relaxation pass rather than a topological sort, capped at one round per class. Two classes
-    /// pointing at each other is a model the miner can produce and has no valid layering at all;
-    /// the cap ends the relaxation and the back edge is simply drawn pointing left, which is worth
-    /// more than a diagram that throws or loops on a model the user is still allowed to fix.
+    /// pointing at each other is a model the miner can produce and has no valid layering at all, so
+    /// the edge that closes a cycle is left out here and simply drawn pointing left. Left in, each
+    /// pass pushed the whole cycle further right, with empty columns before it.
     /// </remarks>
     private static Dictionary<string, int> Layer(
         IReadOnlyList<string> connected, List<Edge> edges)
     {
         var layer = connected.ToDictionary(n => n, _ => 0, StringComparer.OrdinalIgnoreCase);
+        var forward = WithoutBackEdges(connected, edges);
 
         for (var pass = 0; pass < connected.Count; pass++)
         {
             var moved = false;
 
-            // A self-loop has no column to push its class into: it leaves and returns to one box.
-            foreach (var (from, to, _) in edges.Where(e => !e.Self))
+            foreach (var (from, to, _) in forward)
             {
                 if (layer[to] >= layer[from] + 1)
                     continue;
@@ -307,6 +307,45 @@ public sealed class RelationshipLayout
         }
 
         return layer;
+    }
+
+    /// <summary>
+    /// The edges less each one that closes a cycle, found by walking depth first.
+    /// </summary>
+    /// <remarks>
+    /// Classes nothing points at are walked first, so a cycle is entered where the model enters it.
+    /// A self-loop has no column to push its class into: it leaves and returns to one box.
+    /// </remarks>
+    private static List<Edge> WithoutBackEdges(IReadOnlyList<string> connected, List<Edge> edges)
+    {
+        var from = edges.Where(e => !e.Self).ToLookup(e => e.From, StringComparer.OrdinalIgnoreCase);
+        var pointedAt = edges.Where(e => !e.Self).Select(e => e.To).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var open = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var forward = new List<Edge>();
+
+        foreach (var name in connected.OrderBy(pointedAt.Contains))
+            Walk(name);
+
+        return forward;
+
+        void Walk(string name)
+        {
+            if (done.Contains(name) || !open.Add(name))
+                return;
+
+            foreach (var edge in from[name])
+            {
+                if (open.Contains(edge.To))
+                    continue;
+
+                forward.Add(edge);
+                Walk(edge.To);
+            }
+
+            open.Remove(name);
+            done.Add(name);
+        }
     }
 
     /// <summary>

@@ -187,4 +187,61 @@ public class ResumedSessionTests
 
         Assert.AreEqual(BuildStage.Review, session.Current);
     }
+
+    /// <summary>
+    /// The replay ran on to Discover whatever stage was left, then walked to the end of the graph to
+    /// come back, so every later box read as answered. Clicking Review then read a model that was
+    /// not there.
+    /// </summary>
+    [TestMethod]
+    [DataRow(nameof(BuildStage.AppType))]
+    [DataRow(nameof(BuildStage.Data))]
+    [DataRow(nameof(BuildStage.Look))]
+    [DataRow(nameof(BuildStage.Discover))]
+    public void A_build_left_before_its_model_leaves_the_later_stages_unanswered(string left)
+    {
+        var stage = Enum.Parse<BuildStage>(left);
+
+        var session = ResumedSession.From(
+            new BuildSnapshot { Description = "a shop", AppType = "wpf", Stage = left },
+            Path.GetTempPath(), out _);
+
+        Assert.AreEqual(stage, session.Current);
+        Assert.AreEqual(StageState.Active, session.StateOf(stage));
+
+        foreach (var node in StageGraph.Nodes.Where(n => n.Stage < stage))
+            Assert.AreEqual(StageState.Done, session.StateOf(node.Stage), node.Stage.ToString());
+
+        foreach (var node in StageGraph.Nodes.Where(n => n.Stage > stage))
+            Assert.AreEqual(StageState.Pending, session.StateOf(node.Stage), node.Stage.ToString());
+    }
+
+    /// <summary>A snapshot saved by a page that let the user onto Review with no model.</summary>
+    [TestMethod]
+    public void A_stage_that_needs_the_model_resumes_on_discover_without_one()
+    {
+        var session = ResumedSession.From(
+            new BuildSnapshot { Description = "a shop", AppType = "wpf", Stage = nameof(BuildStage.Review) },
+            Path.GetTempPath(), out _);
+
+        Assert.AreEqual(BuildStage.Discover, session.Current);
+    }
+
+    /// <summary>Nothing was written, so no box may say that something was.</summary>
+    [TestMethod]
+    public void Going_back_with_a_model_keeps_review_and_not_generate()
+    {
+        var session = ResumedSession.From(
+            new BuildSnapshot
+            {
+                Description = "a shop", AppType = "wpf", Stage = nameof(BuildStage.Look),
+                Entities = [new BuildSnapshot.Entity { Name = "Book" }],
+            },
+            Path.GetTempPath(), out _);
+
+        Assert.AreEqual(BuildStage.Look, session.Current);
+        Assert.AreEqual(StageState.Done, session.StateOf(BuildStage.Review));
+        Assert.AreEqual(StageState.Pending, session.StateOf(BuildStage.Generate));
+        Assert.AreEqual(StageState.Pending, session.StateOf(BuildStage.Run));
+    }
 }

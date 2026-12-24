@@ -100,4 +100,27 @@ public class TokenizerTests
 
         Assert.Equal(2, tokens.Count);
     }
+
+    [Theory]
+    [InlineData("HttpLog")]
+    [InlineData("https")]
+    [InlineData("httpClient")]
+    public void Tokenize_AWordThatStartsWithHttp_IsAWord(string word)
+    {
+        var token = _tokenizer.Tokenize(word + ",Order")[0];
+
+        Assert.Equal(TokenType.Word, token.Type);
+        Assert.Equal(word, token.Text);
+    }
+
+    /// <summary>Text pasted from Word or a phone has the curly apostrophe; one closing a quotation
+    /// is not part of the word.</summary>
+    [Fact]
+    public void Tokenize_ACurlyApostrophe_JoinsAWordOnlyBeforeALetter()
+    {
+        var words = _tokenizer.Tokenize("my shop\u2019s \u2018orders\u2019 page")
+            .Where(t => t.Type == TokenType.Word).Select(t => t.Text);
+
+        Assert.Equal(["my", "shop\u2019s", "orders", "page"], words);
+    }
 }

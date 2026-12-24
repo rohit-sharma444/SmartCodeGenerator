@@ -1,7 +1,7 @@
 // vscode-extension/test/prompt.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { PROMPT, echoPrefix, isClear, isPromptEcho, stripTrailingPrompt } from '../media/prompt.js';
+import { PROMPT, dropEcho, echoPrefix, isClear, isPromptEcho, stripTrailingPrompt } from '../media/prompt.js';
 
 test('PROMPT is the CLI prompt string, trailing space included', () => {
   assert.strictEqual(PROMPT, 'CodeGenerator >> ');
@@ -91,4 +91,18 @@ test('isClear: anything else is a command for the engine', () => {
   for (const text of ['', '   ', 'clearly', 'clear all', 'clsx', 'help', 'create Clear class']) {
     assert.strictEqual(isClear(text), false, `expected ${JSON.stringify(text)} not to clear`);
   }
+});
+
+// What really arrives: the prompt came in an earlier chunk (the panel only takes input after it),
+// so the echo is the bare command, first in the output of the command.
+test('dropEcho: the echo of the submitted command is dropped, once', () => {
+  assert.deepStrictEqual(dropEcho('help\r\nCommands:\r\n', 'help'), { text: 'Commands:\r\n', pending: null });
+  assert.deepStrictEqual(dropEcho('help\r\n', 'help'), { text: '', pending: null });
+  assert.deepStrictEqual(dropEcho('help\r\n', null), { text: 'help\r\n', pending: null }, 'nothing submitted');
+});
+
+test('dropEcho: only the first line can be the echo', () => {
+  assert.deepStrictEqual(
+    dropEcho('Created Foo\nhelp\n', 'help'), { text: 'Created Foo\nhelp\n', pending: null });
+  assert.deepStrictEqual(dropEcho('', 'help'), { text: '', pending: 'help' }, 'still to come');
 });

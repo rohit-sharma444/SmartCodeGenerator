@@ -189,4 +189,20 @@ public class ValidationPageTests
         // address, which has no parameters for either.
         StringAssert.DoesNotMatch(href!, new System.Text.RegularExpressions.Regex("class=|file="));
     }
+
+    /// <summary>A rule can only be added to the class the page is about.</summary>
+    [TestMethod]
+    public void Lists_no_property_of_another_type_in_the_file()
+    {
+        File.WriteAllText(_file,
+            "namespace Acme { public class Employee { public int Age { get; set; } } "
+            + "public class Payslip { public decimal Gross { get; set; } } }");
+
+        using var context = NewContext();
+
+        var listed = Open(context, "Employee", _file).Find(".val-props").TextContent;
+
+        StringAssert.Contains(listed, "Age");
+        Assert.DoesNotContain("Gross", listed);
+    }
 }

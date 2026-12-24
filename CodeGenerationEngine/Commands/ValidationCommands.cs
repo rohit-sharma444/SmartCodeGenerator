@@ -407,9 +407,12 @@ public static class ValidationCommands
     /// </summary>
     private static CommandOutcome HandleValidateProject(CommandExecutionContext ctx)
     {
-        var root = string.IsNullOrWhiteSpace(ctx.CurrentProject?.ProjectPath)
-            ? ctx.WorkspaceRoot
-            : ctx.CurrentProject!.ProjectPath;
+        // The selection first, as ProjectLocator reads it: ctx.CurrentProject is the project the last
+        // `create project` made, which `use project` does not change. Neither counts outside the
+        // workspace, where a load of another folder leaves them.
+        var root = new[] { ProjectManager.CurrentProject?.ProjectPath, ctx.CurrentProject?.ProjectPath }
+            .FirstOrDefault(path => !string.IsNullOrWhiteSpace(path) && PathHelper.IsWithin(path, ctx.WorkspaceRoot))
+            ?? ctx.WorkspaceRoot;
 
         var result = ProjectCompiler.CompileWorkspace(root);
 

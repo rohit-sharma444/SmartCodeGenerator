@@ -26,7 +26,8 @@ internal sealed class WordTokenizer : ITokenRecognizer
             char c = reader.Current;
 
             if (!CharacterClassifier.IsLetterOrDigit(c) &&
-                !CharacterClassifier.IsWordConnector(c))
+                !CharacterClassifier.IsWordConnector(c) &&
+                !IsCurlyApostrophe(reader))
                 break;
 
             builder.Append(c);
@@ -41,4 +42,9 @@ internal sealed class WordTokenizer : ITokenRecognizer
             start,
             builder.Length);
     }
+
+    /// <summary>The apostrophe Word and phones type, inside a word. The same character also closes
+    /// a quotation, where no letter follows it.</summary>
+    private static bool IsCurlyApostrophe(ICharacterReader reader)
+        => reader.Current == '\u2019' && CharacterClassifier.IsLetter(reader.Peek(1));
 }

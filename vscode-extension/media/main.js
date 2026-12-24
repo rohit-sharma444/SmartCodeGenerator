@@ -1,5 +1,5 @@
 // vscode-extension/media/main.js
-import { PROMPT, echoPrefix, isClear, isPromptEcho, stripTrailingPrompt } from './prompt.js';
+import { PROMPT, dropEcho, echoPrefix, isClear, isPromptEcho, stripTrailingPrompt } from './prompt.js';
 
 const vscode = acquireVsCodeApi();
 const transcript = document.getElementById('transcript');
@@ -15,6 +15,8 @@ let refocusWhenReady = false;
 // The last line handed to the engine, so its redirected-mode echo of that line can be
 // recognised and dropped instead of appearing in the transcript twice. See isPromptEcho.
 let lastSubmitted = '';
+// The command whose echo has not arrived yet, or null. See dropEcho.
+let pendingEcho = null;
 
 // Single source of truth: the label and the transcript echo both come from PROMPT.
 // Trailing space trimmed because the flex `gap` provides the spacing on screen.
@@ -52,6 +54,8 @@ form.addEventListener('submit', (e) => {
     histIndex = history.length;
   }
   lastSubmitted = text;
+  // The engine echoes a command, not an answer to a question of its own.
+  pendingEcho = state === 'prompting' ? null : text;
   vscode.postMessage({ type: 'submit', text });
   input.value = '';
 });
@@ -83,10 +87,13 @@ window.addEventListener('message', (event) => {
       // Two separate duplications to remove, both from the engine's own prompt handling:
       //   1. the bare `CodeGenerator >> ` it writes before reading  -> stripTrailingPrompt
       //   2. `CodeGenerator >> <command>`, its echo of the line it just read under redirection
-      //      (CommandLineEditor.ReadRedirectedLine)                 -> isPromptEcho, per line
+      //      (CommandLineEditor.ReadRedirectedLine)                 -> isPromptEcho, per line,
+      //      or the bare `<command>` when the prompt came in an earlier chunk -> dropEcho
       // The panel renders the prompt itself, as the gutter label and as its own echo, so neither
       // belongs in the transcript.
-      const text = stripTrailingPrompt(msg.chunk)
+      const echo = dropEcho(stripTrailingPrompt(msg.chunk), pendingEcho);
+      pendingEcho = echo.pending;
+      const text = echo.text
         .split('\n')
         .filter(line => !isPromptEcho(line, lastSubmitted))
         .join('\n')
@@ -98,6 +105,7 @@ window.addEventListener('message', (event) => {
     // review loop, batch's approvals). It cannot proceed until answered, so input stays
     // enabled — and takes focus, since the answer is the only thing that unblocks it.
     state = msg.state;
+    if (state === 'starting' || state === 'stopped') pendingEcho = null;
 
     const disable = msg.state === 'busy' || msg.state === 'starting' || msg.state === 'stopped';
 

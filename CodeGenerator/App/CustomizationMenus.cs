@@ -114,7 +114,9 @@ internal static class CustomizationMenus
         {
             ValueChoice.Kept => start.Company,
             ValueChoice.None => string.Empty,
-            _ => company.Value.Text,
+
+            // As the typed prompts do: a blank answer is not a value. "None" is the row that clears.
+            _ => CustomizationWizard.ParseOptional(company.Value.Text, start.Company) ?? string.Empty,
         };
 
         var theme = choose("Theme", ["None", "Light", "Dark"], (int)start.Theme);
@@ -221,13 +223,13 @@ internal static class CustomizationMenus
             {
                 ValueChoice.Kept => start.Transactions,
                 ValueChoice.None => string.Empty,
-                _ => transactions.Value.Text,
+                _ => CustomizationWizard.ParseOptional(transactions.Value.Text, start.Transactions) ?? string.Empty,
             },
             Masters = masters.Value.Choice switch
             {
                 ValueChoice.Kept => start.Masters,
                 ValueChoice.None => string.Empty,
-                _ => masters.Value.Text,
+                _ => CustomizationWizard.ParseOptional(masters.Value.Text, start.Masters) ?? string.Empty,
             },
             Login = login.Value,
         };

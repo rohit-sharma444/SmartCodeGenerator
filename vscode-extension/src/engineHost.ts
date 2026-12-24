@@ -85,7 +85,8 @@ export class EngineHost {
     this.tail = '';
     const child = spawn(this.opts.command, this.args, {
       cwd: this.opts.cwd,
-      env: this.opts.env ?? process.env,
+      // stdin is written as UTF-8 below; without this the CLI reads it in the console's code page.
+      env: { ...(this.opts.env ?? process.env), CODEGEN_STDIN_UTF8: '1' },
     });
     this.child = child;
     child.stdout!.setEncoding('utf8');

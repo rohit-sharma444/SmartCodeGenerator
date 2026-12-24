@@ -91,6 +91,10 @@ internal sealed class BuildSnapshot
     /// </remarks>
     public List<Normalization>? Normalized { get; set; }
 
+    /// <summary>Whether <c>normalize</c> was typed on the line: before Discover has run nothing is
+    /// ticked yet, so <see cref="Normalized"/> cannot say it.</summary>
+    public bool? NormalizeAll { get; set; }
+
     internal sealed class Entity
     {
         public string? Name { get; set; }
@@ -268,6 +272,7 @@ internal sealed class BuildSnapshot
             NamespacePrefix = customization.NamespacePrefix,
             Layout = customization.Layout?.ToString(),
             EntryTemplate = customization.EntryTemplate?.ToString(),
+            NormalizeAll = session.NormalizeAll,
         };
 
         if (session.Source is { } source)

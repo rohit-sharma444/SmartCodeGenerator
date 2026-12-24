@@ -17,12 +17,13 @@ internal static class WorkflowCommands
 
         var (field, proposal, error) = FindTheStatusProposal(model, className, stated);
         if (error is not null)
-            return error;
+            return BuildAppCommand.Refused(error);
 
         var discovered = proposal!.Rule.AllowedValues;
 
         if (stated.Length != discovered.Count || !discovered.All(v => stated.Contains(v)))
-            return $"Order must name every discovered value exactly once: {string.Join(", ", discovered)}.";
+            return BuildAppCommand.Refused(
+                $"Order must name every discovered value exactly once: {string.Join(", ", discovered)}.");
 
         proposal.Order = stated;
         return $"Order set for {className}.{field}: {string.Join(" -> ", stated)}.";
@@ -34,13 +35,14 @@ internal static class WorkflowCommands
 
         var (field, proposal, error) = FindTheStatusProposal(model, className, stated);
         if (error is not null)
-            return error;
+            return BuildAppCommand.Refused(error);
 
         var discovered = proposal!.Rule.AllowedValues;
         var unknown = stated.Where(v => !discovered.Contains(v)).ToList();
 
         if (unknown.Count > 0)
-            return $"'{string.Join("', '", unknown)}' was not discovered in {className}.{field}.";
+            return BuildAppCommand.Refused(
+                $"'{string.Join("', '", unknown)}' was not discovered in {className}.{field}.");
 
         var finals = new HashSet<string>(proposal.FinalValues);
         foreach (var value in stated)

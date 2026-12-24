@@ -41,6 +41,22 @@ var dumpPath = positional.Length > 0
     ? positional[0]
     : Path.Combine(Path.GetDirectoryName(databasePath)!, "enwiki-latest-pages-articles.xml.bz2");
 
+// These three jobs work on a store that exists. Opening one creates it, so a mistyped path used to
+// leave an empty store there and report success.
+if ((setDateOnly || update || indexOnly) && !File.Exists(databasePath))
+{
+    Console.Error.WriteLine($"Store not found: {databasePath}");
+    return 1;
+}
+
+// Checked before the date is recorded: a store that says it was built from a dump nobody could read
+// skips the increments between the two dates for good.
+if (!setDateOnly && !update && !indexOnly && !File.Exists(dumpPath))
+{
+    Console.Error.WriteLine($"Dump not found: {dumpPath}");
+    return 1;
+}
+
 if (dumpDate is not null)
 {
     if (!int.TryParse(dumpDate, out var recorded) || recorded is < 20010101 or > 21001231)
@@ -130,12 +146,6 @@ if (indexOnly)
 
     Console.WriteLine($"Indexed {storeOnly.ArticleCount:N0} articles in {clockOnly.Elapsed:hh\\:mm\\:ss}.");
     return 0;
-}
-
-if (!File.Exists(dumpPath))
-{
-    Console.Error.WriteLine($"Dump not found: {dumpPath}");
-    return 1;
 }
 
 Console.WriteLine($"Dump:  {dumpPath}");

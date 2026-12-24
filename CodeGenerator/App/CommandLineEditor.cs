@@ -115,14 +115,7 @@ internal sealed class CommandLineEditor
                     break;
 
                 default:
-                    if (!char.IsControl(key.KeyChar))
-                    {
-                        buffer.Insert(cursorPosition, key.KeyChar);
-                        cursorPosition++;
-
-                        //ResetSuggestions();
-                    }
-
+                    HandleCharacter(key.KeyChar, buffer, ref cursorPosition);
                     break;
             }
             var suggestions = GetCommandHints(
@@ -210,7 +203,20 @@ internal sealed class CommandLineEditor
            && !HistoryCommand.IsHistory(command)
            && (history.Count == 0 || !string.Equals(history[^1], command, StringComparison.Ordinal));
 
-    private void HandleTab(
+    /// <summary>Inserts a typed character at the cursor; a control character is not text.</summary>
+    internal void HandleCharacter(char typed, List<char> buffer, ref int cursorPosition)
+    {
+        if (char.IsControl(typed))
+            return;
+
+        buffer.Insert(cursorPosition, typed);
+        cursorPosition++;
+
+        // The list was for the text before this: TAB went on through it and replaced the line.
+        ResetSuggestions();
+    }
+
+    internal void HandleTab(
         ref List<char> buffer,
         ref int cursorPosition)
     {

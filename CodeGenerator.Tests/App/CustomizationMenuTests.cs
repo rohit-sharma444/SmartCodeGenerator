@@ -438,4 +438,24 @@ public class CustomizationMenuTests
         Assert.IsNotNull(result);
         Assert.IsNull(result.EntryTemplate);
     }
+
+    /// <summary>Enter at the prompt behind the row is no answer; "None" is the row that clears.</summary>
+    [TestMethod]
+    [DataRow("Transactions")]
+    [DataRow("Masters")]
+    [DataRow("Company name")]
+    public void A_blank_typed_value_keeps_the_one_in_hand(string question)
+    {
+        var saved = AppCustomization.Default with
+        {
+            Transactions = "Order,Invoice", Masters = "Customer", Company = "Codis Ltd",
+        };
+
+        var (result, _) = Run(saved, Answering(question, 2), typed: "\n");
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual("Order,Invoice", result.Transactions);
+        Assert.AreEqual("Customer", result.Masters);
+        Assert.AreEqual("Codis Ltd", result.Company);
+    }
 }

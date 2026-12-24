@@ -99,12 +99,32 @@ public class GenerateAddOnlyTests
         CollectionAssert.AreEqual(before, File.ReadAllBytes(customer), "an existing class was rewritten");
     }
 
+    /// <summary>The box was drawn again as JSON while SQLite was still what would be written.</summary>
+    [TestMethod]
+    public void The_chosen_persistence_is_still_shown_after_the_overwrite_question()
+    {
+        var session = WrittenThenGrown(out _, target: new ConsoleTarget());
+
+        using var context = new BunitContext();
+        var rendered = context.Render<GenerateStage>(p => p
+            .Add(c => c.Session, session)
+            .Add(c => c.Navigation, new StageNavigation())
+            .Add(c => c.OnAdvance, () => { }));
+
+        rendered.Find("select.persistence").Change("sqlite");
+        rendered.Find("button.write").Click();
+        rendered.Find("button.overwrite-rename").Click();
+
+        Assert.AreEqual("sqlite", rendered.Find("select.persistence").GetAttribute("value"));
+    }
+
     /// <summary>An app written from Customer, and a session whose model has since grown a
     /// Supplier - or not, when <paramref name="grow"/> is false.</summary>
-    private BuildSession WrittenThenGrown(out string customerFile, bool grow = true)
+    private BuildSession WrittenThenGrown(
+        out string customerFile, bool grow = true, ITargetScaffolder? target = null)
     {
         var session = new BuildSession("a shop", _root, AppCustomization.Default);
-        session.SetTarget(new WpfTarget());
+        session.SetTarget(target ?? new WpfTarget());
         session.Advance();
         session.SetNoData();
         session.Advance();
