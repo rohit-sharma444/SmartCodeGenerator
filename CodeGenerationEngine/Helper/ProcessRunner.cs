@@ -57,8 +57,8 @@ public static class ProcessRunner
         // Both pipes must be drained concurrently. Reading one to the end while the
         // child fills the other blocks the child on write and us on read: `dotnet add
         // package` emits enough restore output to hit this every time.
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
+        var stdout = OnItsOwnThread(process.StandardOutput.ReadToEnd);
+        var stderr = OnItsOwnThread(process.StandardError.ReadToEnd);
 
         var limit = timeout ?? DefaultTimeout;
         var limitMs = (int)Math.Clamp(limit.TotalMilliseconds, 0, int.MaxValue);
@@ -81,14 +81,10 @@ public static class ProcessRunner
     /// Same as <see cref="Run"/>, but hands each output line over as it arrives.
     /// </summary>
     /// <remarks>
-    /// <see cref="Run"/> reads both streams with <c>ReadToEndAsync</c>, so nothing it runs can
-    /// report progress — a three-minute build appears all at once at the end. This overload
+    /// <see cref="Run"/> reads both streams to the end, so nothing it runs can report progress
+    /// — a three-minute build appears all at once at the end. This overload
     /// exists for the callers that want to show it happening, and accumulates the same complete
     /// output into its result so it is a drop-in replacement.
-    /// <para>
-    /// <see cref="Run"/> is deliberately untouched: its existing callers and their tests depend
-    /// on it exactly as it is.
-    /// </para>
     /// </remarks>
     /// <param name="onLine">
     /// Called on a background thread, once per line, for both stdout and stderr, never
@@ -142,24 +138,14 @@ public static class ProcessRunner
 
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
-        var stdoutEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var stderrEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Each line is handed over under this gate, and once closed nothing more is: after a
         // timeout the readers still had lines in the pipe, which reached onLine after this had
         // returned, or were lost when the process was disposed.
         var gate = new object();
         var closed = false;
-        void Collect(string? line, StringBuilder sink, TaskCompletionSource ended)
+        void Collect(string line, StringBuilder sink)
         {
-            // A null Data is the stream closing, not an empty line — forwarding it would hand the
-            // caller a blank line for every process that ever exits.
-            if (line is null)
-            {
-                ended.TrySetResult();
-                return;
-            }
-
             lock (gate)
             {
                 if (closed)
@@ -170,12 +156,12 @@ public static class ProcessRunner
             }
         }
 
-        process.OutputDataReceived += (_, e) => Collect(e.Data, stdout, stdoutEnded);
-        process.ErrorDataReceived += (_, e) => Collect(e.Data, stderr, stderrEnded);
-
         process.Start();
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
+        Task[] readers =
+        [
+            OnItsOwnThread(() => ReadLines(process.StandardOutput, line => Collect(line, stdout))),
+            OnItsOwnThread(() => ReadLines(process.StandardError, line => Collect(line, stderr))),
+        ];
 
         // Written whole and closed, so a child reading to end-of-input sees it end.
         if (standardInput is not null)
@@ -194,7 +180,7 @@ public static class ProcessRunner
             // Killing the tree closes the pipes, so the readers reach their end once they have
             // handed over what was already written; a wedged grandchild holding a pipe open is
             // why this wait is bounded.
-            var drained = Task.WaitAll([stdoutEnded.Task, stderrEnded.Task], DrainTimeout);
+            var drained = Task.WaitAll(readers, DrainTimeout);
             lock (gate)
                 closed = true;
 
@@ -209,12 +195,47 @@ public static class ProcessRunner
             return new ProcessResult(-1, Text(stdout), Text(stderr), TimedOut: true);
         }
 
-        // The timed overload returns as soon as the child exits; the parameterless one
-        // additionally waits for the async readers to reach end-of-file, without which the last
-        // lines can be missing from both the callback and the result.
-        process.WaitForExit();
+        // The child has exited, but its last lines may still be in the pipe: without this they can
+        // be missing from both the callback and the result.
+        Task.WaitAll(readers);
 
         return new ProcessResult(process.ExitCode, Text(stdout), Text(stderr), TimedOut: false);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="read"/> on a thread of its own rather than the pool's.
+    /// </summary>
+    /// <remarks>
+    /// Reading a pipe through the pool waits for a free pool thread. With every one of them blocked,
+    /// nothing read the output: a command that succeeded came back with none, and after a timeout
+    /// the lines already written were lost.
+    /// </remarks>
+    private static Task<T> OnItsOwnThread<T>(Func<T> read)
+        => Task.Factory.StartNew(
+            read, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    /// <inheritdoc cref="OnItsOwnThread{T}(Func{T})"/>
+    private static Task OnItsOwnThread(Action read)
+        => Task.Factory.StartNew(
+            read, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    private static void ReadLines(StreamReader reader, Action<string> onLine)
+    {
+        while (NextLine(reader) is { } line)
+            onLine(line);
+    }
+
+    /// <summary>The next line, or null at the end of the stream or once the pipe is broken.</summary>
+    private static string? NextLine(StreamReader reader)
+    {
+        try
+        {
+            return reader.ReadLine();
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The accumulated text, read under the same lock the handlers append under.</summary>

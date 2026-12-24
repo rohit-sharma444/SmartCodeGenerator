@@ -227,6 +227,25 @@ public class PosTaggerTests
         Assert.Equal(PartOfSpeech.Verb, tokens[0].PartOfSpeech);
     }
 
+    /// <summary>One of something is a noun, listed or not; before another word it can describe it.</summary>
+    [Theory]
+    [InlineData("each glorping", PartOfSpeech.Noun)]
+    [InlineData("every glorping and guest", PartOfSpeech.Noun)]
+    [InlineData("a glorping for guests", PartOfSpeech.Noun)]
+    [InlineData("a glorping business", PartOfSpeech.Verb)]
+    [InlineData("a glorping monthly cost", PartOfSpeech.Verb)]
+    [InlineData("the glorping of guests", PartOfSpeech.Verb)]
+    [InlineData("customers glorping and guests", PartOfSpeech.Verb)]
+    [InlineData("each glorped and guest", PartOfSpeech.Verb)]
+    public void Tag_UnknownIngWord_AfterAnArticle(string text, PartOfSpeech expected)
+    {
+        var tokens = text.Split(' ').Select(w => Analysis(w)).ToList();
+
+        _tagger.Tag(tokens);
+
+        Assert.Equal(expected, tokens[1].PartOfSpeech);
+    }
+
     [Fact]
     public void Tag_NumericToken_InfersNumeral()
     {

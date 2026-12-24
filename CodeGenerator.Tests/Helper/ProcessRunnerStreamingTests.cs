@@ -72,17 +72,25 @@ public class ProcessRunnerStreamingTests
         var lines = new List<string>();
         var returned = false;
         var late = 0;
-        var timeout = TimeSpan.FromSeconds(3);
+        var timeout = TimeSpan.FromSeconds(6);
 
         // The consumer holds its first line until a second after the timeout, so the other lines
         // are still in the pipe when the child is killed. Not a sleep per line: under the load of
         // the full suite a timed consumer and the child's own writes raced.
         using var release = new ManualResetEventSlim();
-        using var timer = new Timer(_ => release.Set(), null, timeout + TimeSpan.FromSeconds(1), Timeout.InfiniteTimeSpan);
 
-        // 200 short lines fit in the pipe at once; then the child waits until it is killed.
+        // A thread, not a Timer: a timer fires on the pool, which the full suite can keep busy.
+        new Thread(() =>
+        {
+            Thread.Sleep(timeout + TimeSpan.FromSeconds(1));
+            release.Set();
+        }) { IsBackground = true }.Start();
+
+        // 200 short lines fit in the pipe at once; then the child waits until it is killed. Typed
+        // from a file, not echoed one by one: a busy machine killed it before it had written them all.
+        using var written = new TempFile(string.Concat(Enumerable.Range(1, 200).Select(i => $"line {i}\r\n")));
         var result = ProcessRunner.RunStreaming(
-            "cmd.exe", "/c (for /L %i in (1,1,200) do @echo line %i) & ping -n 60 127.0.0.1 > nul",
+            "cmd.exe", $"/c type \"{written.Path}\" & ping -n 60 127.0.0.1 > nul",
             line =>
             {
                 release.Wait();
@@ -104,5 +112,15 @@ public class ProcessRunnerStreamingTests
             Assert.HasCount(200, lines);
             StringAssert.Contains(result.StandardOutput, "line 200");
         }
+    }
+
+    private sealed class TempFile : IDisposable
+    {
+        public TempFile(string text) => File.WriteAllText(Path, text);
+
+        public string Path { get; } = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), $"scg-lines-{Guid.NewGuid():N}.txt");
+
+        public void Dispose() => File.Delete(Path);
     }
 }

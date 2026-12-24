@@ -64,6 +64,9 @@ public sealed class PosTagger : IPosTagger
         if (char.IsUpper(token.FirstOrDefault()))
             return PartOfSpeech.Noun;
 
+        if (IsOneOfSomething(tokens, index))
+            return PartOfSpeech.Noun;
+
         // Common verb endings
         if (HasVerbEnding(token, "ed") || HasVerbEnding(token, "ing"))
             return PartOfSpeech.Verb;
@@ -75,6 +78,27 @@ public sealed class PosTagger : IPosTagger
         return tokens[index].Token.Type == TokenType.Word
             ? PartOfSpeech.Noun
             : PartOfSpeech.Unknown;
+    }
+
+    /// <summary>
+    /// Whether an -ing word is the thing counted: "each greeting and card", "a hearing for a tenant".
+    /// </summary>
+    /// <remarks>
+    /// Not before a word it can describe ("a growing business"), and not after "the", which opens
+    /// "the following" far more often than it names a thing.
+    /// </remarks>
+    private bool IsOneOfSomething(IList<TokenAnalysis> tokens, int index)
+    {
+        if (index == 0
+            || !tokens[index].Token.Text.EndsWith("ing", StringComparison.Ordinal)
+            || tokens[index - 1].Token.Text.ToLowerInvariant() is not ("a" or "an" or "each" or "every"))
+            return false;
+
+        if (index + 1 == tokens.Count || tokens[index + 1].Token.Type != TokenType.Word)
+            return true;
+
+        return _language.TryGetWord(tokens[index + 1].Token.Text, out var next)
+            && Map(next.PartOfSpeech) is PartOfSpeech.Conjunction or PartOfSpeech.Preposition or PartOfSpeech.Verb;
     }
 
     /// <summary>Whether <paramref name="ending"/> follows something that can be a verb, which has a
