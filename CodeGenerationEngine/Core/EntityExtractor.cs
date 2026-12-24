@@ -71,12 +71,11 @@ public static class EntityExtractor
 
     /// <summary>
     /// The class names under the folder <see cref="ClassFiles.TryFind(string, string, out string?, out string)"/>
-    /// searches, from the file names: for suggesting one when a name is not found.
+    /// searches: for suggesting one when a name is not found.
     /// </summary>
     internal static IReadOnlyList<string> ClassNames(string workspaceRoot) =>
         ClassFiles.Under(ClassFiles.SearchRoot(workspaceRoot))
-            .Select(Path.GetFileNameWithoutExtension)
-            .OfType<string>()
+            .SelectMany(ClassFiles.NamesIn)
             .Where(n => !n.Contains('.'))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();

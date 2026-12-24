@@ -50,6 +50,14 @@ public static class BatchCommandDetector
     {
         try
         {
+            // What a typed line is refused for: shown as "DeleteClass Order", "delete class
+            // Order-Line" was approved and only then refused.
+            if (CommandFront.TwoCommands(sentence) is { } commands)
+                return new DetectedAction(sentence, IntentType.Unknown, 0, null,
+                    $"holds {commands.Count} commands; put each on its own line");
+            if (CommandFront.CutName(sentence) is { } cut)
+                return new DetectedAction(sentence, IntentType.Unknown, 0, null, $"'{cut}' is not a valid class name");
+
             var command = CommandFront.Parse(sentence, workspaceRoot);
 
             if (command.Intent == IntentType.Unknown)

@@ -35,6 +35,63 @@ public sealed class ProjectCompilerTests
         Assert.IsEmpty(result.Errors);
     }
 
+    // A generated app's own test project reported an error for every xunit name in it. A restored
+    // project says which assemblies its packages bring.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Uses_the_packages_of_a_restored_project(bool restored)
+    {
+        // Not an assembly this test run has: those are in the runtime reference set already.
+        var package = Compiler.CompileSources([("Widget.cs", "namespace Lib { public class Widget { } }")]).AssemblyBytes!;
+        Write("App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"Lib\" Version=\"1.0.0\" /></ItemGroup></Project>");
+        Write("Uses.cs", "namespace App { public class Uses { public Lib.Widget Value { get; set; } = new(); } }");
+
+        if (restored)
+        {
+            var folder = Path.Combine(_workspace, "packages");
+            Directory.CreateDirectory(Path.Combine(folder, "lib", "1.0.0", "lib", "net10.0"));
+            File.WriteAllBytes(Path.Combine(folder, "lib", "1.0.0", "lib", "net10.0", "Lib.dll"), package);
+            Directory.CreateDirectory(Path.Combine(_workspace, "obj"));
+            File.WriteAllText(Path.Combine(_workspace, "obj", "project.assets.json"), $$"""
+                {
+                  "targets": { "net10.0": { "Lib/1.0.0": { "type": "package",
+                    "compile": { "lib/net10.0/Lib.dll": {}, "lib/net10.0/_._": {} } } } },
+                  "libraries": { "Lib/1.0.0": { "type": "package", "path": "lib/1.0.0" } },
+                  "packageFolders": { {{System.Text.Json.JsonSerializer.Serialize(folder)}}: {} }
+                }
+                """);
+        }
+
+        var result = ProjectCompiler.CompileWorkspace(_workspace);
+
+        Assert.AreEqual(restored, result.Success, result.Report());
+        if (!restored)
+            StringAssert.Contains(result.Report(), "App.csproj uses packages that are not restored");
+    }
+
+    [TestMethod]
+    public void A_project_outside_the_folder_is_referenced_but_not_reported_on()
+    {
+        foreach (var name in new[] { "App", "App.Tests" })
+            Directory.CreateDirectory(Path.Combine(_workspace, name));
+        Write("App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        Write("App/Order.cs", "namespace App { public class Order { } }");
+        Write("App/Program.cs", "System.Console.WriteLine();");
+        Write("App/Broken.cs", "namespace App { public class Broken { public Missing M; } }");
+        Write("App.Tests/App.Tests.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include=\"..\\App\\App.csproj\" /></ItemGroup></Project>");
+        Write("App.Tests/OrderTests.cs", "namespace App.Tests { public class OrderTests { public Order Value = new(); } }");
+
+        var broken = ProjectCompiler.CompileWorkspace(Path.Combine(_workspace, "App.Tests"));
+        Assert.DoesNotContain("Missing", broken.Report());
+
+        Write("App/Broken.cs", "namespace App { public class Broken { } }");
+        var result = ProjectCompiler.CompileWorkspace(Path.Combine(_workspace, "App.Tests"));
+
+        Assert.IsTrue(result.Success, result.Report());
+        Assert.AreEqual(1, result.FileCount);
+    }
+
     // One compilation over all files, so a type declared in another file resolves.
     // Compiler.Compile(string) is one tree per call and would report CS0246 here.
     [TestMethod]

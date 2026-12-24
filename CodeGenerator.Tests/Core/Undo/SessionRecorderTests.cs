@@ -57,6 +57,29 @@ public sealed class SessionRecorderTests
         Assert.IsEmpty(_recorder.Lines);
     }
 
+    // "use project A" with A selected already changes nothing, but a script without it runs on
+    // whatever project is selected then.
+    [TestMethod]
+    public void A_line_kept_even_when_nothing_changed_is_kept_in_order_and_undo_never_drops_it()
+    {
+        using (var scope = _journal.Begin("use project A"))
+            scope.Keep(["use project A"], evenIfNothingChanged: true);
+        Command("create class Book");
+
+        CollectionAssert.AreEqual(new[] { "use project A", "create class Book" }, _recorder.Lines.ToArray());
+
+        Assert.IsTrue(_journal.Undo().Done);
+        CollectionAssert.AreEqual(new[] { "use project A" }, _recorder.Lines.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("use project Shop", true)]
+    [DataRow("  Switch project Shop ", true)]
+    [DataRow("list classes", false)]
+    [DataRow("create project Shop", false)]
+    public void Only_a_project_selection_is_kept_when_it_changed_nothing(string line, bool expected)
+        => Assert.AreEqual(expected, CodeGenerator.App.Scripts.ScriptNotes.KeptEvenIfNothingChanged(line));
+
     [TestMethod]
     public void A_failed_command_that_still_wrote_a_file_is_not_kept_but_undo_stays_in_step()
     {

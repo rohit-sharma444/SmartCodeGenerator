@@ -2,6 +2,9 @@
 using CodeGenerationEngine.Helper;
 using CodeGenerationEngine.Models;
 using CodeGenerationEngine.Results;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace CodeGenerationEngine.Core;
 
@@ -17,42 +20,36 @@ public static class ClassMethodLister
     /// Nothing is printed. <see cref="ListMethods"/> prints from this, and the chat page's project
     /// tree draws from it, so the tree and the command cannot disagree about what a class declares.
     /// <para>
-    /// Regex, not Roslyn, because that is what this class has always used and changing it would
-    /// change what <c>show methods</c> prints. It sees <c>public T Name(</c> and nothing else: no
-    /// private members, no expression-bodied members, and a constructor reads as a method whose
-    /// type is the class name.
+    /// Parsed, not matched by a pattern: the pattern knew only <c>public T Name(</c>, so it left out
+    /// every static, async and override method and every nullable, array or two-argument generic
+    /// return type, and listed a method that was only in a comment.
     /// </para>
     /// </remarks>
-    public static IReadOnlyList<MethodSignature> MethodsIn(string classFile)
+    /// <param name="classFile">The file to read.</param>
+    /// <param name="typeName">The type whose own methods are wanted; null for every type in the file.</param>
+    public static IReadOnlyList<MethodSignature> MethodsIn(string classFile, string? typeName = null)
     {
         if (!File.Exists(classFile))
             return [];
 
-        var code = File.ReadAllText(classFile);
-
         return
         [
-            .. Regex.Matches(code, @"public\s+([\w<>]+)\s+(\w+)\s*\(([^)]*)")
-                .Select(m => new MethodSignature(m.Groups[2].Value, m.Groups[1].Value, Collapse(m.Groups[3].Value))),
-            .. InterfaceMethodsWithoutModifier(code)
+            .. CSharpSyntaxTree.ParseText(File.ReadAllText(classFile)).GetRoot().DescendantNodes()
+                .OfType<TypeDeclarationSyntax>()
+                .Where(t => typeName == null || t.Identifier.Text.Equals(typeName, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(t => t.Members.OfType<MethodDeclarationSyntax>().Where(m => IsPublic(t, m)))
+                .Select(m => new MethodSignature(
+                    m.Identifier.Text, Collapse(m.ReturnType.ToString()), Collapse(m.ParameterList.Parameters.ToString())))
         ];
     }
 
-    // An interface member is public without saying so, and add method writes it that way
-    // (double Area();), which the regex above cannot see. Only those: one written public is
-    // already matched.
-    private static IEnumerable<MethodSignature> InterfaceMethodsWithoutModifier(string code)
-    {
-        if (!code.Contains("interface", StringComparison.Ordinal))
-            return [];
-
-        return Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code).GetRoot().DescendantNodes()
-            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InterfaceDeclarationSyntax>()
-            .SelectMany(i => i.Members.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>())
-            .Where(m => m.Modifiers.Count == 0)
-            .Select(m => new MethodSignature(
-                m.Identifier.Text, m.ReturnType.ToString(), Collapse(m.ParameterList.Parameters.ToString())));
-    }
+    // An interface member is public without saying so, and add method writes it that way.
+    private static bool IsPublic(TypeDeclarationSyntax type, MethodDeclarationSyntax method) =>
+        method.Modifiers.Any(SyntaxKind.PublicKeyword)
+        || (type is InterfaceDeclarationSyntax
+            && method.ExplicitInterfaceSpecifier == null
+            && !method.Modifiers.Any(m => m.Kind() is SyntaxKind.PrivateKeyword
+                or SyntaxKind.ProtectedKeyword or SyntaxKind.InternalKeyword));
 
     // A parameter list written over several lines, shown on one.
     private static string Collapse(string parameters) =>
@@ -62,9 +59,8 @@ public static class ClassMethodLister
     /// The file a class lives in, or null.
     /// </summary>
     /// <remarks>
-    /// First match by filename, which is the convention the whole tool works on: a class is a
-    /// <c>.cs</c> file with its name. Build output is skipped, or a stale copy under <c>obj</c>
-    /// wins the race against the source and the reader is shown yesterday's members.
+    /// Build output is skipped, or a stale copy under <c>obj</c> wins the race against the source and
+    /// the reader is shown yesterday's members.
     /// <para>
     /// <c>DeletedClasses</c> is skipped for the same reason and one more: it is skipped by
     /// <c>ProjectManager.ClassNamesIn</c> as well, so a name that lives only in there is never
@@ -95,7 +91,7 @@ public static class ClassMethodLister
             return CommandOutcome.Failed;
         }
 
-        var methods = MethodsIn(file);
+        var methods = MethodsIn(file, className);
 
         if (methods.Count == 0)
         {

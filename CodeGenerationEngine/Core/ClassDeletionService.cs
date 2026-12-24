@@ -41,7 +41,7 @@ public static class ClassDeletionService
         // said only that Customer was deleted. Refused, with nothing moved, rather than guessed at.
         foreach (var file in files)
         {
-            var others = OtherTypesIn(file);
+            var others = OtherTypesIn(file, className);
             if (others.Count > 0)
                 return (false, $"{Path.GetFileName(file)} also declares {string.Join(", ", others)}, so '{className}' was not deleted: "
                     + "deleting it would delete them too. Move them to files of their own, then delete the class again.");
@@ -51,7 +51,7 @@ public static class ClassDeletionService
         // with CS0246. Refused, with the files that need it named, as the check above refuses.
         if (ProjectFileHelper.FindProjectDirectory(found) is { Length: > 0 } ownProject)
         {
-            var name = DeclaredName(found) ?? Path.GetFileNameWithoutExtension(found);
+            var name = DeclaredName(found, className) ?? Path.GetFileNameWithoutExtension(found);
             var (parts, _) = PartsOf(ownProject, found, name);
             var users = FilesThatNeed(ownProject, [found, .. parts]);
             if (users.Count > 0)
@@ -76,7 +76,7 @@ public static class ClassDeletionService
                     continue;
                 }
 
-                var name = DeclaredName(file) ?? Path.GetFileNameWithoutExtension(file);
+                var name = DeclaredName(file, className) ?? Path.GetFileNameWithoutExtension(file);
                 declared = name;
                 var (parts, kept) = PartsOf(projectDir, file, name);
 
@@ -98,7 +98,7 @@ public static class ClassDeletionService
                         DeletedPath = KeptPath(deletedFolder, part, now),
                     });
 
-                CsProjUpdater.RemoveCompileEntry(projectDir, className);
+                CsProjUpdater.RemoveCompileEntry(projectDir, Path.GetFileNameWithoutExtension(file));
 
                 File.Move(entry.OriginalPath, entry.DeletedPath);
                 foreach (var part in entry.Parts)
@@ -195,31 +195,23 @@ public static class ClassDeletionService
         return path;
     }
 
-    /// <summary>The top-level types <paramref name="file"/> declares besides the one its name says,
+    /// <summary>The top-level types <paramref name="file"/> declares besides <paramref name="className"/>,
     /// with their kind: "enum CustomerStatus". Types nested in the class are part of it.</summary>
-    private static List<string> OtherTypesIn(string file)
-    {
-        var stem = Path.GetFileNameWithoutExtension(file);
-
-        return
+    private static List<string> OtherTypesIn(string file, string className) =>
         [
             .. CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot()
                 .DescendantNodes(n => n is not BaseTypeDeclarationSyntax)
                 .OfType<BaseTypeDeclarationSyntax>()
-                .Where(t => !t.Identifier.Text.Equals(stem, StringComparison.OrdinalIgnoreCase))
+                .Where(t => !t.Identifier.Text.Equals(className, StringComparison.OrdinalIgnoreCase))
                 .Select(t => $"{TypeKindWord.Of(t)} {t.Identifier.Text}")
                 .Distinct(StringComparer.Ordinal),
         ];
-    }
 
-    private static string? DeclaredName(string file)
-    {
-        var stem = Path.GetFileNameWithoutExtension(file);
-        return CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot()
+    private static string? DeclaredName(string file, string className) =>
+        CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot()
             .DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-            .FirstOrDefault(t => t.Identifier.Text.Equals(stem, StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault(t => t.Identifier.Text.Equals(className, StringComparison.OrdinalIgnoreCase))
             ?.Identifier.Text;
-    }
 
     /// <summary>
     /// The other files in the project that declare <paramref name="name"/> as a partial type in the

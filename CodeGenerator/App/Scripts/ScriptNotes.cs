@@ -1,9 +1,10 @@
+using System.Text.RegularExpressions;
 using DataIngestion;
 
 namespace CodeGenerator.App.Scripts;
 
 /// <summary>What a saved session holds for commands it cannot replay as typed.</summary>
-internal static class ScriptNotes
+internal static partial class ScriptNotes
 {
     /// <summary>A build chosen on the build page: its typed line says too little to replay it.
     /// Masked the way the history file masks it — a saved script is shared more than history.</summary>
@@ -26,6 +27,13 @@ internal static class ScriptNotes
             ? "# " + input.Trim()
               + " (understood with the AI's help, which a script does not use; write it as a command to replay it)"
             : input;
+
+    /// <summary>Whether a line that worked is saved even when it changed nothing: "use project A" with
+    /// A selected already, without which the script runs on the project selected when it is run.</summary>
+    public static bool KeptEvenIfNothingChanged(string input) => SelectsProject.IsMatch(input);
+
+    [GeneratedRegex(@"^\s*(?:use|select|switch|open|activate)\s+project\s+\S", RegexOptions.IgnoreCase)]
+    private static partial Regex SelectsProject { get; }
 
     /// <summary>A relationship set through the offer after a command. There is no typed form to
     /// replay it with, so the note names what it added.</summary>
