@@ -413,7 +413,7 @@ public sealed class ChatSession
         var turn = Run(input, kind, ct);
 
         if (kind == CommandKind.Pipeline && Kept(turn.Verdict))
-            entry?.Keep([ScriptNotes.SavedForm(input, _neededAi)]);
+            entry?.Keep([ScriptNotes.SavedForm(input, _neededAi)], ScriptNotes.KeptEvenIfNothingChanged(input));
 
         return [turn];
     }

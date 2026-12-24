@@ -261,8 +261,8 @@ public sealed class ClassDeleteRestoreTests
 
         CollectionAssert.Contains(names.ToList(), "Customer");
         CollectionAssert.DoesNotContain(names.ToList(), "Customer.Validation");
-        // No BookValidator.cs: its halves are the only names the class can be reached by.
-        CollectionAssert.Contains(names.ToList(), "BookValidator.Custom");
+        // No BookValidator.cs: its two halves are one class, under its own name.
+        CollectionAssert.AreEqual(new[] { "BookValidator", "Customer" }, names.ToList());
     }
 
     [TestMethod]

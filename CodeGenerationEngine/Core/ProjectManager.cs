@@ -243,7 +243,7 @@ public static class ProjectManager
         }
 
         Output.Success($"Current project: " +
-            $"{Path.GetFileNameWithoutExtension(ProjectManager.CurrentProject!.ProjectPath)}");
+            $"{NameOf(ProjectManager.CurrentProject!)}");
 
         return true;
     }
@@ -256,7 +256,7 @@ public static class ProjectManager
             return false;
         }
 
-        Output.Line(Path.GetFileNameWithoutExtension(ProjectManager.CurrentProject.ProjectPath));
+        Output.Line(NameOf(ProjectManager.CurrentProject));
         return true;
     }
 
@@ -273,7 +273,7 @@ public static class ProjectManager
         if (project != null)
         {
             folder = ProjectFolderOf(project);
-            scopeLabel = Path.GetFileNameWithoutExtension(project.ProjectPath);
+            scopeLabel = NameOf(project);
         }
         else if (!string.IsNullOrWhiteSpace(workspaceRoot) && Directory.Exists(workspaceRoot))
         {
@@ -298,37 +298,35 @@ public static class ProjectManager
         return CommandOutcome.Succeeded;
     }
 
-    // Distinct, alphabetically ordered class (file) names under a folder,
-    // excluding build output and deleted-class backups. Same-named files across
-    // projects collapse to a single entry so the listing has no duplicates.
+    // Distinct, alphabetically ordered class names under a folder, excluding
+    // build output and deleted-class backups. The same name in two projects
+    // collapses to a single entry so the listing has no duplicates.
     //
     // Public because the chat page's project tree draws the same list this
     // command prints. Two enumerations of "the classes in a project" that could
     // disagree with each other would be worse than one that is merely awkward
     // to reach.
     //
-    // A partial file named after its class - Customer.Validation.cs beside Customer.cs - is part of
-    // that class, not a class called "Customer.Validation". It is listed only when there is no
-    // Customer.cs, because then its own name is the only one the class can be reached by.
-    public static IReadOnlyList<string> ClassNamesIn(string folder)
-    {
-        var names = Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories)
-            .Where(x =>
-                !x.Contains("\\bin\\") && !x.Contains("\\obj\\") &&
-                !x.Contains("DeletedClasses", StringComparison.OrdinalIgnoreCase))
-            .Select(Path.GetFileNameWithoutExtension)
+    // The types each file declares, not the file names: People.cs that holds Person and Staff was
+    // listed as a class called People. So Customer.Validation.cs, a part of Customer, adds nothing.
+    // A file that declares no type (Program.cs) is still listed by its name.
+    public static IReadOnlyList<string> ClassNamesIn(string folder) =>
+        ClassFiles.Under(folder)
+            .SelectMany(ClassFiles.NamesIn)
             .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Select(n => n!)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var whole = names.ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        return names
-            .Where(n => n.IndexOf('.') is var dot && (dot <= 0 || !whole.Contains(n[..dot])))
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
+
+    // The name "use project" takes. It was read from the folder, less its "extension": the project
+    // Orders.Console.Tests was shown as Orders.Console, and "list classes in Orders.Console" listed
+    // the classes of its test project.
+    internal static string NameOf(ProjectMetaData project) =>
+        !string.IsNullOrWhiteSpace(project.ProjectName) ? project.ProjectName
+        : !string.IsNullOrWhiteSpace(project.CsProjPath) ? Path.GetFileNameWithoutExtension(project.CsProjPath)
+        : project.ProjectPath is not { Length: > 0 } path ? string.Empty
+        : path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) ? Path.GetFileNameWithoutExtension(path)
+        : Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
 
     // ProjectPath is normally the project directory, but persisted/registered
     // entries occasionally hold the .csproj file path - handle both.
@@ -355,10 +353,7 @@ public static class ProjectManager
     {
         projectName = (projectName ?? string.Empty).Trim();
 
-        var project = ProjectManager.Projects.FirstOrDefault(x =>
-                      Path.GetFileNameWithoutExtension(
-                      x.ProjectPath).Equals(projectName,
-                      StringComparison.OrdinalIgnoreCase));
+        var project = Projects.FirstOrDefault(x => NameOf(x).Equals(projectName, StringComparison.OrdinalIgnoreCase));
 
         if (project == null)
         {
@@ -378,7 +373,7 @@ public static class ProjectManager
 
         var classNames = ClassesOf(project);
 
-        Output.List($"Classes in {Path.GetFileNameWithoutExtension(project.ProjectPath)}", classNames);
+        Output.List($"Classes in {NameOf(project)}", classNames);
         return classNames.Count == 0 ? CommandOutcome.NothingFound : CommandOutcome.Succeeded;
     }
 
@@ -407,7 +402,7 @@ public static class ProjectManager
             if (ProjectManager.CurrentProject != null)
             {
                 Output.Line($"Current Project: " +
-                    $"{Path.GetFileNameWithoutExtension(ProjectManager.CurrentProject.ProjectPath)}");
+                    $"{NameOf(ProjectManager.CurrentProject)}");
             }
         }
         catch (Exception ex)

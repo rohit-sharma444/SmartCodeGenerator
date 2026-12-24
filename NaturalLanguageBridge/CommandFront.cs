@@ -362,7 +362,7 @@ public static partial class CommandFront
         };
 
     /// <summary>
-    /// The class name as the workspace declares it - its file is named after it - so "orderline"
+    /// The class name as the workspace declares it, so "orderline"
     /// finds OrderLine; else the typed name PascalCased, as create class makes it. A deleted class
     /// is not in the workspace, and restore class matches its name without regard to case.
     /// </summary>
@@ -372,7 +372,7 @@ public static partial class CommandFront
         {
             // Any project on purpose: this only restores the declared casing of a typed name.
             if (ClassFiles.FileOf(workspace, typed) is { } file)
-                return Path.GetFileNameWithoutExtension(file);
+                return ClassFiles.DeclaredName(file, typed) ?? Path.GetFileNameWithoutExtension(file);
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
@@ -409,6 +409,28 @@ public static partial class CommandFront
         + @"|(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|readonly|private|static|required)\s+)+"
         + @"(?:property|field|method|function)\b))", RegexOptions.IgnoreCase)]
     private static partial Regex NextCommandRe { get; }
+
+    // Where a line names a type, the whole word there: after the kind word of a create, a delete, show,
+    // analyze, restore or rename; the new name of a rename; and the class a member goes to.
+    [GeneratedRegex(@"^(?:(?:create|add|generate|delete|remove|drop|show|analyze|restore|rename)\s+(?:(?:a|an|the|new)\s+)?"
+        + @"(?:(?:abstract|sealed|static)\s+)*(?:class|record(?:\s+(?:class|struct))?|struct|enum|interface)\s+(?:(?:called|named)\s+)?(?<name>\S+)"
+        + @"(?:\s+to\s+(?<name>\S+)$)?"
+        + @"|(?:add|create)\s+.*\b(?:property|field|method|function)\b.*\s(?:to|in)\s+(?:class\s+)?(?<name>\S+)$)", RegexOptions.IgnoreCase)]
+    private static partial Regex NamedType { get; }
+
+    // A name with a character in it that C# does not take: Order-Line, Sales.Tax, Order#2. Not a
+    // list, a base (Sled:Shape), a type argument or a file name (Order.cs).
+    [GeneratedRegex(@"^[A-Za-z_]\w*[^\w\s:,;<>(){}\[\]""'=]+\w[^\s:,;<>(){}\[\]""'=]*$")]
+    private static partial Regex CutNameRe { get; }
+
+    /// <summary>
+    /// The type name in <paramref name="text"/> that a parse would cut at a character C# does not take,
+    /// or null. "delete class Order-Line" was read as Order, and deleted it.
+    /// </summary>
+    internal static string? CutName(string text) =>
+        NamedType.Match(text).Groups["name"].Captures
+            .Select(c => c.Value.TrimEnd('.', '!', '?', ',', ';'))
+            .FirstOrDefault(n => CutNameRe.IsMatch(n) && !n.EndsWith(".cs", StringComparison.OrdinalIgnoreCase));
 
     // The class a member addition names at its end: "... to|for|in|on|into [the] [class] Customer [class]".
     [GeneratedRegex(@"\s(?:to|for|in|on|into)\s+(?:(?:the|this)\s+)?(?:(?:class|record|struct|interface)\s+)?(?<name>[A-Za-z_]\w*)"
@@ -567,6 +589,12 @@ public static partial class CommandFront
             Output.Error($"This line holds {count} commands. Type them one at a time:");
             foreach (var part in commands)
                 Output.Detail($"  {part}");
+            return new RunResult(new CommandResult(CommandOutcome.Failed, []), Recognized: true, NeededAi: false);
+        }
+
+        if (CutName((input ?? string.Empty).Trim()) is { } cut)
+        {
+            Output.Error($"'{cut}' is not a valid class name: use letters, digits and _, starting with a letter. Nothing was changed.");
             return new RunResult(new CommandResult(CommandOutcome.Failed, []), Recognized: true, NeededAi: false);
         }
 

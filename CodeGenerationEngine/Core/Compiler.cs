@@ -135,7 +135,8 @@ public static class Compiler
         {
             Success = emitResult.Success,
             Diagnostics = [.. emitResult.Diagnostics],
-            AssemblyBytes = emitResult.Success ? stream.ToArray() : null
+            AssemblyBytes = emitResult.Success ? stream.ToArray() : null,
+            Reference = compilation.ToMetadataReference()
         };
     }
 

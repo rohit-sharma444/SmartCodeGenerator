@@ -98,6 +98,10 @@ public static class ClassRenameService
                 && !Path.GetFullPath(declaring).Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
                 taken = declaring;
 
+            // Or beside it in its own file: Person and Staff in People.cs, renamed onto each other.
+            if (taken == null && ClassFiles.TypesIn(file).Any(t => t.Name.Equals(newClassName, StringComparison.Ordinal)))
+                taken = file;
+
             if (taken != null)
             {
                 message = $"Class '{newClassName}' already exists: {taken}. '{oldName}' was not renamed.";

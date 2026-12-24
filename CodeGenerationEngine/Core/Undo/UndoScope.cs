@@ -16,6 +16,7 @@ public sealed class UndoScope : IDisposable
     private readonly UndoJournal _journal;
     private readonly Mode _mode;
     private readonly List<string> _kept = [];
+    private readonly List<string> _always = [];
     private bool _ended;
 
     internal UndoScope(UndoJournal journal, Mode mode)
@@ -25,7 +26,16 @@ public sealed class UndoScope : IDisposable
     }
 
     /// <summary>The lines a saved session should hold for this command.</summary>
-    public void Keep(IEnumerable<string> lines) => _kept.AddRange(lines);
+    /// <param name="lines">The lines.</param>
+    /// <param name="evenIfNothingChanged">Hold them even when the command changed nothing: a script
+    /// without "use project A" runs on whatever project is selected then.</param>
+    public void Keep(IEnumerable<string> lines, bool evenIfNothingChanged = false)
+    {
+        var added = lines.ToList();
+        _kept.AddRange(added);
+        if (evenIfNothingChanged)
+            _always.AddRange(added);
+    }
 
     public void Dispose()
     {
@@ -36,7 +46,7 @@ public sealed class UndoScope : IDisposable
         switch (_mode)
         {
             case Mode.Journaled:
-                _journal.End(_kept);
+                _journal.End(_kept, _always);
                 break;
             case Mode.Off:
             case Mode.Unrecorded:

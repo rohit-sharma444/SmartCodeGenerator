@@ -241,7 +241,9 @@ public sealed class ProjectTree
         if (string.IsNullOrWhiteSpace(@class.File))
             return [];
 
-        if (_members.TryGetValue(@class.File, out var cached))
+        // By class as well as file: one file can hold two classes.
+        var key = @class.File + "|" + @class.Name;
+        if (_members.TryGetValue(key, out var cached))
             return cached;
 
         List<TreeMember> found =
@@ -251,11 +253,11 @@ public sealed class ProjectTree
                 .Select(p => new TreeMember(p.Name, p.Type, IsMethod: false)),
 
             .. ClassMethodLister
-                .MethodsIn(@class.File)
+                .MethodsIn(@class.File, @class.Name)
                 .Select(m => new TreeMember(m.Name, m.ReturnType, IsMethod: true)),
         ];
 
-        _members[@class.File] = found;
+        _members[key] = found;
 
         return found;
     }

@@ -445,7 +445,7 @@ internal class CodeGeneratorStarter
                 // What save session writes: the line as typed when it worked — or a note, when only
                 // the AI could read it, since a script never asks the AI.
                 if (handled)
-                    entry?.Keep([ScriptNotes.SavedForm(input, neededAi)]);
+                    entry?.Keep([ScriptNotes.SavedForm(input, neededAi)], ScriptNotes.KeptEvenIfNothingChanged(input));
 
                 // After the command's output, never inside it: CommandColour holds that output
                 // back until the command ends, so a menu drawn in there would appear above output

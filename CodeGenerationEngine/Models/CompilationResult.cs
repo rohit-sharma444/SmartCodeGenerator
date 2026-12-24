@@ -8,6 +8,9 @@ public class CompilationResult
 
     public byte[]? AssemblyBytes { get; set; }
 
+    /// <summary>The compilation as a reference for another one, even when it has errors.</summary>
+    public MetadataReference? Reference { get; init; }
+
     public List<Diagnostic> Diagnostics { get; set; }
         = [];
 }

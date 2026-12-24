@@ -13,6 +13,9 @@ public sealed record ProjectCompilationResult(
     IReadOnlyList<string> Errors,
     int TotalErrors)
 {
+    /// <summary>The .csproj names whose packages are not restored, when there are errors.</summary>
+    public IReadOnlyList<string> NotRestored { get; init; } = [];
+
     public string Report()
     {
         if (FileCount == 0)
@@ -35,6 +38,10 @@ public sealed record ProjectCompilationResult(
         if (TotalErrors > Errors.Count)
             lines.Add($"... and {TotalErrors - Errors.Count} more.");
 
+        if (NotRestored.Count > 0)
+            lines.Add($"{string.Join(", ", NotRestored)} {(NotRestored.Count == 1 ? "uses" : "use")} packages that are not restored, "
+                + "so the types in them are errors here. Run 'dotnet restore', then validate again.");
+
         return string.Join(Environment.NewLine, lines);
     }
 }
@@ -46,9 +53,9 @@ public sealed record ProjectCompilationResult(
 /// "Project compilation successful (stub)."
 /// </summary>
 /// <remarks>
-/// References come from the runtime reference set, not the project's
-/// PackageReferences, so a workspace using EF Core or WPF types will report
-/// unresolved-type errors that `dotnet build` would not. That is why the report
+/// References come from the runtime reference set and, when the project is restored,
+/// its packages. Framework references are not read, so a workspace using WPF or
+/// ASP.NET Core types can report unresolved-type errors that `dotnet build` would not. That is why the report
 /// says "compile against the runtime reference set" rather than "builds".
 /// </remarks>
 public static class ProjectCompiler
@@ -81,6 +88,10 @@ public static class ProjectCompiler
             .GroupBy(f => OwnerOf(f, projects) ?? Loose)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        // A project outside the folder that one inside refers to: its types are needed, its errors
+        // are not asked about. Validating a test project alone reported every type of the app it tests.
+        var outside = AddReferencedProjects(groups);
+
         var errors = new List<Diagnostic>();
         var fileCount = 0;
         var built = new Dictionary<string, MetadataReference?>(StringComparer.OrdinalIgnoreCase);
@@ -102,7 +113,8 @@ public static class ProjectCompiler
                 }
             }
 
-            fileCount += sources.Count;
+            if (!outside.Contains(project))
+                fileCount += sources.Count;
             if (sources.Count == 0)
                 continue;
 
@@ -116,14 +128,20 @@ public static class ProjectCompiler
             var references = project.References
                 .Select(r => built.TryGetValue(r, out var image) ? image : null)
                 .OfType<MetadataReference>()
+                .Concat(project.PackageAssemblies()
+                    .Where(p => !FrameworkAssemblies.Value.Contains(System.IO.Path.GetFileName(p)))
+                    .Select(p => MetadataReference.CreateFromFile(p)))
                 .ToList();
 
             var result = Compiler.CompileSources(sources, extraReferences: references);
 
             if (project != Loose)
-                built[project.Path] = result.AssemblyBytes is { } bytes
-                    ? MetadataReference.CreateFromImage(bytes)
-                    : null;
+                // Not its bytes: there are none for an app with top-level statements compiled as a
+                // library, and its test project then knew no type of it.
+                built[project.Path] = result.Reference;
+
+            if (outside.Contains(project))
+                continue;
 
             errors.AddRange(result.Diagnostics
                 // CS8805/CS5001 are artifacts of compiling as a library: a generated
@@ -140,7 +158,61 @@ public static class ProjectCompiler
             Success: errors.Count == 0,
             FileCount: fileCount,
             Errors: [.. errors.Take(MaxReportedErrors).Select(Format)],
-            TotalErrors: errors.Count);
+            TotalErrors: errors.Count)
+        {
+            NotRestored = errors.Count == 0
+                ? []
+                : [.. groups.Keys.Where(p => p.NeedsRestore && !outside.Contains(p)).Select(p => System.IO.Path.GetFileName(p.Path)).Order(StringComparer.OrdinalIgnoreCase)]
+        };
+    }
+
+    // The assemblies every compilation has already. A package that brings one of them again (its own
+    // Newtonsoft.Json) would make each of its types ambiguous.
+    private static readonly Lazy<HashSet<string>> FrameworkAssemblies = new(() =>
+        Compiler.FrameworkReferences
+            .OfType<PortableExecutableReference>()
+            .Select(r => System.IO.Path.GetFileName(r.FilePath))
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+    // Adds the projects that those in groups refer to, directly or not, and returns the ones added.
+    private static HashSet<ProjectInfo> AddReferencedProjects(Dictionary<ProjectInfo, List<string>> groups)
+    {
+        var added = new HashSet<ProjectInfo>();
+        var known = groups.Keys.Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var pending = new Queue<string>(groups.Keys.SelectMany(p => p.References));
+
+        while (pending.TryDequeue(out var path))
+        {
+            if (!known.Add(path) || !File.Exists(path))
+                continue;
+
+            var project = new ProjectInfo(path);
+            try
+            {
+                var within = Directory.GetFiles(project.Folder, "*.csproj", SearchOption.AllDirectories)
+                    .Where(f => !f.Equals(path, StringComparison.OrdinalIgnoreCase) && !IsBuildArtifact(project.Folder, f))
+                    .Select(f => new ProjectInfo(f))
+                    .Append(project)
+                    .ToList();
+
+                groups[project] =
+                [
+                    .. Directory.GetFiles(project.Folder, "*.cs", SearchOption.AllDirectories)
+                        .Where(f => !IsBuildArtifact(project.Folder, f) && OwnerOf(f, within) == project)
+                ];
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            added.Add(project);
+            foreach (var reference in project.References)
+                pending.Enqueue(reference);
+        }
+
+        return added;
     }
 
     private const string ImplicitUsingsPath = "ImplicitUsings.g.cs";
@@ -220,6 +292,51 @@ public static class ProjectCompiler
 
         private bool IsTrue(string name) =>
             Property(name) is { } value && value.Equals("true", StringComparison.OrdinalIgnoreCase);
+
+        private string AssetsFile => System.IO.Path.Combine(Folder, "obj", "project.assets.json");
+
+        /// <summary>Whether it uses packages and none are restored.</summary>
+        public bool NeedsRestore => Elements("PackageReference").Any() && !File.Exists(AssetsFile);
+
+        /// <summary>The assemblies of the restored packages it compiles against, as restore wrote them
+        /// down; none when it is not restored.</summary>
+        public IReadOnlyList<string> PackageAssemblies()
+        {
+            if (_xml is null || !File.Exists(AssetsFile))
+                return [];
+
+            try
+            {
+                using var assets = System.Text.Json.JsonDocument.Parse(File.ReadAllText(AssetsFile));
+                var root = assets.RootElement;
+                var folders = root.GetProperty("packageFolders").EnumerateObject().Select(f => f.Name).ToList();
+                var libraries = root.GetProperty("libraries");
+                var found = new List<string>();
+
+                // One target per framework; the first, as a project here has one.
+                foreach (var package in root.GetProperty("targets").EnumerateObject().First().Value.EnumerateObject())
+                {
+                    if (package.Value.GetProperty("type").GetString() != "package"
+                        || !package.Value.TryGetProperty("compile", out var compile)
+                        || !libraries.TryGetProperty(package.Name, out var library))
+                        continue;
+
+                    var path = library.GetProperty("path").GetString()!;
+                    found.AddRange(compile.EnumerateObject()
+                        .Where(a => a.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                        .Select(a => folders.Select(f => System.IO.Path.GetFullPath(System.IO.Path.Combine(f, path, a.Name)))
+                            .FirstOrDefault(File.Exists))
+                        .OfType<string>());
+                }
+
+                return found;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+                or KeyNotFoundException or InvalidOperationException)
+            {
+                return [];
+            }
+        }
 
         /// <summary>The global usings the SDK adds, as its props files list them, plus the
         /// project's own Using items.</summary>

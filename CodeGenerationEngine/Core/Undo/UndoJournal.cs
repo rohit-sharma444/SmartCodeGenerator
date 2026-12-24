@@ -159,7 +159,7 @@ public sealed class UndoJournal : IDisposable
 
             Sync();
 
-            _open = new Open(label, _captureState?.Invoke(), ReadRegistry(), Directories(), []);
+            _open = new Open(label, _captureState?.Invoke(), ReadRegistry(), Directories(), [], []);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -309,9 +309,11 @@ public sealed class UndoJournal : IDisposable
 
     // ----- one command --------------------------------------------------------------------------
 
-    internal void End(IReadOnlyList<string> kept)
+    // always: those of kept that are saved even when the command changed nothing.
+    internal void End(IReadOnlyList<string> kept, IReadOnlyList<string> always)
     {
         _open?.Kept.AddRange(kept);
+        _open?.Always.AddRange(always);
 
         if (--_depth > 0 || _open is null)
             return;
@@ -356,6 +358,7 @@ public sealed class UndoJournal : IDisposable
                 // What differs is only stamps over the same bytes; knowing them keeps the next
                 // command from being credited with them.
                 _known = now;
+                KeepWithoutEntry(open.Always);
                 return;
             }
 
@@ -766,7 +769,8 @@ public sealed class UndoJournal : IDisposable
     private readonly record struct Stamp(long Length, DateTime WriteUtc);
 
     private sealed record Open(
-        string Label, ISessionState? State, byte[]? Registry, HashSet<string> Directories, List<string> Kept);
+        string Label, ISessionState? State, byte[]? Registry, HashSet<string> Directories, List<string> Kept,
+        List<string> Always);
 
     private sealed record Entry(
         string Label,
