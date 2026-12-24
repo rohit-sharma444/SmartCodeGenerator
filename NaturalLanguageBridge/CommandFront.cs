@@ -263,6 +263,11 @@ public static partial class CommandFront
             + @"\s+(?:to|for|in|on)\s+(?:class\s+(?=\S))?(?<class>[A-Za-z_]\w*)\s*[.!]?$", RegexOptions.IgnoreCase)]
     private static partial Regex AddMethodRe { get; }
 
+    // The word after method, when it is not a name: Do-It, 2nd, Swap<T>.
+    [GeneratedRegex(@"^(?:add|create|generate)\s+(?:(?:a|an|new)\s+)?(?:(?:abstract|static)\s+)*method\s+"
+            + @"(?<name>\d\w*|[A-Za-z_]\w*(?:<[^>(]*>|[-.#/$@]\w+))(?=[\s(]).*\s(?:to|for|in|on)\s+(?:class\s+)?[A-Za-z_]\w*\s*[.!]?$", RegexOptions.IgnoreCase)]
+    private static partial Regex BadMethodNameRe { get; }
+
     // The start of `add property ...`; the rest is CommandEntityExtractor.AddPropertyRe, which
     // reads the fields.
     [GeneratedRegex(@"^(?:add|create)\s+(?:(?:a|an|new)\s+)?(?:(?:readonly|private|static|required)\s+)*(?:property|field)\s", RegexOptions.IgnoreCase)]

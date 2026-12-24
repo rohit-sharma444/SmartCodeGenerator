@@ -73,9 +73,120 @@ public static class MemberReferences
                 if (!users.Contains(where))
                     users.Add(where);
             }
+
+            // An override names no member to look up: "override void Run()" is a declaration, and
+            // with Base.Run gone it does not compile (CS0115).
+            foreach (var member in root.DescendantNodes().OfType<MemberDeclarationSyntax>())
+            {
+                if (model is null || !member.Modifiers.Any(SyntaxKind.OverrideKeyword)
+                    || !LeftWithoutBase(model.GetDeclaredSymbol(member), name, className))
+                    continue;
+
+                var where = Describe(member.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault(), member, file);
+                if (!users.Contains(where))
+                    users.Add(where);
+            }
         }
 
         return users;
+    }
+
+    /// <summary>
+    /// The warning that a class just left without <paramref name="name"/> still has to have it, for an
+    /// abstract member it inherits or an interface it implements; null when none asks for it.
+    /// </summary>
+    public static string? StillRequiredWarning(string workspaceRoot, string className, string name)
+    {
+        var compilations = new Dictionary<string, (CSharpCompilation, List<SyntaxTree>)>(StringComparer.OrdinalIgnoreCase);
+        var needs = new List<string>();
+
+        foreach (var file in ClassFiles.Under(workspaceRoot))
+        {
+            try
+            {
+                if (!File.ReadAllText(file).Contains(className, StringComparison.OrdinalIgnoreCase))
+                    continue;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            var (tree, model) = Bound(workspaceRoot, file, compilations);
+            if (tree is null || model is null)
+                continue;
+
+            foreach (var node in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+            {
+                if (model.GetDeclaredSymbol(node) is not { TypeKind: not TypeKind.Interface } type
+                    || !SelfAndBases(type).Any(t => t.Name.Equals(className, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                foreach (var source in RequirersOf(type, name))
+                {
+                    var need = $"{type.Name} (for {source.Name})";
+                    if (!needs.Contains(need))
+                        needs.Add(need);
+                }
+            }
+        }
+
+        return needs.Count == 0
+            ? null
+            : $"'{name}' is still required in {string.Join(", ", needs)}. Add it again, or that code will not compile.";
+    }
+
+    private static IEnumerable<INamedTypeSymbol> SelfAndBases(INamedTypeSymbol type)
+    {
+        for (var at = type; at is not null; at = at.BaseType)
+            yield return at;
+    }
+
+    // The interfaces and abstract classes with a member called name that type leaves unwritten.
+    private static IEnumerable<INamedTypeSymbol> RequirersOf(INamedTypeSymbol type, string name)
+    {
+        bool Named(ISymbol m) => m is IMethodSymbol or IPropertySymbol && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase);
+
+        foreach (var contract in type.AllInterfaces)
+            if (contract.GetMembers().Any(m => Named(m) && m.IsAbstract && type.FindImplementationForInterfaceMember(m) is null))
+                yield return contract;
+
+        if (type.IsAbstract)
+            yield break;
+
+        var written = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        foreach (var at in SelfAndBases(type))
+            foreach (var member in at.GetMembers().Where(Named))
+            {
+                if (member.IsAbstract && !written.Contains(member.OriginalDefinition))
+                    yield return at;
+
+                ISymbol? overridden = member is IMethodSymbol method
+                    ? method.OverriddenMethod
+                    : ((IPropertySymbol)member).OverriddenProperty;
+                if (overridden is not null)
+                    written.Add(overridden.OriginalDefinition);
+            }
+    }
+
+    // Whether member is an override called name, in a class that inherits className, with nothing
+    // left to override, or a property whose type is no longer that of the one it overrides.
+    private static bool LeftWithoutBase(ISymbol? member, string name, string className)
+    {
+        if (member is null || !member.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var inherits = false;
+        for (var at = member.ContainingType?.BaseType; at is not null && !inherits; at = at.BaseType)
+            inherits = at.Name.Equals(className, StringComparison.OrdinalIgnoreCase);
+
+        return inherits && member switch
+        {
+            IMethodSymbol method => method.OverriddenMethod is null,
+            IPropertySymbol property => property.OverriddenProperty is not { } overridden
+                || !SymbolEqualityComparer.Default.Equals(overridden.Type, property.Type),
+            _ => false,
+        };
     }
 
     private static bool MemberOf(ISymbol symbol, string className) =>
@@ -119,9 +230,9 @@ public static class MemberReferences
         return $"{what} '{name}' was {done}, but code may still use it: {shown}. Update those or that code will not compile.";
     }
 
-    private static string Describe(TypeDeclarationSyntax? owner, IdentifierNameSyntax id, string file)
+    private static string Describe(TypeDeclarationSyntax? owner, SyntaxNode id, string file)
     {
-        var member = id.Ancestors().OfType<MemberDeclarationSyntax>()
+        var member = id.AncestorsAndSelf().OfType<MemberDeclarationSyntax>()
             .FirstOrDefault(m => m is not BaseTypeDeclarationSyntax);
         var memberName = member switch
         {

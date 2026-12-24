@@ -251,6 +251,13 @@ internal static partial class HandlerHelpers
             Output.Warning(warning);
     }
 
+    // After a member is removed: the base class or interface that still asks for it.
+    internal static void WarnOfStillRequired(CommandExecutionContext ctx, string member)
+    {
+        if (MemberReferences.StillRequiredWarning(ctx.WorkspaceRoot, ctx.Command.ClassName, member) is { } warning)
+            Output.Warning(warning);
+    }
+
     /// <summary>
     /// The file already holding the type <c>create class</c> or <c>create interface</c> would write
     /// (both save to <c>&lt;ClassName&gt;.cs</c>), or null. Looked for where the type would be saved —
