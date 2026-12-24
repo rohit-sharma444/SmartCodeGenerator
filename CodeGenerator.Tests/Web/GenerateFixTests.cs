@@ -26,6 +26,16 @@ public class GenerateFixTests
     private const string OneError = @"Models\Customer.cs(3,5): error CS1002: ; expected";
     private const string TwoErrors = OneError + "\n" + @"Models\Customer.cs(4,5): error CS1002: ; expected";
 
+    /// <summary>How long a page may take to show something. Only a failure waits this long.</summary>
+    private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(90);
+
+    /// <summary>
+    /// How long a fake fixer stays blocked if its test never opens the gate. Longer than the waits
+    /// made while it is blocked: on a busy machine 30 seconds passed first, the fixer finished by
+    /// itself, and the test found a page that had moved on.
+    /// </summary>
+    private static readonly TimeSpan GateLimit = TimeSpan.FromMinutes(5);
+
     private string _root = string.Empty;
 
     [TestInitialize]
@@ -138,7 +148,7 @@ public class GenerateFixTests
 
         page.Cut.Find("button.fix-yes").Click();
         page.Cut.WaitForAssertion(
-            () => StringAssert.Contains(FixReport(page.Cut), BuildFixReport.NotRechecked), TimeSpan.FromSeconds(30));
+            () => StringAssert.Contains(FixReport(page.Cut), BuildFixReport.NotRechecked), WaitLimit);
 
         Assert.AreSame(before, page.Session.Generated, "the old errors are not stored as the current build");
         Assert.DoesNotContain("The build still fails", FixReport(page.Cut));
@@ -157,7 +167,7 @@ public class GenerateFixTests
         Assert.IsTrue(ReportLines(page.Cut).Any(l => l.StartsWith("Build FAILED (3.0s)")));
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "Nothing was kept"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "Nothing was kept"), WaitLimit);
 
         Assert.IsTrue(ReportLines(page.Cut).Any(l => l.StartsWith("Build FAILED (3.0s)")), string.Join(" | ", ReportLines(page.Cut)));
         Assert.IsFalse(ReportLines(page.Cut).Any(l => l.Contains("9.0s")));
@@ -318,7 +328,7 @@ public class GenerateFixTests
         page.Cut.WaitForAssertion(
             () => Assert.IsTrue(page.Cut.FindAll("li.step-failed")
                 .Any(li => li.TextContent.Trim() == "The compiler still reports problems after the fix")),
-            TimeSpan.FromSeconds(30));
+            WaitLimit);
         Assert.IsFalse(page.Cut.FindAll("li.step-done").Any(li => li.TextContent.StartsWith("The compiler")));
     }
 
@@ -399,7 +409,7 @@ public class GenerateFixTests
         var project = page.Session.Generated!.Scaffold.ProjectPath;
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), WaitLimit);
         page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"));
 
         Assert.AreEqual(1, fixer.Calls);
@@ -454,7 +464,7 @@ public class GenerateFixTests
         Assert.IsTrue(ReportLines(page.Cut).Any(l => l.Contains("CS1002")));
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"), WaitLimit);
 
         Assert.IsFalse(ReportLines(page.Cut).Any(l => l.Contains(StubWarning)), "the warning is about a file that is now fixed");
         Assert.DoesNotContain("The compiler reported problems", page.Cut.Markup);
@@ -474,7 +484,7 @@ public class GenerateFixTests
         Assert.IsTrue(ReportLines(page.Cut).Any(l => l.Contains(StubWarning)), "the warning is shown first");
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "Partly fixed"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "Partly fixed"), WaitLimit);
 
         Assert.IsTrue(ReportLines(page.Cut).Any(l => l.Contains(StubWarning)));
         StringAssert.Contains(page.Cut.Markup, "The compiler reported problems");
@@ -490,7 +500,7 @@ public class GenerateFixTests
         using var _ = page.Context;
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "Partly fixed"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "Partly fixed"), WaitLimit);
 
         var lines = FixReport(page.Cut).Split('\n');
         Assert.AreEqual("Partly fixed: 1 edit kept.", lines[0]);
@@ -510,7 +520,7 @@ public class GenerateFixTests
         var before = page.Session.Generated;
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The fix could not finish"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The fix could not finish"), WaitLimit);
 
         Assert.AreEqual(
             "The fix could not finish (InvalidOperationException). The errors above are from before the fix; check the project files.",
@@ -522,7 +532,7 @@ public class GenerateFixTests
 
         fixer.Throw = null;
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), WaitLimit);
         Assert.AreEqual(2, fixer.Calls);
     }
 
@@ -530,13 +540,13 @@ public class GenerateFixTests
     public async Task A_second_click_while_the_fix_runs_does_not_start_a_second_fixer()
     {
         using var gate = new ManualResetEventSlim();
-        var fixer = new FakeFixer { Block = () => gate.Wait(TimeSpan.FromSeconds(30)) };
+        var fixer = new FakeFixer { Block = () => gate.Wait(GateLimit) };
         var page = Written(fixer, new FakeBuild(Red(OneError), Green));
         using var _ = page.Context;
         var handler = typeof(GenerateStage).GetMethod("FixErrors", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
         var first = page.Cut.InvokeAsync(() => (Task)handler.Invoke(page.Cut.Instance, null)!);
-        page.Cut.WaitForState(() => fixer.Calls == 1, TimeSpan.FromSeconds(10));
+        page.Cut.WaitForState(() => fixer.Calls == 1, WaitLimit);
         await page.Cut.InvokeAsync(() => (Task)handler.Invoke(page.Cut.Instance, null)!);
 
         Assert.AreEqual(1, fixer.Calls);
@@ -552,17 +562,17 @@ public class GenerateFixTests
     public async Task Progress_is_shown_while_the_fixer_runs_and_the_path_is_cleaned()
     {
         using var gate = new ManualResetEventSlim();
-        var fixer = new FakeFixer { Block = () => gate.Wait(TimeSpan.FromSeconds(30)) };
+        var fixer = new FakeFixer { Block = () => gate.Wait(GateLimit) };
         var page = Written(fixer, new FakeBuild(Red(OneError), Green));
         using var _ = page.Context;
 
         page.Cut.Find("button.fix-yes").Click();
         page.Cut.WaitForAssertion(
             () => Assert.AreEqual("Fixed CS1002 (rule) in Models\\Customer.cs", FixReport(page.Cut)),
-            TimeSpan.FromSeconds(10));
+            WaitLimit);
 
         gate.Set();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"), WaitLimit);
         await Task.CompletedTask;
     }
 
@@ -574,7 +584,7 @@ public class GenerateFixTests
         using var _ = page.Context;
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The build now succeeds"), WaitLimit);
 
         Assert.HasCount(0, page.Cut.FindAll("pre.fix-report b"));
         Assert.HasCount(0, page.Cut.FindAll("pre.fix-report img"));
@@ -585,7 +595,7 @@ public class GenerateFixTests
     public async Task Leaving_the_page_mid_fix_still_records_the_result_and_throws_nothing()
     {
         using var gate = new ManualResetEventSlim();
-        var fixer = new FakeFixer { Block = () => gate.Wait(TimeSpan.FromSeconds(30)) };
+        var fixer = new FakeFixer { Block = () => gate.Wait(GateLimit) };
         var page = Written(fixer, new FakeBuild(Red(OneError), Green));
         var unobserved = new List<Exception>();
         EventHandler<UnobservedTaskExceptionEventArgs> watch = (_, e) => unobserved.Add(e.Exception);
@@ -602,12 +612,12 @@ public class GenerateFixTests
         try
         {
             page.Cut.Find("button.fix-yes").Click();
-            page.Cut.WaitForState(() => fixer.Calls == 1, TimeSpan.FromSeconds(10));
+            page.Cut.WaitForState(() => fixer.Calls == 1, WaitLimit);
 
             page.Context.Dispose();
             gate.Set();
 
-            await recorded.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            await recorded.Task.WaitAsync(WaitLimit);
 
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -688,12 +698,12 @@ public class GenerateFixTests
     public void A_change_during_the_fix_keeps_the_stale_app_from_coming_back()
     {
         using var gate = new ManualResetEventSlim();
-        var fixer = new FakeFixer { Block = () => gate.Wait(TimeSpan.FromSeconds(30)) };
+        var fixer = new FakeFixer { Block = () => gate.Wait(GateLimit) };
         var page = Written(fixer, new FakeBuild(Red(OneError), Green));
         using var _ = page.Context;
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForState(() => fixer.Calls == 1, TimeSpan.FromSeconds(10));
+        page.Cut.WaitForState(() => fixer.Calls == 1, WaitLimit);
 
         page.Session.ModelEdited();
         var stage = page.Session.StateOf(BuildStage.Generate);
@@ -703,7 +713,7 @@ public class GenerateFixTests
         page.Cut.WaitForAssertion(
             () => Assert.AreEqual(
                 "The app was changed while the fix ran, so its result was not kept.", FixReport(page.Cut)),
-            TimeSpan.FromSeconds(30));
+            WaitLimit);
 
         Assert.IsNull(page.Session.Generated, "the stale app must not be written back");
         Assert.AreEqual(stage, page.Session.StateOf(BuildStage.Generate));
@@ -714,19 +724,19 @@ public class GenerateFixTests
     public async Task A_change_then_a_closed_page_still_writes_nothing()
     {
         using var gate = new ManualResetEventSlim();
-        var fixer = new FakeFixer { Block = () => gate.Wait(TimeSpan.FromSeconds(30)) };
+        var fixer = new FakeFixer { Block = () => gate.Wait(GateLimit) };
         var page = Written(fixer, new FakeBuild(Red(OneError), Green));
         var handler = typeof(GenerateStage).GetMethod("FixErrors", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
         // The stage's own work, as a task: awaiting it is the completion signal, no waiting for silence.
         var work = page.Cut.InvokeAsync(() => (Task)handler.Invoke(page.Cut.Instance, null)!);
-        page.Cut.WaitForState(() => fixer.Calls == 1, TimeSpan.FromSeconds(10));
+        page.Cut.WaitForState(() => fixer.Calls == 1, WaitLimit);
 
         page.Session.ModelEdited();
         page.Context.Dispose();
         gate.Set();
 
-        await work.WaitAsync(TimeSpan.FromSeconds(30));
+        await work.WaitAsync(WaitLimit);
 
         Assert.IsTrue(fixer.Returned);
         Assert.IsNull(page.Session.Generated, "the stale app came back");
@@ -765,7 +775,7 @@ public class GenerateFixTests
         Assert.HasCount(0, page.Cut.FindAll(".fix-stale"), "no warning before any throw");
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The fix could not finish"), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(page.Cut), "The fix could not finish"), WaitLimit);
 
         Assert.AreEqual(1, build.Calls, "a throw runs no build");
         Assert.AreEqual(
@@ -774,7 +784,7 @@ public class GenerateFixTests
 
         fixer.Throw = null;
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), WaitLimit);
 
         Assert.AreEqual(2, fixer.Calls);
         Assert.AreEqual(3, build.Calls, "first build, one fresh read of the errors, one rebuild");
@@ -793,7 +803,7 @@ public class GenerateFixTests
         page.Cut.Find("button.fix-yes").Click();
         page.Cut.WaitForAssertion(
             () => Assert.IsTrue(ReportLines(page.Cut).Any(l => l.StartsWith("Build timed out"))),
-            TimeSpan.FromSeconds(30));
+            WaitLimit);
 
         Assert.AreEqual(before, page.Session.Generated!.BuildLog, "not the partial log of the timed-out rebuild");
         Assert.AreEqual("build line 1", before);
@@ -803,7 +813,7 @@ public class GenerateFixTests
     public void Two_pages_fixing_one_project_run_one_fixer()
     {
         using var gate = new ManualResetEventSlim();
-        var first = new FakeFixer { Block = () => gate.Wait(TimeSpan.FromSeconds(30)) };
+        var first = new FakeFixer { Block = () => gate.Wait(GateLimit) };
         var second = new FakeFixer();
         var a = Written(first, new FakeBuild(Red(OneError), Green));
         using var contextA = a.Context;
@@ -813,7 +823,7 @@ public class GenerateFixTests
         Assert.AreEqual(a.Session.Generated!.Scaffold.ProjectPath, b.Session.Generated!.Scaffold.ProjectPath);
 
         a.Cut.Find("button.fix-yes").Click();
-        a.Cut.WaitForState(() => first.Calls == 1, TimeSpan.FromSeconds(10));
+        a.Cut.WaitForState(() => first.Calls == 1, WaitLimit);
 
         b.Cut.Find("button.fix-yes").Click();
 
@@ -822,10 +832,10 @@ public class GenerateFixTests
         Assert.HasCount(1, b.Cut.FindAll(".fix-offer"), "its own offer stays");
 
         gate.Set();
-        a.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(a.Cut), "The build now succeeds"), TimeSpan.FromSeconds(30));
+        a.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(a.Cut), "The build now succeeds"), WaitLimit);
 
         b.Cut.Find("button.fix-yes").Click();
-        b.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(b.Cut), "The build now succeeds"), TimeSpan.FromSeconds(30));
+        b.Cut.WaitForAssertion(() => StringAssert.StartsWith(FixReport(b.Cut), "The build now succeeds"), WaitLimit);
         Assert.AreEqual(1, second.Calls, "the lock was released");
     }
 
@@ -884,7 +894,7 @@ public class GenerateFixTests
             gate.Set();
         }
 
-        a.Cut.WaitForAssertion(() => Assert.IsTrue(a.Session.Generated?.BuildSucceeded), TimeSpan.FromSeconds(30));
+        a.Cut.WaitForAssertion(() => Assert.IsTrue(a.Session.Generated?.BuildSucceeded), WaitLimit);
     }
 
     [TestMethod]
@@ -921,7 +931,7 @@ public class GenerateFixTests
             gate.Set();
         }
 
-        a.Cut.WaitForAssertion(() => Assert.IsTrue(a.Session.Generated?.BuildSucceeded), TimeSpan.FromSeconds(30));
+        a.Cut.WaitForAssertion(() => Assert.IsTrue(a.Session.Generated?.BuildSucceeded), WaitLimit);
     }
 
     [TestMethod]
@@ -933,7 +943,7 @@ public class GenerateFixTests
         using var _ = page.Context;
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => Assert.IsTrue(ReportLines(page.Cut).Any(l => l.StartsWith("Build timed out"))), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => Assert.IsTrue(ReportLines(page.Cut).Any(l => l.StartsWith("Build timed out"))), WaitLimit);
 
         Assert.IsFalse(page.Session.Generated!.BuildSucceeded);
         Assert.IsFalse(GenerateStep.CanRun(page.Session.Generated, page.Session.Target!));
@@ -953,7 +963,7 @@ public class GenerateFixTests
         Assert.AreEqual("The build failed with 1 error. Fix them?", page.Cut.Find(".fix-question").TextContent.Trim());
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), WaitLimit);
         Assert.AreEqual(1, fixer.Calls);
     }
 
@@ -975,7 +985,7 @@ public class GenerateFixTests
         Assert.AreEqual("The build failed with 1 error. Fix them?", page.Cut.Find(".fix-question").TextContent.Trim());
 
         page.Cut.Find("button.fix-yes").Click();
-        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), TimeSpan.FromSeconds(30));
+        page.Cut.WaitForAssertion(() => Assert.IsTrue(page.Session.Generated!.BuildSucceeded), WaitLimit);
         Assert.AreEqual(first.ProjectPath, fixer.Path);
     }
 
