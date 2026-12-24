@@ -120,7 +120,8 @@ public static class PropertyCommands
                                 + "An initial value that still compiles for the new type is kept; one that does "
                                 + "not, and an attribute that only suits text, is removed. The command "
                                 + "refuses a change it cannot make safely. Works on interfaces too. "
-                                + "Also: retype property <property> to <type> in <class name>.",
+                                + "Also: retype property <property> to <type> in <class name>. "
+                                + "The class can come before the type: change type of Pages in Book to int.",
                     Example = "change type of Pages to int in Book"
                 },
             ],

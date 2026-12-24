@@ -54,6 +54,10 @@ public sealed class RetypePropertyCommandTests
     [DataRow("change type of field Pages to decimal? on Book", "decimal?")]
     [DataRow("retype property Pages to List<string> in Book", "List<string>")]
     [DataRow("retype field Pages to int of Book", "int")]
+    // The class before the type.
+    [DataRow("change type of Pages in Book to int", "int")]
+    [DataRow("change the type of property Pages of Book to decimal?", "decimal?")]
+    [DataRow("retype property Pages in Book to Dictionary<string, int>", "Dictionary<string, int>")]
     public void Parses_a_retype(string input, string type)
     {
         var command = CommandFront.Parse(input, _workspace);
@@ -62,6 +66,25 @@ public sealed class RetypePropertyCommandTests
         Assert.AreEqual("Pages", command.PropertyName);
         Assert.AreEqual(type, command.PropertyType);
         Assert.AreEqual("Book", command.ClassName);
+    }
+
+    // Two classes in one line: neither is chosen, and nothing is changed.
+    [TestMethod]
+    public void Does_not_read_a_retype_that_names_two_classes()
+    {
+        var command = CommandFront.Parse("change type of Pages in Book to int in Order", _workspace);
+
+        Assert.AreNotEqual(IntentType.ChangePropertyType, command.Intent);
+    }
+
+    [TestMethod]
+    public void Changes_the_type_when_the_class_comes_first()
+    {
+        var file = WriteBook("namespace Shop { public class Book { public string Pages { get; set; } } }");
+
+        Assert.IsTrue(Run("change type of Pages in Book to int"));
+
+        StringAssert.Contains(File.ReadAllText(file), "public int Pages");
     }
 
     [TestMethod]
