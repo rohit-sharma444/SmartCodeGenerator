@@ -2,7 +2,7 @@
   "name": "smartcodegen-vscode",
   "displayName": "SmartCodeGen",
   "description": "Drive the SmartCodeGenerator CLI from an in-editor REPL panel.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "smartcodegen-dev",
   "private": true,
   "repository": {
