@@ -171,6 +171,62 @@ public class PosTaggerTests
         Assert.Equal(PartOfSpeech.Noun, tokens[0].PartOfSpeech);
     }
 
+    [Theory]
+    [InlineData("seed")]
+    [InlineData("feed")]
+    [InlineData("weed")]
+    [InlineData("breed")]
+    [InlineData("reed")]
+    [InlineData("deed")]
+    [InlineData("speed")]
+    [InlineData("building")]
+    [InlineData("wedding")]
+    [InlineData("ceiling")]
+    [InlineData("clothing")]
+    [InlineData("bedding")]
+    [InlineData("housing")]
+    [InlineData("painting")]
+    [InlineData("drawing")]
+    [InlineData("recording")]
+    [InlineData("rating")]
+    [InlineData("hearing")]
+    [InlineData("dwelling")]
+    [InlineData("sibling")]
+    [InlineData("seedling")]
+    [InlineData("moped")]
+    public void Tag_NounThatEndsLikeAVerb_IsANoun(string word)
+    {
+        // Nothing in the spelling separates "seed" from "freed", so the lexicon has to.
+        var tokens = new List<TokenAnalysis> { Analysis(word) };
+
+        _tagger.Tag(tokens);
+
+        Assert.Equal(PartOfSpeech.Noun, tokens[0].PartOfSpeech);
+    }
+
+    [Theory]
+    [InlineData("agreed")]
+    [InlineData("freed")]
+    [InlineData("guaranteed")]
+    [InlineData("succeed")]
+    [InlineData("proceed")]
+    [InlineData("exceed")]
+    [InlineData("needed")]
+    [InlineData("seeded")]
+    [InlineData("feeding")]
+    [InlineData("speeding")]
+    [InlineData("tracking")]
+    [InlineData("managing")]
+    [InlineData("following")]
+    public void Tag_VerbFormSpelledLikeThoseNouns_StaysAVerb(string word)
+    {
+        var tokens = new List<TokenAnalysis> { Analysis(word) };
+
+        _tagger.Tag(tokens);
+
+        Assert.Equal(PartOfSpeech.Verb, tokens[0].PartOfSpeech);
+    }
+
     [Fact]
     public void Tag_NumericToken_InfersNumeral()
     {

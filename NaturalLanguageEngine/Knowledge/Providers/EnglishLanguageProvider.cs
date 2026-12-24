@@ -75,6 +75,15 @@ public sealed class EnglishLanguageProvider : ILanguageProvider
         foreach (var w in new[] { "payroll", "application", "system", "employee", "employer", "salary", "wage", "invoice", "payment", "customer", "client", "supplier", "vendor", "product", "account", "transaction", "department", "manager", "timesheet", "tax", "deduction", "bonus", "benefit", "expense", "budget", "ledger", "inventory", "warehouse", "shipment", "user", "role", "permission", "contract", "subscription", "refund", "receipt", "balance", "record", "dashboard", "notification", "billing", "shipping", "accounting", "invoicing", "onboarding", "booking", "reporting", "scheduling", "pricing", "listing", "training" })
             yield return Make(w, "noun");
 
+        // Other nouns the -ed/-ing heuristic would tag as verbs. Listed one by one because no
+        // spelling rule separates "seed" from "freed" or "wedding" from "adding". Some are verb forms
+        // too ("building a house"); by the asymmetry above they are nouns, since a class nobody wanted
+        // can be removed and one that never appeared cannot be noticed.
+        foreach (var w in new[] { "seed", "feed", "weed", "breed", "reed", "deed", "speed", "moped",
+            "building", "wedding", "ceiling", "clothing", "bedding", "housing", "dwelling",
+            "painting", "drawing", "recording", "rating", "hearing", "sibling", "seedling" })
+            yield return Make(w, "noun");
+
         // Common prose verbs. Without these the POS tagger's unknown-word fallback tags them
         // Noun, and they are frequent enough in article prose to be harvested as domain
         // entities ("Provide", "Offer"). Base and -s forms only: -ed/-ing are covered by the

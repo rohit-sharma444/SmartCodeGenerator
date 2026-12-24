@@ -30,11 +30,16 @@ public class FreeTextSeedExtractionTests
         Assert.Equal(["Customer", "Shop"], model.Entities.Select(e => e.Name).Order());
     }
 
-    [Fact]
-    public void Extract_ANounThatEndsLikeAVerb_IsASeed()
+    [Theory]
+    [InlineData("a hotel that tracks each bed and guest", "Bed")]
+    [InlineData("a farm that tracks each seed and field", "Seed")]
+    [InlineData("a farm that tracks each feed and animal", "Feed")]
+    [InlineData("a venue that tracks each wedding and guest", "Wedding")]
+    [InlineData("a landlord that tracks each building and tenant", "Building")]
+    public void Extract_ANounThatEndsLikeAVerb_IsASeed(string text, string expected)
     {
-        var analysis = EngineBuilder.BuildDefault().Analyzer.Analyze("a hotel that tracks each bed and guest");
+        var analysis = EngineBuilder.BuildDefault().Analyzer.Analyze(text);
 
-        Assert.Contains(new SeedEntityExtractor().Extract(analysis).Entities, e => e.Name == "Bed");
+        Assert.Contains(new SeedEntityExtractor().Extract(analysis).Entities, e => e.Name == expected);
     }
 }
