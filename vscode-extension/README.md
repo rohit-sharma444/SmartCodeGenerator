@@ -56,7 +56,7 @@ the installed extension (reload the window to pick it up).
 
 | Command | Does |
 | --- | --- |
-| SmartCodeGen: Restart Engine | Restarts the CLI process (asks for a checkout if none is known). |
+| SmartCodeGen: Restart Engine | Restarts the CLI process, and builds it first if the last build failed (asks for a checkout if none is known). Does nothing while the first build runs. |
 | SmartCodeGen: Locate Checkout | Folder picker; sets `smartcodegen.repositoryPath` and starts the engine. |
 | SmartCodeGen: Clear Transcript | Clears the panel. |
 | SmartCodeGen: Focus Input | Moves focus to the input box. |

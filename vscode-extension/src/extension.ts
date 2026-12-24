@@ -2,6 +2,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { EngineHost } from './engineHost';
+import { EngineStarter } from './engineStarter';
 import { SmartCodeGenPanel } from './panelView';
 import { ProjectSync } from './projectSync';
 import {
@@ -15,9 +16,9 @@ import { dbg, LOG_PATH } from './debugLog';
 
 let host: EngineHost | undefined;
 
-// True while the one-time `dotnet build` runs at startup. The engine process isn't up yet, but
-// the panel should read as "starting", not "stopped" — so state reporting consults this flag.
-let building = false;
+// Builds the engine, then launches it. While the build runs the engine process isn't up yet, but
+// the panel should read as "starting", not "stopped" — so state reporting consults `building`.
+let starter: EngineStarter | undefined;
 
 // The checkout the engine is currently built from, once one is known. Undefined means we have
 // nowhere to run from yet, which is a thing to say plainly rather than a failure to launch.
@@ -62,11 +63,11 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const reportState = () =>
-    panel.post({ type: 'state', state: building ? 'starting' : host!.state });
+    panel.post({ type: 'state', state: starter!.building ? 'starting' : host!.state });
 
   const panel = new SmartCodeGenPanel(context.extensionUri, {
     onSubmit: (text) => {
-      if (building) return; // input is disabled while starting; ignore any stray submit
+      if (starter!.building) return; // input is disabled while starting; ignore any stray submit
       if (host!.state === 'stopped') {
         // Never having had a checkout and having crashed are different problems with different
         // fixes; offering "Restart Engine" for the former just stops it again.
@@ -81,10 +82,32 @@ export function activate(context: vscode.ExtensionContext): void {
       host!.send(text);
     },
     onReady: () => {
-      dbg(`PANEL handshake: webview ready, building=${building}, host.state=${host!.state}, hasView=${panel.hasView()}`);
+      dbg(`PANEL handshake: webview ready, building=${starter!.building}, host.state=${host!.state}, hasView=${panel.hasView()}`);
       reportState();
     },
     onDbg: (text) => dbg(`WEBVIEW ${text}`),
+  });
+
+  starter = new EngineStarter({
+    build: buildEngine,
+    start: () => {
+      dbg('BUILD ok; calling host.start()');
+      host!.start();
+    },
+    restart: () => {
+      panel.post({ type: 'system', text: 'Restarting engine…' });
+      host!.restart();
+    },
+    onBuilding: () => {
+      dbg('BUILD start');
+      reportState();
+      panel.post({ type: 'system', text: 'Preparing the code generator (first run may take a minute)…' });
+    },
+    onBuildFailed: (message) => {
+      dbg(`BUILD failed ${JSON.stringify(message).slice(0, 300)}`);
+      panel.post({ type: 'system', text: `Could not build the code generator:\n${message}` });
+      panel.post({ type: 'state', state: 'stopped' });
+    },
   });
 
   host.onOutput((chunk, stream) => panel.post({ type: 'output', chunk, stream }));
@@ -104,7 +127,7 @@ export function activate(context: vscode.ExtensionContext): void {
    * exactly like one known from the start — no window reload anywhere.
    */
   const useEngineRoot = (root: string): void => {
-    if (root === engineRoot && (building || host!.state !== 'stopped')) return; // already on it
+    if (root === engineRoot && (starter!.building || host!.state !== 'stopped')) return; // already on it
     engineRoot = root;
     void context.globalState.update(REMEMBERED_ROOT_KEY, root);
 
@@ -119,7 +142,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     // Build the CLI (so the binary carries the current source — notably the store-update-to-
     // stderr fix a stale build lacks), then launch the fresh DLL. Incremental and fast once warm.
-    void buildThenStart(root, panel, reportState);
+    void starter!.start(root);
   };
 
   /** Asks for the checkout and remembers it, for when nothing else could identify one. */
@@ -163,8 +186,12 @@ export function activate(context: vscode.ExtensionContext): void {
         void locateRepository();
         return;
       }
-      panel.post({ type: 'system', text: 'Restarting engine…' });
-      host!.restart();
+      if (starter!.restart(engineRoot) === 'already-starting') {
+        panel.post({
+          type: 'system',
+          text: 'The engine is still being built. It starts by itself when the build is done.',
+        });
+      }
     }),
     vscode.commands.registerCommand('smartcodegen.locateRepository', () => void locateRepository()),
     vscode.commands.registerCommand('smartcodegen.clearTranscript', () => panel.clear()),
@@ -205,35 +232,12 @@ export function activate(context: vscode.ExtensionContext): void {
   useEngineRoot(discovered);
 }
 
-async function buildThenStart(
-  engineRoot: string,
-  panel: SmartCodeGenPanel,
-  reportState: () => void,
-): Promise<void> {
-  building = true;
-  reportState();
-  panel.post({ type: 'system', text: 'Preparing the code generator (first run may take a minute)…' });
-  dbg('BUILD start');
-
-  const result = await buildEngine(engineRoot);
-  building = false;
-  dbg(`BUILD done ok=${result.ok} ${result.ok ? '' : JSON.stringify(result.message).slice(0, 300)}`);
-
-  if (!result.ok) {
-    panel.post({ type: 'system', text: `Could not build the code generator:\n${result.message}` });
-    panel.post({ type: 'state', state: 'stopped' });
-    return;
-  }
-
-  dbg('BUILD ok; calling host.start()');
-  host!.start();
-}
-
 export function deactivate(): void {
+  starter?.cancel(); // a build still running must not start an engine nobody is left to stop
+  starter = undefined;
   host?.dispose();
   host = undefined;
   // Module state outlives a single activation in a reused extension host; a stale checkout
   // here would make the next activate() think an engine was already configured.
   engineRoot = undefined;
-  building = false;
 }
