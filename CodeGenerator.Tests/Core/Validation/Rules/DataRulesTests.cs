@@ -31,22 +31,22 @@ public class DataRulesTests
     {
         Assert.IsTrue(new NumericRangeRuleParser().TryParse(Ctx("Age must be between 18 and 60"), out var r));
         var code = Emit(r!);
-        StringAssert.Contains(code, "< 18m");
-        StringAssert.Contains(code, "> 60m");
+        StringAssert.Contains(code, "!(__n >= 18m)");
+        StringAssert.Contains(code, "!(__n <= 60m)");
     }
 
     [TestMethod]
     public void Greater_than()
     {
         Assert.IsTrue(new GreaterThanRuleParser().TryParse(Ctx("Salary must be greater than 0"), out var r));
-        StringAssert.Contains(Emit(r!), "<= 0m");
+        StringAssert.Contains(Emit(r!), "!(__n > 0m)");
     }
 
     [TestMethod]
     public void Less_than()
     {
         Assert.IsTrue(new LessThanRuleParser().TryParse(Ctx("Salary must be less than 100000"), out var r));
-        StringAssert.Contains(Emit(r!), ">= 100000m");
+        StringAssert.Contains(Emit(r!), "!(__n < 100000m)");
     }
 
     [TestMethod]

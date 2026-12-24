@@ -71,7 +71,7 @@ public class ClassValidationWriterTests
         var updated = File.ReadAllText(file);
         StringAssert.Contains(updated, "public System.Collections.Generic.List<string> Validate()");
         StringAssert.Contains(updated, "// Age must be at least 18");
-        StringAssert.Contains(updated, "__n < 18m");
+        StringAssert.Contains(updated, "!(__n >= 18m)");
         AssertCompiles(updated);
     }
 

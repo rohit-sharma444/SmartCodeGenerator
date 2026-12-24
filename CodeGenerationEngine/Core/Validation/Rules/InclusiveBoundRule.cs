@@ -29,13 +29,11 @@ public sealed class InclusiveBoundRule : IValidationRule
 
     public void Emit(ValidationEmitContext ctx)
     {
-        var value = _value.ToString(CultureInfo.InvariantCulture);
-        var violation = _atLeast ? "<" : ">";
         var message = Microsoft.CodeAnalysis.CSharp.SymbolDisplay
             .FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
-        ctx.Line($"    if (__n {violation} {value}m) errors.Add({message});");
+        EmittedNumber.Declare(ctx, _p);
+        ctx.Line($"if ({EmittedNumber.Violates(_atLeast ? ">=" : "<=", _value)}) errors.Add({message});");
     }
 }
 

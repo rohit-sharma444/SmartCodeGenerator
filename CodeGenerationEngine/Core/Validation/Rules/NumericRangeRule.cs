@@ -15,11 +15,9 @@ public sealed class NumericRangeRule : IValidationRule
     {
         var min = _min.ToString(CultureInfo.InvariantCulture);
         var max = _max.ToString(CultureInfo.InvariantCulture);
-        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
-        ctx.Line("{");
-        ctx.Line($"    if (__n < {min}m) errors.Add(\"{_p} must be >= {min}.\");");
-        ctx.Line($"    if (__n > {max}m) errors.Add(\"{_p} must be <= {max}.\");");
-        ctx.Line("}");
+        EmittedNumber.Declare(ctx, _p);
+        ctx.Line($"if ({EmittedNumber.Violates(">=", _min)}) errors.Add(\"{_p} must be >= {min}.\");");
+        ctx.Line($"if ({EmittedNumber.Violates("<=", _max)}) errors.Add(\"{_p} must be <= {max}.\");");
     }
 }
 

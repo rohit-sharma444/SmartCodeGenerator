@@ -72,7 +72,7 @@ public class InclusiveBoundRuleTests
         var code = Emit(rule!, "Age", "int");
 
         StringAssert.Contains(code, "this.Age");
-        StringAssert.Contains(code, "__n < 18m");
+        StringAssert.Contains(code, "!(__n >= 18m)");
         AssertCompiles(code, "public int Age { get; set; }");
     }
 
@@ -82,7 +82,7 @@ public class InclusiveBoundRuleTests
         new MaxValueRuleParser().TryParse(Ctx("Salary must be at most 100000"), out var rule);
         var code = Emit(rule!, "Salary", "decimal");
 
-        StringAssert.Contains(code, "__n > 100000m");
+        StringAssert.Contains(code, "!(__n <= 100000m)");
         AssertCompiles(code, "public decimal Salary { get; set; }");
     }
 }

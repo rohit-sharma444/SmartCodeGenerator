@@ -30,7 +30,7 @@ public class PercentageRuleTests
         StringAssert.Contains(code, "this.Rate");
         // The actual percentage/tolerance check from PercentageRule.Emit: Total == Net * (1 + Rate),
         // within a 0.0001m tolerance. This fragment cannot appear unless Emit wrote the real check.
-        StringAssert.Contains(code, "System.Math.Abs(__t - (__n * (1 + __r)))");
+        StringAssert.Contains(code, "System.Math.Abs(__t - (__l * (1 + __r)))");
         StringAssert.Contains(code, "0.0001m");
         StringAssert.Contains(code, "errors.Add");
         Assert.DoesNotContain("business rule skipped", code,

@@ -31,15 +31,7 @@ public sealed class PercentageRule : IValidationRule
         }
 
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
-        const string Parse = "System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture";
-        static string Text(string property) =>
-            EmittedText.Of(property);
-
-        ctx.Line($"if (decimal.TryParse({Text(_total)}, {Parse}, out var __t)");
-        ctx.Line($"    && decimal.TryParse({Text(_net)}, {Parse}, out var __n)");
-        ctx.Line($"    && decimal.TryParse({Text(_rate)}, {Parse}, out var __r))");
-        ctx.Line("{");
-        ctx.Line($"    if (System.Math.Abs(__t - (__n * (1 + __r))) > 0.0001m) errors.Add({message});");
-        ctx.Line("}");
+        EmittedNumber.EmitEquals(ctx, _total, _net, _rate,
+            expected: "__l * (1 + __r)", scale: "System.Math.Abs(__e)", message);
     }
 }
