@@ -36,6 +36,13 @@ public static class MethodParameterParser
         if (string.IsNullOrWhiteSpace(text))
             return true;
 
+        // Said before the split: a default can hold a comma ("a, b"), and the error then named half of it.
+        if (text.Contains('='))
+        {
+            error = "a parameter cannot be given a default value here. Add the method without it, then type the default in the file.";
+            return false;
+        }
+
         foreach (var raw in SplitOutsideBrackets(text))
         {
             var entry = raw.Trim();

@@ -143,6 +143,7 @@ public static class MethodCommands
         if (ok)
         {
             WarnOfUsers(ctx, ctx.Command.MethodName, "Method", "removed");
+            WarnOfStillRequired(ctx, ctx.Command.MethodName);
             WarnOfImplementers(ctx, $"any {ctx.Command.MethodName} declared there stays, no longer part of the interface.");
         }
         return OutcomeOf(ok);

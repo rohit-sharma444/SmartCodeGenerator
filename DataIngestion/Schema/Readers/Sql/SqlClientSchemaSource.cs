@@ -224,8 +224,7 @@ public sealed class SqlClientSchemaSource : ISqlSchemaSource
 
         var rows = new List<string?[]>();
 
-        using var connection = new SqlConnection(connectionString);
-        connection.Open();
+        using var connection = Open(connectionString);
 
         using var command = new SqlCommand(sql, connection);
         command.Parameters.AddWithValue("@limit", limit);
@@ -244,6 +243,34 @@ public sealed class SqlClientSchemaSource : ISqlSchemaSource
         return rows;
     }
 
+    /// <summary>An open connection. What stops it is an <see cref="InvalidDataException"/>, as for a
+    /// file that cannot be read, so every caller already says it in one line.</summary>
+    /// <remarks>The connection string is never in the message: it can hold a password.</remarks>
+    private static SqlConnection Open(string connectionString)
+    {
+        SqlConnection? connection = null;
+        try
+        {
+            connection = new SqlConnection(connectionString);
+            connection.Open();
+            return connection;
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException)
+        {
+            connection?.Dispose();
+            // "Format of the initialization string does not conform to specification" says nothing to
+            // somebody who typed the name of a .sql file.
+            var detail = ex.Message.StartsWith("Keyword not supported", StringComparison.Ordinal) ? $" ({ex.Message.TrimEnd('.')})" : string.Empty;
+            throw new InvalidDataException(
+                $"That is not a SQL Server connection string{detail}. Type one like Server=.;Database=Shop;Integrated Security=true", ex);
+        }
+        catch (SqlException ex)
+        {
+            connection?.Dispose();
+            throw new InvalidDataException($"Could not connect to SQL Server: {ex.Message}", ex);
+        }
+    }
+
     /// <summary>Doubles a closing bracket, so a bracket inside an identifier cannot end it.</summary>
     private static string Escape(string name) => name.Replace("]", "]]");
 
@@ -252,8 +279,7 @@ public sealed class SqlClientSchemaSource : ISqlSchemaSource
     {
         var rows = new List<Dictionary<string, object>>();
 
-        using var connection = new SqlConnection(connectionString);
-        connection.Open();
+        using var connection = Open(connectionString);
 
         using var command = new SqlCommand(sql, connection);
 

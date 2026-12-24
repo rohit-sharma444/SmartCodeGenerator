@@ -205,6 +205,7 @@ public static class PropertyCommands
             // Regenerated first, so the users-of scan does not report the stale validator.
             var named = RefreshValidators(ctx, ctx.Command.ClassName, "was removed");
             WarnOfUsers(ctx, ctx.Command.PropertyName, "Property", "removed", named);
+            WarnOfStillRequired(ctx, ctx.Command.PropertyName);
             WarnOfImplementers(ctx, $"any {ctx.Command.PropertyName} declared there stays, no longer part of the interface.");
         }
 

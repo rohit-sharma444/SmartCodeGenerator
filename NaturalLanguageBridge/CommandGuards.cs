@@ -429,6 +429,27 @@ public static partial class CommandFront
 
             return addMethodCmd;
         }
+
+        // A name with a character in it that a name cannot have ("Do-It", "Swap<T>(T a)") fell to the
+        // mapper, which answered "A method name is required." to a line that gives one.
+        var badName = BadMethodNameRe.Match(text);
+        if (badName.Success)
+        {
+            var name = badName.Groups["name"].Value;
+            return new ParsedCommand
+            {
+                Intent = IntentType.CreateMethod,
+                MethodName = name,
+                OriginalSentence = input ?? string.Empty,
+                Confidence = 1.0,
+                Metadata =
+                {
+                    [ParsedCommand.ParameterErrorKey] = name.Contains('<')
+                        ? "a method with type parameters cannot be added here. Type it in the file."
+                        : "it is not a valid method name: use letters, digits and _, starting with a letter."
+                }
+            };
+        }
         return null;
     }
 

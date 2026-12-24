@@ -16,7 +16,10 @@ public sealed class RequiredRule : IValidationRule
     public void Emit(ValidationEmitContext ctx)
     {
         ctx.Line($"var __v = (object)this.{_property};");
-        ctx.Line("if (__v == null || string.IsNullOrWhiteSpace(__v.ToString()))");
+        // An empty list's ToString() is its type name, which is not blank: "Items must not be empty"
+        // passed a list with nothing in it.
+        ctx.Line("if (__v == null || string.IsNullOrWhiteSpace(__v.ToString())");
+        ctx.Line("    || (__v is not string && __v is System.Collections.IEnumerable __list && !__list.GetEnumerator().MoveNext()))");
         ctx.Line($"    errors.Add(\"{_property} is required.\");");
     }
 }

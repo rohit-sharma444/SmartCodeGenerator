@@ -171,6 +171,13 @@ public static class ClassMethodEditService
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
+        // "show properties" lists it, so "not found" alone reads as a mistake.
+        if (kind == "Property" && fits.Count == 0
+            && parts.FirstOrDefault(p => p.Node is RecordDeclarationSyntax { ParameterList: { } list }
+                && list.Parameters.Any(x => x.Identifier.Text.Equals(wanted, StringComparison.OrdinalIgnoreCase))) is { } part)
+            return $"'{wanted}' is a positional parameter of record '{className}', which this command cannot change. "
+                + $"Edit the record's declaration in {Path.GetFileName(part.File)}.";
+
         return fits.Count > 1
             ? $"'{wanted}' is ambiguous in '{className}': it fits {string.Join(" and ", fits)}. Type the name with its exact case."
             : $"{kind} '{wanted}' not found in '{className}'.";
