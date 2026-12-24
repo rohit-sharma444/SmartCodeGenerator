@@ -735,7 +735,7 @@ public class WpfBusinessLayoutTests
             int Count { get; }
         }
 
-        public sealed record LineTotal(string Column, decimal Value, bool IsGrand);
+        public sealed record LineTotal(string Column, decimal? Value, bool IsGrand);
 
         public interface IDirtyScreen
         {

@@ -23,7 +23,7 @@ using {{rootNamespace}}.Screens;
 namespace {{rootNamespace}}.ViewModels;
 
 /// <summary>One money or quantity column, summed over whatever the list is showing.</summary>
-public sealed record ColumnTotal(string Column, decimal Value);
+public sealed record ColumnTotal(string Column, decimal? Value);
 
 /// <summary>A transaction list: filtered by date, totalled by column.</summary>
 public sealed class TransactionScreenViewModel<T> : MasterScreenViewModel<T> where T : class, new()
@@ -113,7 +113,7 @@ public sealed class TransactionScreenViewModel<T> : MasterScreenViewModel<T> whe
             var rows = InRange(Matching(Records)).ToList();
 
             return MoneyColumns()
-                .Select(p => new ColumnTotal(p.Name, rows.Sum(r => ToDecimal(p.GetValue(r)))))
+                .Select(p => new ColumnTotal(p.Name, Sum(rows.Select(r => p.GetValue(r)))))
                 .ToList();
         }
     }
@@ -124,6 +124,20 @@ public sealed class TransactionScreenViewModel<T> : MasterScreenViewModel<T> whe
                         && (t == typeof(decimal) || t == typeof(double)))
             .Where(p => !string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase)
                         && !p.Name.EndsWith("Id", StringComparison.Ordinal));
+
+    /// <summary>The sum, or null when a value or the sum does not fit in a decimal (1E+30, NaN):
+    /// no total is better than a wrong one, or than a screen that does not open.</summary>
+    private static decimal? Sum(IEnumerable<object?> values)
+    {
+        try
+        {
+            return values.Sum(ToDecimal);
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+    }
 
     private static decimal ToDecimal(object? value)
         => value switch

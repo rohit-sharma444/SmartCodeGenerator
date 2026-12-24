@@ -180,7 +180,7 @@ public sealed class WpfBusinessLayout : IAppLayout
                                 <DataTemplate>
                                     <DockPanel Margin="0,3">
                                         <TextBlock Text="{Binding Column}" Foreground="{{{muted}}}" />
-                                        <TextBlock Text="{Binding Value, StringFormat=N2}"
+                                        <TextBlock Text="{Binding Value, StringFormat=N2, TargetNullValue=n/a}"
                                                    HorizontalAlignment="Right"
                                                    TextAlignment="Right"
                                                    Foreground="{{{text}}}" />
@@ -209,7 +209,7 @@ public sealed class WpfBusinessLayout : IAppLayout
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
                                 <TextBlock Text="{Binding Column}" Foreground="{{{muted}}}" Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding Value}" FontWeight="Bold" Foreground="{{{text}}}" />
+                                <TextBlock Text="{Binding Value, TargetNullValue=n/a}" FontWeight="Bold" Foreground="{{{text}}}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -271,7 +271,7 @@ public sealed class WpfBusinessLayout : IAppLayout
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="16,8,0,0">
                                 <TextBlock Text="{Binding Column}" Foreground="{{{muted}}}" Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding Value}" FontWeight="Bold" Foreground="{{{text}}}" />
+                                <TextBlock Text="{Binding Value, TargetNullValue=n/a}" FontWeight="Bold" Foreground="{{{text}}}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -404,7 +404,7 @@ public sealed class WpfBusinessLayout : IAppLayout
                                 <DataTemplate>
                                     <DockPanel Margin="0,3">
                                         <TextBlock Text="{Binding Column}" Foreground="{{{muted}}}" />
-                                        <TextBlock Text="{Binding Value, StringFormat=N2}"
+                                        <TextBlock Text="{Binding Value, StringFormat=N2, TargetNullValue=n/a}"
                                                    HorizontalAlignment="Right"
                                                    TextAlignment="Right"
                                                    Foreground="{{{text}}}" />

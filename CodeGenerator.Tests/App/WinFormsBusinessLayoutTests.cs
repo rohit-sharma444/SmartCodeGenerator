@@ -488,7 +488,7 @@ public class WinFormsBusinessLayoutTests
         var source = Source();
 
         StringAssert.Contains(source, "foreach (var total in editor.Totals)");
-        StringAssert.Contains(source, "Text = total.Value.ToString(\"N2\"),");
+        StringAssert.Contains(source, "Text = total.Value?.ToString(\"N2\") ?? \"n/a\",");
         StringAssert.Contains(source, "totals = BuildTotals(editor);");
         StringAssert.Contains(source, "linesHost.Controls.Add(totals, 1, 0);");
 
@@ -1002,7 +1002,7 @@ public class WinFormsBusinessLayoutTests
             int Count { get; }
         }
 
-        public sealed record LineTotal(string Column, decimal Value, bool IsGrand);
+        public sealed record LineTotal(string Column, decimal? Value, bool IsGrand);
 
         public interface IDirtyScreen
         {
