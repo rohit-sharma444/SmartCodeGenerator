@@ -51,28 +51,16 @@ public sealed class ArithmeticRule : IValidationRule
         };
 
         var message = SymbolDisplay.FormatLiteral(Describe() + ".", quote: true);
-        const string Parse = "System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture";
-        static string Text(string property) =>
-            EmittedText.Of(property);
 
-        ctx.Line($"if (decimal.TryParse({Text(_target)}, {Parse}, out var __t)");
-        ctx.Line($"    && decimal.TryParse({Text(_left)}, {Parse}, out var __l)");
-        ctx.Line($"    && decimal.TryParse({Text(_right)}, {Parse}, out var __r))");
-        ctx.Line("{");
-
-        if (symbol == "/")
-        {
-            // A zero divisor makes the identity uncomputable, not violated: this check stays
-            // silent rather than reporting an arithmetic mismatch that would misdiagnose the real
-            // problem (the divisor being zero, not the target). A complaint about a zero divisor
-            // belongs in its own rule, not this one.
-            ctx.Line("    // skipped when the divisor is 0: uncomputable, not a violation");
-            ctx.Line($"    if (__r != 0m && System.Math.Abs(__t - (__l / __r)) > 0.0001m) errors.Add({message});");
-        }
-        else
-            ctx.Line($"    if (System.Math.Abs(__t - (__l {symbol} __r)) > 0.0001m) errors.Add({message});");
-
-        ctx.Line("}");
+        // A zero divisor makes the identity uncomputable, not violated: this check stays
+        // silent rather than reporting an arithmetic mismatch that would misdiagnose the real
+        // problem (the divisor being zero, not the target). A complaint about a zero divisor
+        // belongs in its own rule, not this one.
+        EmittedNumber.EmitEquals(ctx, _target, _left, _right,
+            expected: $"__l {symbol} __r",
+            scale: symbol is "+" or "-" ? "System.Math.Abs(__l) + System.Math.Abs(__r)" : "System.Math.Abs(__e)",
+            message,
+            skipZeroRight: symbol == "/");
     }
 }
 

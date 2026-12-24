@@ -13,8 +13,8 @@ public sealed class LessThanRule : IValidationRule
     public void Emit(ValidationEmitContext ctx)
     {
         var v = _v.ToString(CultureInfo.InvariantCulture);
-        ctx.Line($"if (decimal.TryParse({EmittedText.Of(_p)}, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n))");
-        ctx.Line($"    if (__n >= {v}m) errors.Add(\"{_p} must be less than {v}.\");");
+        EmittedNumber.Declare(ctx, _p);
+        ctx.Line($"if ({EmittedNumber.Violates("<", _v)}) errors.Add(\"{_p} must be less than {v}.\");");
     }
 }
 

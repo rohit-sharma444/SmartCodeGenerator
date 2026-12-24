@@ -64,7 +64,7 @@ public class NumberShapeRuleTests
         new SignRuleParser().TryParse(Ctx("Price must be positive"), out var rule);
         var code = Emit(rule!, "Price", "decimal");
 
-        StringAssert.Contains(code, "__n <= 0m");
+        StringAssert.Contains(code, "!(__n > 0m)");
         AssertCompiles(code, "public decimal Price { get; set; }");
     }
 

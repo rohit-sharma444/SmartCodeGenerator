@@ -44,28 +44,28 @@ public sealed class NumberShapeRule : IValidationRule
         var message = Microsoft.CodeAnalysis.CSharp.SymbolDisplay
             .FormatLiteral(Describe() + ".", quote: true);
 
-        ctx.Line($"var __t = {EmittedText.Of(_p)};");
-        ctx.Line("var __parsed = decimal.TryParse(__t, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var __n);");
+        EmittedNumber.Declare(ctx, _p);
 
         // "Numeric" is the one shape where failing to parse IS the violation. Every other shape
         // is a statement about a number, so a value that is not one is left to the rule whose
         // job that is — two rules on one property is how you say both things.
         if (_shape == NumberShape.Numeric)
         {
-            ctx.Line($"if (!string.IsNullOrWhiteSpace(__t) && !__parsed) errors.Add({message});");
+            ctx.Line($"if (__v is double or float ? !double.IsFinite(__d) : !string.IsNullOrWhiteSpace(__s) && !__isNumber) errors.Add({message});");
             return;
         }
 
         var violation = _shape switch
         {
-            NumberShape.Positive => "__n <= 0m",
-            NumberShape.Negative => "__n >= 0m",
-            NumberShape.NonNegative => "__n < 0m",
-            NumberShape.NonZero => "__n == 0m",
-            _ => "decimal.Truncate(__n) != __n"
+            NumberShape.Positive => EmittedNumber.Violates(">", 0),
+            NumberShape.Negative => EmittedNumber.Violates("<", 0),
+            NumberShape.NonNegative => EmittedNumber.Violates(">=", 0),
+            NumberShape.NonZero => EmittedNumber.Violates("!=", 0),
+            _ => EmittedNumber.Either(
+                "!(double.IsFinite(__d) && System.Math.Truncate(__d) == __d)", "decimal.Truncate(__n) != __n")
         };
 
-        ctx.Line($"if (__parsed && {violation}) errors.Add({message});");
+        ctx.Line($"if ({violation}) errors.Add({message});");
     }
 }
 
